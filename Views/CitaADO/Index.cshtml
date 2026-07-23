@@ -1,0 +1,412 @@
+﻿@model IEnumerable<ClinicaDentalDulceNombre.Models.Cita>
+
+@{
+    /*
+        CONFIGURACIÓN: Vista de gestión de citas con lógica condicional por roles
+        VARIABLES: titulo (título dinámico), tipoVista (filtro de vista), datos de usuario
+    */
+    var titulo = ViewBag.TituloVista ?? "Gestión de Citas";
+    var tipoVista = ViewBag.TipoVista ?? "todas";
+    ViewData["Title"] = titulo;
+}
+
+<div class="container-fluid px-4">
+    <!--
+        HEADER: Encabezado principal con título y botones de acción
+        LÓGICA: Muestra información contextual según el rol del usuario y tipo de vista
+    -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold text-primary mb-1">
+                <i class="fas fa-calendar-check me-2"></i>@titulo
+            </h2>
+            <p class="text-muted">
+                @if (User.IsInRole("Doctor"))
+                {
+                    if (tipoVista == "miscitas")
+                    {
+                        if (ViewBag.NombreDoctor != null)
+                        {
+                            <text>Dr. <strong>@ViewBag.NombreDoctor</strong> - Citas asignadas a usted</text>
+                        }
+                        else
+                        {
+                            <text>Sus citas asignadas como doctor</text>
+                        }
+                    }
+                    else
+                    {
+                        <text>Todas las citas del sistema - Vista de administración</text>
+                    }
+                }
+                else
+                {
+                    if (ViewBag.NombrePaciente != null)
+                    {
+                        <text><strong>@ViewBag.NombrePaciente</strong> - Sus citas personales</text>
+                    }
+                    else
+                    {
+                        <text>Sus citas personales</text>
+                    }
+                }
+            </p>
+        </div>
+        <div>
+            <!-- BOTONES DE NAVEGACIÓN: Cambio entre vistas según el rol -->
+            @if (User.IsInRole("Doctor"))
+            {
+                if (tipoVista == "miscitas")
+                {
+                    <a asp-action="Index" class="btn btn-outline-primary btn-lg me-2">
+                        <i class="fas fa-list me-2"></i>Gestión de Citas
+                    </a>
+                }
+                else
+                {
+                    <a asp-action="Index" asp-route-vista="miscitas" class="btn btn-outline-info btn-lg me-2">
+                        <i class="fas fa-user-md me-2"></i>Mis Citas Asignadas
+                    </a>
+                }
+            }
+            else
+            {
+                <a asp-action="Index" asp-route-vista="miscitas" class="btn btn-outline-info btn-lg me-2">
+                    <i class="fas fa-list me-2"></i>Mis Citas
+                </a>
+            }
+
+            <!-- BOTÓN GENERAR REPORTE: Solo visible para Doctores y Administradores -->
+            @if (User.IsInRole("Doctor") || User.IsInRole("Administrador"))
+            {
+                <a asp-action="Reportes" class="btn btn-outline-success btn-lg me-2">
+                    <i class="fas fa-file-pdf me-2"></i>Generar Reporte
+                </a>
+            }
+
+            <!-- BOTÓN CREAR: Acceso al formulario de nueva cita -->
+            <a asp-action="Create" class="btn btn-primary btn-lg">
+                <i class="fas fa-plus-circle me-2"></i>Nueva Cita
+            </a>
+        </div>
+    </div>
+
+    <!--
+        ALERTAS: Sistema de notificaciones para mensajes de éxito y error
+        DISEÑO: Alertas desplegables con iconos y botón de cierre
+    -->
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
+            <div class="d-flex align-items-center">
+                <i class="fas fa-check-circle me-2 fs-5"></i>
+                <div class="flex-grow-1">
+                    <strong>Éxito!</strong> @TempData["SuccessMessage"]
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        </div>
+    }
+
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
+            <div class="d-flex align-items-center">
+                <i class="fas fa-exclamation-circle me-2 fs-5"></i>
+                <div class="flex-grow-1">
+                    <strong>Error!</strong> @TempData["ErrorMessage"]
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        </div>
+    }
+
+    <!--
+        TARJETA PRINCIPAL: Contenedor de la tabla de citas
+        DISEÑO: Card con header informativo y cuerpo responsivo
+    -->
+    <div class="card shadow-sm border-0">
+        <div class="card-header bg-primary text-white py-3">
+            <div class="d-flex justify-content-between align-items-center">
+                <h5 class="mb-0 fw-semibold">
+                    <i class="fas fa-list me-2"></i>
+                    @if (User.IsInRole("Doctor") && tipoVista == "miscitas")
+                    {
+                        <text>Mis Citas Asignadas</text>
+                    }
+                    else if (User.IsInRole("Doctor"))
+                    {
+                        <text>Todas las Citas del Sistema</text>
+                    }
+                    else
+                    {
+                        <text>Mis Citas</text>
+                    }
+                </h5>
+                <span class="badge bg-light text-primary fs-6">@Model.Count() citas</span>
+            </div>
+        </div>
+
+        <div class="card-body p-0">
+            @if (Model.Any())
+            {
+                <!--
+                    TABLA DE CITAS: Visualización de datos en formato tabla
+                    RESPONSIVE: Tabla adaptativa para dispositivos móviles
+                    COLUMNAS DINÁMICAS: Cambian según el rol y tipo de vista
+                -->
+                <div class="table-responsive">
+                    <table class="table table-hover table-striped mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="ps-4 py-3 fw-semibold text-primary">ID</th>
+                                @if (User.IsInRole("Doctor") && tipoVista == "todas")
+                                {
+                                    <th class="py-3 fw-semibold text-primary">Paciente</th>
+                                    <th class="py-3 fw-semibold text-primary">Doctor</th>
+                                }
+                                else if (User.IsInRole("Doctor") && tipoVista == "miscitas")
+                                {
+                                    <th class="py-3 fw-semibold text-primary">Paciente</th>
+                                }
+                                else
+                                {
+                                    <th class="py-3 fw-semibold text-primary">Doctor</th>
+                                }
+                                <th class="py-3 fw-semibold text-primary">Fecha y Hora</th>
+                                <th class="py-3 fw-semibold text-primary">Estado</th>
+                                <th class="text-center py-3 fw-semibold text-primary" width="250">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var cita in Model)
+                            {
+                                <tr class="align-middle">
+                                    <td class="ps-4 fw-bold text-secondary">#@cita.Cita_id</td>
+
+                                    <!--
+                                        COLUMNAS CONDICIONALES: Información mostrada según rol y vista
+                                        DOCTOR - TODAS: Muestra paciente y doctor
+                                        DOCTOR - MIS CITAS: Solo muestra paciente
+                                        PACIENTE: Solo muestra doctor
+                                    -->
+                                    @if (User.IsInRole("Doctor") && tipoVista == "todas")
+                                    {
+                                        <td>
+                                            <div class="d-flex align-items-center">
+                                                <div class="bg-primary bg-opacity-10 rounded-circle p-2 me-3">
+                                                    <i class="fas fa-user-injured text-primary"></i>
+                                                </div>
+                                                <span class="fw-medium">@(cita.Paciente_nombre ?? "N/A")</span>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <div class="d-flex align-items-center">
+                                                <div class="bg-info bg-opacity-10 rounded-circle p-2 me-3">
+                                                    <i class="fas fa-user-md text-info"></i>
+                                                </div>
+                                                <div>
+                                                    <span class="fw-medium d-block">@(cita.Doctor_nombre ?? "N/A")</span>
+                                                    <small class="text-muted">@(cita.Doctor_especialidad ?? "Sin especialidad")</small>
+                                                </div>
+                                            </div>
+                                        </td>
+                                    }
+                                    else if (User.IsInRole("Doctor") && tipoVista == "miscitas")
+                                    {
+                                        <td>
+                                            <div class="d-flex align-items-center">
+                                                <div class="bg-primary bg-opacity-10 rounded-circle p-2 me-3">
+                                                    <i class="fas fa-user-injured text-primary"></i>
+                                                </div>
+                                                <span class="fw-medium">@(cita.Paciente_nombre ?? "N/A")</span>
+                                            </div>
+                                        </td>
+                                    }
+                                    else
+                                    {
+                                        <td>
+                                            <div class="d-flex align-items-center">
+                                                <div class="bg-info bg-opacity-10 rounded-circle p-2 me-3">
+                                                    <i class="fas fa-user-md text-info"></i>
+                                                </div>
+                                                <div>
+                                                    <span class="fw-medium d-block">@(cita.Doctor_nombre ?? "N/A")</span>
+                                                    <small class="text-muted">@(cita.Doctor_especialidad ?? "Sin especialidad")</small>
+                                                </div>
+                                            </div>
+                                        </td>
+                                    }
+
+                                    <!-- FECHA Y HORA: Formateo amigable de fecha -->
+                                    <td>
+                                        <div class="fw-medium">@cita.Fecha_hora.ToString("dd/MM/yyyy")</div>
+                                        <small class="text-muted">@cita.Fecha_hora.ToString("hh:mm tt")</small>
+                                    </td>
+
+                                    <!-- ESTADO: Badges con colores según el estado de la cita -->
+                                    <td>
+                                        @if (cita.Estado == "programada")
+                                        {
+                                            <span class="badge bg-warning text-dark">Programada</span>
+                                        }
+                                        else if (cita.Estado == "completada")
+                                        {
+                                            <span class="badge bg-success">Completada</span>
+                                        }
+                                        else if (cita.Estado == "cancelada")
+                                        {
+                                            <span class="badge bg-danger">Cancelada</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-secondary">@cita.Estado</span>
+                                        }
+                                    </td>
+
+                                    <!--
+                                        ACCIONES: Botones según estado y rol del usuario
+                                        LÓGICA: Pacientes solo pueden cancelar, Doctores pueden completar y cancelar
+                                    -->
+                                    <td class="text-center">
+                                        <div class="btn-group btn-group-sm" role="group">
+                                            <!-- Botón Editar - Siempre visible -->
+                                            <a asp-action="Edit" asp-route-id="@cita.Cita_id"
+                                               class="btn btn-outline-primary border-2 rounded-3 px-3 py-2"
+                                               title="Editar Cita">
+                                                <i class="fas fa-edit me-1"></i>Editar
+                                            </a>
+
+                                            <!-- Botones de Estado - Dependiendo del rol -->
+                                            @if (cita.Estado == "programada")
+                                            {
+                                                if (User.IsInRole("Paciente"))
+                                                {
+                                                    <!-- Solo Cancelar para Pacientes -->
+                                                    <form asp-action="Cancelar" method="post" class="d-inline">
+                                                        <input type="hidden" name="id" value="@cita.Cita_id" />
+                                                        <button type="submit"
+                                                                class="btn btn-outline-danger border-2 rounded-3 px-3 py-2 ms-1"
+                                                                title="Cancelar Cita"
+                                                                onclick="return confirm('¿Está seguro de que desea cancelar esta cita?')">
+                                                            <i class="fas fa-times me-1"></i>Cancelar
+                                                        </button>
+                                                    </form>
+                                                }
+                                                else
+                                                {
+                                                    <!-- Completar y Cancelar para Doctores/Administradores -->
+                                                    <form asp-action="CambiarEstado" method="post" class="d-inline">
+                                                        <input type="hidden" name="id" value="@cita.Cita_id" />
+                                                        <input type="hidden" name="estado" value="completada" />
+                                                        <button type="submit"
+                                                                class="btn btn-outline-success border-2 rounded-3 px-3 py-2 ms-1"
+                                                                title="Marcar como Completada"
+                                                                onclick="return confirm('¿Está seguro que desea marcar esta cita como completada?')">
+                                                            <i class="fas fa-check me-1"></i>Completar
+                                                        </button>
+                                                    </form>
+                                                    <form asp-action="CambiarEstado" method="post" class="d-inline">
+                                                        <input type="hidden" name="id" value="@cita.Cita_id" />
+                                                        <input type="hidden" name="estado" value="cancelada" />
+                                                        <button type="submit"
+                                                                class="btn btn-outline-danger border-2 rounded-3 px-3 py-2 ms-1"
+                                                                title="Cancelar Cita"
+                                                                onclick="return confirm('¿Está seguro que desea cancelar esta cita?')">
+                                                            <i class="fas fa-times me-1"></i>Cancelar
+                                                        </button>
+                                                    </form>
+                                                }
+                                            }
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <!--
+                    ESTADO VACÍO: Mensaje cuando no hay citas
+                    CONTENIDO CONTEXTUAL: Mensajes específicos según rol y vista
+                -->
+                <div class="text-center py-5">
+                    <div class="mb-4">
+                        <i class="fas fa-calendar-check fa-4x text-primary opacity-25"></i>
+                    </div>
+                    <h5 class="text-muted mb-3">
+                        @if (User.IsInRole("Doctor") && tipoVista == "miscitas")
+                        {
+                            <text>No tiene citas asignadas</text>
+                        }
+                        else if (User.IsInRole("Doctor"))
+                        {
+                            <text>No hay citas registradas en el sistema</text>
+                        }
+                        else
+                        {
+                            <text>No tienes citas registradas</text>
+                        }
+                    </h5>
+                    <p class="text-muted mb-4">
+                        @if (User.IsInRole("Doctor") && tipoVista == "miscitas")
+                        {
+                            <text>Actualmente no hay citas asignadas a usted.</text>
+                        }
+                        else if (User.IsInRole("Doctor"))
+                        {
+                            <text>Comience creando la primera cita del sistema.</text>
+                        }
+                        else
+                        {
+                            <text>Programe su primera cita con nosotros.</text>
+                        }
+                    </p>
+                    <a asp-action="Create" class="btn btn-primary btn-lg px-4">
+                        <i class="fas fa-plus-circle me-2"></i>
+                        @if (User.IsInRole("Doctor"))
+                        {
+                            <text>Crear Nueva Cita</text>
+                        }
+                        else
+                        {
+                            <text>Programar Mi Primera Cita</text>
+                        }
+                    </a>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        /*
+            SCRIPTS: Funcionalidades JavaScript para la vista
+            AUTO-CIERRE: Cierra alertas automáticamente después de 5 segundos
+            CONFIRMACIÓN: Diálogos de confirmación para acciones críticas
+        */
+
+        // Cerrar alertas automáticamente
+        setTimeout(function() {
+            $('.alert').alert('close');
+        }, 5000);
+
+        // Confirmación para cambiar estado (solo para doctores/administradores)
+        document.addEventListener('DOMContentLoaded', function() {
+            const forms = document.querySelectorAll('form[asp-action="CambiarEstado"]');
+            forms.forEach(form => {
+                form.addEventListener('submit', function(e) {
+                    const estado = this.querySelector('input[name="estado"]').value;
+                    const accion = estado === 'completada' ? 'completar' : 'cancelar';
+
+                    if (!confirm(`¿Está seguro que desea ${accion} esta cita?`)) {
+                        e.preventDefault();
+                    }
+                });
+            });
+        });
+    </script>
+}

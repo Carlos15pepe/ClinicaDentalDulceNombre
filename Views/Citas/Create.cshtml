@@ -1,0 +1,145 @@
+﻿@model ClinicaDentalDulceNombre.Models.Cita
+
+@{
+    ViewData["Title"] = "Crear Nueva Cita";
+    var pacientes = ViewBag.Pacientes as List<dynamic>;
+    var doctores = ViewBag.Doctores as List<dynamic>;
+    var estados = ViewBag.Estados as List<string>;
+}
+
+<div class="container-fluid px-4">
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold text-primary mb-1">
+                <i class="fas fa-plus-circle me-2"></i>@ViewData["Title"]
+            </h2>
+            <p class="text-muted">Complete la información para crear una nueva cita</p>
+        </div>
+        <a asp-action="Index" class="btn btn-outline-secondary">
+            <i class="fas fa-arrow-left me-2"></i>Volver al Listado
+        </a>
+    </div>
+
+    <!-- Formulario -->
+    <div class="row justify-content-center">
+        <div class="col-xl-8 col-lg-10">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-primary text-white py-3">
+                    <h5 class="mb-0 fw-semibold">
+                        <i class="fas fa-calendar-plus me-2"></i>Información de la Cita
+                    </h5>
+                </div>
+
+                <div class="card-body p-4">
+                    <form asp-action="Create" method="post">
+                        @Html.AntiForgeryToken()
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group mb-4">
+                                    <label asp-for="Paciente_id" class="form-label fw-semibold text-primary mb-3">
+                                        <i class="fas fa-user-injured me-2"></i>Paciente *
+                                    </label>
+                                    <select asp-for="Paciente_id" class="form-select form-select-lg" required>
+                                        <option value="">Seleccione un paciente</option>
+                                        @if (pacientes != null)
+                                        {
+                                            foreach (var paciente in pacientes)
+                                            {
+                                                <option value="@paciente.paciente_id">@paciente.nombre - @paciente.email</option>
+                                            }
+                                        }
+                                    </select>
+                                    <span asp-validation-for="Paciente_id" class="text-danger small mt-2 d-block"></span>
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <div class="form-group mb-4">
+                                    <label asp-for="Doctor_id" class="form-label fw-semibold text-primary mb-3">
+                                        <i class="fas fa-user-md me-2"></i>Doctor *
+                                    </label>
+                                    <select asp-for="Doctor_id" class="form-select form-select-lg" required>
+                                        <option value="">Seleccione un doctor</option>
+                                        @if (doctores != null)
+                                        {
+                                            foreach (var doctor in doctores)
+                                            {
+                                                <option value="@doctor.doctor_id">@doctor.nombre - @doctor.especialidad</option>
+                                            }
+                                        }
+                                    </select>
+                                    <span asp-validation-for="Doctor_id" class="text-danger small mt-2 d-block"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group mb-4">
+                                    <label asp-for="Fecha_hora" class="form-label fw-semibold text-primary mb-3">
+                                        <i class="fas fa-calendar-alt me-2"></i>Fecha y Hora *
+                                    </label>
+                                    <div class="input-group input-group-lg">
+                                        <span class="input-group-text bg-light">
+                                            <i class="fas fa-calendar text-primary"></i>
+                                        </span>
+                                        <input asp-for="Fecha_hora" type="datetime-local" class="form-control"
+                                               required />
+                                    </div>
+                                    <span asp-validation-for="Fecha_hora" class="text-danger small mt-2 d-block"></span>
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <div class="form-group mb-4">
+                                    <label asp-for="Estado" class="form-label fw-semibold text-primary mb-3">
+                                        <i class="fas fa-toggle-on me-2"></i>Estado *
+                                    </label>
+                                    <select asp-for="Estado" class="form-select form-select-lg" required>
+                                        <option value="">Seleccione un estado</option>
+                                        @if (estados != null)
+                                        {
+                                            foreach (var estado in estados)
+                                            {
+                                                <option value="@estado">@estado</option>
+                                            }
+                                        }
+                                    </select>
+                                    <span asp-validation-for="Estado" class="text-danger small mt-2 d-block"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-group mb-4">
+                            <label asp-for="Motivo" class="form-label fw-semibold text-primary mb-3">
+                                <i class="fas fa-stethoscope me-2"></i>Motivo de la Consulta
+                            </label>
+                            <textarea asp-for="Motivo" class="form-control" rows="4"
+                                      placeholder="Describa el motivo de la consulta o síntomas del paciente"
+                                      maxlength="1000"></textarea>
+                            <span asp-validation-for="Motivo" class="text-danger small mt-2 d-block"></span>
+                        </div>
+
+                        <!-- Botones de Acción -->
+                        <div class="d-flex justify-content-between align-items-center mt-5 pt-3 border-top">
+                            <a asp-action="Index" class="btn btn-outline-secondary px-4 py-2">
+                                <i class="fas fa-times me-2"></i>Cancelar
+                            </a>
+                            <button type="submit" class="btn btn-primary px-4 py-2">
+                                <i class="fas fa-save me-2"></i>Guardar Cita
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

@@ -1,0 +1,328 @@
+﻿@model ClinicaDentalDulceNombre.Models.VersionInfo
+@{
+    /*
+        CONFIGURACIÓN: Vista principal de información de versión
+        PROPÓSITO: Mostrar información detallada de la versión actual del sistema
+        DATOS: Recibe información de versión y sistema desde el controlador
+    */
+    ViewData["Title"] = "Información de Versión";
+    var sistemaInfo = ViewBag.SistemaInfo as ClinicaDentalDulceNombre.Models.SistemaInfo;
+}
+
+<div class="container-fluid px-4">
+    <!--
+        HEADER: Encabezado con título y botones de acción
+        NAVEGACIÓN: Acceso a historial y generación de reportes
+    -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold text-primary mb-1">
+                <i class="fas fa-code-branch me-2"></i>@ViewData["Title"]
+            </h2>
+            <p class="text-muted">Información detallada de la versión actual del sistema</p>
+        </div>
+        <div>
+            <a asp-action="Historial" class="btn btn-outline-primary me-2">
+                <i class="fas fa-history me-2"></i>Ver Historial
+            </a>
+            <a asp-action="Reportes" class="btn btn-success">
+                <i class="fas fa-file-pdf me-2"></i>Generar Reporte
+            </a>
+        </div>
+    </div>
+
+    <!--
+        VALIDACIÓN: Verificación de existencia de datos de versión
+        COMPORTAMIENTO: Si no hay información, muestra alerta y termina la renderización
+    -->
+    @if (Model == null)
+    {
+        <div class="alert alert-warning">
+            <i class="fas fa-exclamation-triangle me-2"></i>
+            No se encontró información de la versión actual.
+        </div>
+        return;
+    }
+
+    <!--
+        TARJETA PRINCIPAL: Información completa de la versión actual
+        DISEÑO: Borde primario y layout dividido en dos columnas principales
+    -->
+    <div class="card shadow-sm border-primary mb-4">
+        <div class="card-header bg-primary text-white py-3">
+            <div class="d-flex justify-content-between align-items-center">
+                <h5 class="mb-0 fw-semibold">
+                    <i class="fas fa-rocket me-2"></i>Versión Actual del Sistema
+                </h5>
+                <!--
+                    BADGE DE ESTADO: Indica que la versión está activa
+                -->
+                <span class="badge bg-light text-primary fs-6">
+                    <i class="fas fa-check-circle me-1"></i>ACTIVA
+                </span>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <!--
+                    COLUMNA IZQUIERDA: Información principal de la versión
+                    CONTENIDO: Nombre, número, fecha, tipo y características
+                -->
+                <div class="col-md-8">
+                    <div class="d-flex align-items-center mb-3">
+                        <div class="bg-primary bg-opacity-10 rounded-circle p-3 me-3">
+                            <i class="fas fa-tag fa-2x text-primary"></i>
+                        </div>
+                        <div>
+                            <h3 class="fw-bold text-primary mb-1">@Model.NombreVersion</h3>
+                            <p class="text-muted mb-0">Versión @Model.NumeroVersion • @Model.TipoVersion</p>
+                        </div>
+                    </div>
+
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <div class="d-flex align-items-center mb-2">
+                                <i class="fas fa-calendar text-primary me-2"></i>
+                                <strong class="me-2">Fecha de Lanzamiento:</strong>
+                                <span>@Model.FechaLanzamiento.ToString("dd/MM/yyyy")</span>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="d-flex align-items-center mb-2">
+                                <i class="fas fa-code text-primary me-2"></i>
+                                <strong class="me-2">Tipo:</strong>
+                                <span class="badge bg-primary">@Model.TipoVersion</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!--
+                        CARACTERÍSTICAS PRINCIPALES: Lista de características de la versión
+                        PROCESAMIENTO: Divide el texto por saltos de línea para crear lista
+                    -->
+                    <div class="mb-4">
+                        <h6 class="fw-bold text-primary mb-3">
+                            <i class="fas fa-star me-2"></i>Características Principales
+                        </h6>
+                        <div class="card bg-light border-0">
+                            <div class="card-body">
+                                @if (!string.IsNullOrEmpty(Model.Caracteristicas))
+                                {
+                                    <ul class="mb-0">
+                                        @foreach (var caracteristica in Model.Caracteristicas.Split('\n'))
+                                        {
+                                            if (!string.IsNullOrWhiteSpace(caracteristica))
+                                            {
+                                                <li>@caracteristica.Trim()</li>
+                                            }
+                                        }
+                                    </ul>
+                                }
+                                else
+                                {
+                                    <p class="text-muted mb-0">No hay características registradas para esta versión.</p>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!--
+                    COLUMNA DERECHA: Información técnica del sistema
+                    CONTENIDO: Detalles de infraestructura y entorno
+                -->
+                <div class="col-md-4">
+                    <div class="card border-success">
+                        <div class="card-header bg-success text-white py-2">
+                            <h6 class="mb-0">
+                                <i class="fas fa-info-circle me-2"></i>Información del Sistema
+                            </h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="mb-2">
+                                <small class="text-muted">Nombre del Sistema</small>
+                                <p class="fw-bold mb-1">@sistemaInfo.NombreSistema</p>
+                            </div>
+                            <div class="mb-2">
+                                <small class="text-muted">Versión</small>
+                                <p class="fw-bold mb-1">@sistemaInfo.VersionActual</p>
+                            </div>
+                            <div class="mb-2">
+                                <small class="text-muted">Ambiente</small>
+                                <p class="fw-bold mb-1">
+                                    <span class="badge bg-info">@sistemaInfo.Ambiente</span>
+                                </p>
+                            </div>
+                            <div class="mb-2">
+                                <small class="text-muted">Framework</small>
+                                <p class="fw-bold mb-1">@sistemaInfo.Framework</p>
+                            </div>
+                            <div class="mb-2">
+                                <small class="text-muted">Base de Datos</small>
+                                <p class="fw-bold mb-1">@sistemaInfo.BaseDatos</p>
+                            </div>
+                            <div class="mb-2">
+                                <small class="text-muted">Servidor</small>
+                                <p class="fw-bold mb-1">@sistemaInfo.Servidor</p>
+                            </div>
+                            <div class="mb-0">
+                                <small class="text-muted">Fecha de Compilación</small>
+                                <p class="fw-bold mb-0">@sistemaInfo.FechaCompilacion.ToString("dd/MM/yyyy HH:mm")</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!--
+                SECCIÓN CAMBIOS Y CORRECCIONES: Layout de dos columnas para cambios y bugs
+                COLORES: Warning para cambios, Danger para correcciones
+            -->
+            <div class="row mt-4">
+                <div class="col-md-6">
+                    <div class="card border-warning h-100">
+                        <div class="card-header bg-warning text-dark py-2">
+                            <h6 class="mb-0">
+                                <i class="fas fa-plus-circle me-2"></i>Cambios y Mejoras
+                            </h6>
+                        </div>
+                        <div class="card-body">
+                            @if (!string.IsNullOrEmpty(Model.Cambios))
+                            {
+                                <ul class="mb-0">
+                                    @foreach (var cambio in Model.Cambios.Split('\n'))
+                                    {
+                                        if (!string.IsNullOrWhiteSpace(cambio))
+                                        {
+                                            <li>@cambio.Trim()</li>
+                                        }
+                                    }
+                                </ul>
+                            }
+                            else
+                            {
+                                <p class="text-muted mb-0">No hay cambios registrados para esta versión.</p>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <div class="card border-danger h-100">
+                        <div class="card-header bg-danger text-white py-2">
+                            <h6 class="mb-0">
+                                <i class="fas fa-bug me-2"></i>Correcciones de Errores
+                            </h6>
+                        </div>
+                        <div class="card-body">
+                            @if (!string.IsNullOrEmpty(Model.Correcciones))
+                            {
+                                <ul class="mb-0">
+                                    @foreach (var correccion in Model.Correcciones.Split('\n'))
+                                    {
+                                        if (!string.IsNullOrWhiteSpace(correccion))
+                                        {
+                                            <li>@correccion.Trim()</li>
+                                        }
+                                    }
+                                </ul>
+                            }
+                            else
+                            {
+                                <p class="text-muted mb-0">No hay correcciones registradas para esta versión.</p>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!--
+                SECCIÓN INFORMACIÓN ADICIONAL: Requisitos y notas de instalación
+                COLORES: Info para requisitos, Secondary para instalación
+            -->
+            <div class="row mt-4">
+                <div class="col-md-6">
+                    <div class="card border-info">
+                        <div class="card-header bg-info text-white py-2">
+                            <h6 class="mb-0">
+                                <i class="fas fa-server me-2"></i>Requisitos del Sistema
+                            </h6>
+                        </div>
+                        <div class="card-body">
+                            @if (!string.IsNullOrEmpty(Model.RequisitosSistema))
+                            {
+                                <p class="mb-0">@Model.RequisitosSistema</p>
+                            }
+                            else
+                            {
+                                <p class="text-muted mb-0">No hay requisitos específicos para esta versión.</p>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <div class="card border-secondary">
+                        <div class="card-header bg-secondary text-white py-2">
+                            <h6 class="mb-0">
+                                <i class="fas fa-download me-2"></i>Notas de Instalación
+                            </h6>
+                        </div>
+                        <div class="card-body">
+                            @if (!string.IsNullOrEmpty(Model.NotasInstalacion))
+                            {
+                                <p class="mb-0">@Model.NotasInstalacion</p>
+                            }
+                            else
+                            {
+                                <p class="text-muted mb-0">No hay notas de instalación para esta versión.</p>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!--
+        ACCIONES RÁPIDAS: Tarjetas de navegación para funcionalidades relacionadas
+        DISEÑO: Tres columnas con iconos grandes y descripciones
+    -->
+    <div class="row">
+        <!-- Tarjeta: Historial de Versiones -->
+        <div class="col-md-4">
+            <div class="card text-center border-0 shadow-sm">
+                <div class="card-body">
+                    <i class="fas fa-history fa-2x text-primary mb-3"></i>
+                    <h5 class="card-title">Historial de Versiones</h5>
+                    <p class="card-text text-muted">Consulta todas las versiones anteriores del sistema.</p>
+                    <a asp-action="Historial" class="btn btn-outline-primary">Ver Historial</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tarjeta: Reporte de Versión -->
+        <div class="col-md-4">
+            <div class="card text-center border-0 shadow-sm">
+                <div class="card-body">
+                    <i class="fas fa-file-pdf fa-2x text-success mb-3"></i>
+                    <h5 class="card-title">Reporte de Versión</h5>
+                    <p class="card-text text-muted">Genera un reporte PDF con la información completa.</p>
+                    <a asp-action="Reporte" class="btn btn-outline-success">Generar Reporte</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tarjeta: Soporte Técnico -->
+        <div class="col-md-4">
+            <div class="card text-center border-0 shadow-sm">
+                <div class="card-body">
+                    <i class="fas fa-question-circle fa-2x text-info mb-3"></i>
+                    <h5 class="card-title">Soporte Técnico</h5>
+                    <p class="card-text text-muted">¿Necesitas ayuda con la versión actual?</p>
+                    <a asp-controller="AyudaADO" asp-action="Contacto" class="btn btn-outline-info">Contactar Soporte</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

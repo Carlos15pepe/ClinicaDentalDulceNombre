@@ -1,0 +1,242 @@
+﻿@model ClinicaDentalDulceNombre.Models.VersionInfo
+@{
+    /*
+        CONFIGURACIÓN: Vista para generación de reportes de versiones
+        PROPÓSITO: Permitir la generación de reportes PDF del sistema de versiones
+        DATOS: Recibe información del sistema, historial y estadísticas desde el controlador
+    */
+    ViewData["Title"] = "Reportes de Versiones";
+    var sistemaInfo = ViewBag.SistemaInfo as ClinicaDentalDulceNombre.Models.SistemaInfo;
+    var historial = ViewBag.Historial as List<ClinicaDentalDulceNombre.Models.VersionInfo>;
+    var estadisticas = ViewBag.Estadisticas as ClinicaDentalDulceNombre.Data.VersionEstadisticas;
+}
+
+<div class="container-fluid px-4">
+    <!--
+        HEADER: Encabezado con título y navegación
+        ICONO: Archivo PDF (fa-file-pdf) representando la funcionalidad de reportes
+    -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold text-primary mb-1">
+                <i class="fas fa-file-pdf me-2"></i>@ViewData["Title"]
+            </h2>
+            <p class="text-muted">Genere reportes en PDF del sistema de versiones</p>
+        </div>
+        <a asp-action="Index" class="btn btn-outline-secondary">
+            <i class="fas fa-arrow-left me-2"></i>Volver a Versión Actual
+        </a>
+    </div>
+
+    <!--
+        ALERTAS: Sistema de notificaciones para errores
+        COMPORTAMIENTO: Muestra mensajes de error y se cierra automáticamente
+    -->
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
+            <div class="d-flex align-items-center">
+                <i class="fas fa-exclamation-circle me-2 fs-5"></i>
+                <div class="flex-grow-1">
+                    <strong>Error!</strong> @TempData["ErrorMessage"]
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        </div>
+    }
+
+    <!--
+        SECCIÓN DE REPORTES: Tarjetas con diferentes tipos de reportes disponibles
+        DISEÑO: Layout responsive con 3 columnas en pantallas grandes
+    -->
+    <div class="row">
+        <!--
+            REPORTE COMPLETO: Incluye toda la información del sistema e historial
+            COLOR: Primario - Representa la opción más completa
+        -->
+        <div class="col-md-6 col-lg-4 mb-4">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-header bg-primary text-white py-3">
+                    <h5 class="mb-0 fw-semibold">
+                        <i class="fas fa-file-alt me-2"></i>Reporte Completo
+                    </h5>
+                </div>
+                <div class="card-body d-flex flex-column">
+                    <p class="text-muted mb-4">
+                        Genere un reporte PDF completo con toda la información del sistema e historial de versiones.
+                    </p>
+                    <div class="mt-auto">
+                        <a asp-action="GenerarReporteCompleto" class="btn btn-primary w-100">
+                            <i class="fas fa-download me-2"></i>Descargar Reporte Completo
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!--
+            REPORTE VERSIÓN ACTUAL: Enfocado únicamente en la versión actual
+            COLOR: Success - Representa la opción más reciente y activa
+        -->
+        <div class="col-md-6 col-lg-4 mb-4">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-header bg-success text-white py-3">
+                    <h5 class="mb-0 fw-semibold">
+                        <i class="fas fa-rocket me-2"></i>Reporte Versión Actual
+                    </h5>
+                </div>
+                <div class="card-body d-flex flex-column">
+                    <p class="text-muted mb-4">
+                        Genere un reporte PDF enfocado únicamente en la versión actual del sistema.
+                    </p>
+                    <div class="mt-auto">
+                        <a asp-action="GenerarReporteActual" class="btn btn-success w-100">
+                            <i class="fas fa-download me-2"></i>Descargar Versión Actual
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!--
+            REPORTE RÁPIDO: Versión estándar del reporte
+            COLOR: Info - Representa la opción rápida y convencional
+        -->
+        <div class="col-md-6 col-lg-4 mb-4">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-header bg-info text-white py-3">
+                    <h5 class="mb-0 fw-semibold">
+                        <i class="fas fa-bolt me-2"></i>Reporte Rápido
+                    </h5>
+                </div>
+                <div class="card-body d-flex flex-column">
+                    <p class="text-muted mb-4">
+                        Genere el reporte estándar del sistema (mismo que el botón "Generar Reporte").
+                    </p>
+                    <div class="mt-auto">
+                        <a asp-action="Reporte" class="btn btn-info w-100">
+                            <i class="fas fa-download me-2"></i>Generar Reporte Rápido
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!--
+        INFORMACIÓN DEL SISTEMA: Sección que muestra datos contextuales para los reportes
+        PROPÓSITO: Proporcionar contexto sobre qué información se incluirá en los reportes
+    -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-warning text-dark py-3">
+                    <h5 class="mb-0 fw-semibold">
+                        <i class="fas fa-info-circle me-2"></i>Información del Sistema para Reportes
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <!-- Columna: Información de la Versión Actual -->
+                        <div class="col-md-6">
+                            <h6 class="fw-bold text-primary mb-3">Versión Actual</h6>
+                            <div class="mb-2">
+                                <strong>Versión:</strong> @Model.NumeroVersion - @Model.NombreVersion
+                            </div>
+                            <div class="mb-2">
+                                <strong>Fecha Lanzamiento:</strong> @Model.FechaLanzamiento.ToString("dd/MM/yyyy")
+                            </div>
+                            <div class="mb-2">
+                                <strong>Tipo:</strong> <span class="badge bg-primary">@Model.TipoVersion</span>
+                            </div>
+                            <div class="mb-2">
+                                <strong>Estado:</strong>
+                                <span class="badge bg-success">
+                                    <i class="fas fa-check-circle me-1"></i>ACTIVA
+                                </span>
+                            </div>
+                        </div>
+                        <!-- Columna: Información General del Sistema -->
+                        <div class="col-md-6">
+                            <h6 class="fw-bold text-primary mb-3">Sistema</h6>
+                            <div class="mb-2">
+                                <strong>Nombre:</strong> @sistemaInfo.NombreSistema
+                            </div>
+                            <div class="mb-2">
+                                <strong>Ambiente:</strong> <span class="badge bg-info">@sistemaInfo.Ambiente</span>
+                            </div>
+                            <div class="mb-2">
+                                <strong>Framework:</strong> @sistemaInfo.Framework
+                            </div>
+                            <div class="mb-2">
+                                <strong>Base de Datos:</strong> @sistemaInfo.BaseDatos
+                            </div>
+                            <div class="mb-2">
+                                <strong>Servidor:</strong> @sistemaInfo.Servidor
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!--
+        ESTADÍSTICAS: Sección que muestra métricas del sistema de versiones
+        PROPÓSITO: Proporcionar una vista rápida de las estadísticas del versionado
+    -->
+    @if (estadisticas != null)
+    {
+        <div class="row mt-4">
+            <!-- Tarjeta: Total de Versiones -->
+            <div class="col-md-3">
+                <div class="card bg-primary text-white text-center shadow-sm">
+                    <div class="card-body py-3">
+                        <h4 class="fw-bold mb-1">@estadisticas.TotalVersiones</h4>
+                        <p class="mb-0 small">Versiones Totales</p>
+                    </div>
+                </div>
+            </div>
+            <!-- Tarjeta: Versiones Estables -->
+            <div class="col-md-3">
+                <div class="card bg-success text-white text-center shadow-sm">
+                    <div class="card-body py-3">
+                        <h4 class="fw-bold mb-1">@estadisticas.VersionesEstables</h4>
+                        <p class="mb-0 small">Versiones Estables</p>
+                    </div>
+                </div>
+            </div>
+            <!-- Tarjeta: Versiones Beta -->
+            <div class="col-md-3">
+                <div class="card bg-warning text-white text-center shadow-sm">
+                    <div class="card-body py-3">
+                        <h4 class="fw-bold mb-1">@estadisticas.VersionesBeta</h4>
+                        <p class="mb-0 small">Versiones Beta</p>
+                    </div>
+                </div>
+            </div>
+            <!-- Tarjeta: Primera Versión -->
+            <div class="col-md-3">
+                <div class="card bg-info text-white text-center shadow-sm">
+                    <div class="card-body py-3">
+                        <h4 class="fw-bold mb-1">@estadisticas.PrimeraVersion.ToString("MMM yyyy")</h4>
+                        <p class="mb-0 small">Primera Versión</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script>
+        /*
+            COMPORTAMIENTO: Cierre automático de alertas después de 5 segundos
+            OBJETIVO: Mejorar experiencia de usuario eliminando notificaciones automáticamente
+            TECNOLOGÍA: Utiliza jQuery para el cierre de alertas
+        */
+        setTimeout(function() {
+            $('.alert').alert('close');
+        }, 5000);
+    </script>
+}

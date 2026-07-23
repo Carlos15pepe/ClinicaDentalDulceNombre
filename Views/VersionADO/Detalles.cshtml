@@ -1,0 +1,160 @@
+﻿@model ClinicaDentalDulceNombre.Models.VersionInfo
+@{
+    /*
+        CONFIGURACIÓN: Vista para detalles específicos de una versión
+        PROPÓSITO: Mostrar información detallada de una versión particular del sistema
+        DATOS: Recibe información de versión específica y datos del sistema
+    */
+    ViewData["Title"] = "Detalles de Versión";
+    var sistemaInfo = ViewBag.SistemaInfo as ClinicaDentalDulceNombre.Models.SistemaInfo;
+}
+
+<div class="container-fluid px-4">
+    <!--
+        HEADER: Encabezado con título y botones de navegación
+        CONTEXTO: Muestra el número de versión en el subtítulo para contexto inmediato
+    -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold text-primary mb-1">
+                <i class="fas fa-info-circle me-2"></i>@ViewData["Title"]
+            </h2>
+            <p class="text-muted">Información detallada de la versión @Model.NumeroVersion</p>
+        </div>
+        <div>
+            <a asp-action="Historial" class="btn btn-outline-secondary me-2">
+                <i class="fas fa-arrow-left me-2"></i>Volver al Historial
+            </a>
+            <a asp-action="Index" class="btn btn-outline-primary">
+                <i class="fas fa-home me-2"></i>Versión Actual
+            </a>
+        </div>
+    </div>
+
+    <!--
+        VALIDACIÓN: Verificación de existencia de datos de versión
+        COMPORTAMIENTO: Si no hay información, muestra alerta y termina la renderización
+    -->
+    @if (Model == null)
+    {
+        <div class="alert alert-warning">
+            <i class="fas fa-exclamation-triangle me-2"></i>
+            No se encontró información de la versión.
+        </div>
+        return;
+    }
+
+    <!--
+        TARJETA PRINCIPAL: Contenedor de toda la información de la versión
+        DISEÑO: Sin borde específico para mantener diseño limpio
+    -->
+    <div class="card shadow-sm border-0">
+        <div class="card-header bg-primary text-white py-3">
+            <h5 class="mb-0 fw-semibold">
+                <i class="fas fa-tag me-2"></i>@Model.NombreVersion
+            </h5>
+        </div>
+        <div class="card-body">
+            <!--
+                INFORMACIÓN BÁSICA: Layout de dos columnas para datos fundamentales
+                CONTENIDO: Número, fecha, tipo, estado y metadatos temporales
+            -->
+            <div class="row">
+                <!-- Columna Izquierda: Información principal de la versión -->
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <strong>Número de Versión:</strong>
+                        <span class="badge bg-primary fs-6 ms-2">@Model.NumeroVersion</span>
+                    </div>
+                    <div class="mb-3">
+                        <strong>Fecha de Lanzamiento:</strong>
+                        <span class="ms-2">@Model.FechaLanzamiento.ToString("dd/MM/yyyy")</span>
+                    </div>
+                    <div class="mb-3">
+                        <strong>Tipo:</strong>
+                        <!--
+                            BADGE CONDICIONAL: Color dinámico según el tipo de versión
+                            LOGICA: Estable (success), Beta (warning), otros (danger)
+                        -->
+                        <span class="badge @(Model.TipoVersion == "Estable" ? "bg-success" : Model.TipoVersion == "Beta" ? "bg-warning" : "bg-danger") ms-2">
+                            @Model.TipoVersion
+                        </span>
+                    </div>
+                    <div class="mb-3">
+                        <strong>Estado:</strong>
+                        <!--
+                            BADGE CONDICIONAL: Color según si es versión actual o anterior
+                            LOGICA: Actual (success), Anterior (secondary)
+                        -->
+                        <span class="badge @(Model.EsVersionActual ? "bg-success" : "bg-secondary") ms-2">
+                            @(Model.EsVersionActual ? "ACTUAL" : "ANTERIOR")
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Columna Derecha: Información temporal y metadatos -->
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <strong>Fecha de Creación:</strong>
+                        <span class="ms-2">@Model.FechaCreacion.ToString("dd/MM/yyyy HH:mm")</span>
+                    </div>
+                    <div class="mb-3">
+                        <strong>Antigüedad:</strong>
+                        <span class="ms-2">@Model.Antiguedad</span>
+                    </div>
+                </div>
+            </div>
+
+            <!--
+                SECCIÓN CARACTERÍSTICAS: Información sobre funcionalidades principales
+                CONDICIÓN: Solo se muestra si hay características definidas
+                DISEÑO: Tarjeta con fondo claro para diferenciar contenido
+            -->
+            @if (!string.IsNullOrEmpty(Model.Caracteristicas))
+            {
+                <div class="mt-4">
+                    <h6 class="fw-bold text-primary">Características Principales</h6>
+                    <div class="card bg-light border-0">
+                        <div class="card-body">
+                            <p class="mb-0">@Model.Caracteristicas</p>
+                        </div>
+                    </div>
+                </div>
+            }
+
+            <!--
+                SECCIÓN CAMBIOS: Información sobre mejoras y modificaciones
+                CONDICIÓN: Solo se muestra si hay cambios registrados
+                DISEÑO: Mismo estilo que características para consistencia
+            -->
+            @if (!string.IsNullOrEmpty(Model.Cambios))
+            {
+                <div class="mt-4">
+                    <h6 class="fw-bold text-primary">Cambios y Mejoras</h6>
+                    <div class="card bg-light border-0">
+                        <div class="card-body">
+                            <p class="mb-0">@Model.Cambios</p>
+                        </div>
+                    </div>
+                </div>
+            }
+
+            <!--
+                SECCIÓN CORRECCIONES: Información sobre fixes de errores
+                CONDICIÓN: Solo se muestra si hay correcciones registradas
+                DISEÑO: Mismo estilo que secciones anteriores
+            -->
+            @if (!string.IsNullOrEmpty(Model.Correcciones))
+            {
+                <div class="mt-4">
+                    <h6 class="fw-bold text-primary">Correcciones de Errores</h6>
+                    <div class="card bg-light border-0">
+                        <div class="card-body">
+                            <p class="mb-0">@Model.Correcciones</p>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</div>

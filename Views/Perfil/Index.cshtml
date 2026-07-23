@@ -1,0 +1,214 @@
+﻿@model ClinicaDentalDulceNombre.Models.PerfilCompletoViewModel
+@{
+    ViewData["Title"] = "Mi Perfil";
+}
+
+<!--
+    VISTA: Perfil/Index
+    DESCRIPCIÓN: Página principal de perfil de usuario
+    MODELO: PerfilCompletoViewModel con datos de Doctor o Paciente
+    DISEÑO: Layout responsivo con Bootstrap 5 y Font Awesome
+-->
+
+<div class="container-fluid px-4">
+    <!--
+        ENCABEZADO DE PÁGINA
+        Muestra título y descripción de la sección
+        Diseño flexible con flexbox para alineación
+    -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold text-primary mb-1">
+                <i class="fas fa-user me-2"></i>@ViewData["Title"]
+            </h2>
+            <p class="text-muted">Gestione su información personal</p>
+        </div>
+    </div>
+
+    <!--
+        SECCIÓN DE MENSAJES DE DEBUG
+        Solo visible en desarrollo para diagnóstico
+        Muestra información técnica del usuario
+    -->
+    @if (ViewBag.Error != null)
+    {
+        <div class="alert alert-danger">
+            <strong>Error:</strong> @ViewBag.Error
+        </div>
+    }
+
+    @if (ViewBag.UserEmail != null)
+    {
+        <div class="alert alert-info">
+            <strong>Debug Info:</strong><br />
+            Email usuario: @ViewBag.UserEmail<br />
+            Tipo: @ViewBag.TipoUsuario<br />
+            Conexión: @ViewBag.ConnectionString<br />
+            @ViewBag.InfoAdicional
+        </div>
+    }
+
+    <!--
+        TARJETA DE PERFIL PRINCIPAL
+        Diseño de dos columnas: información personal y estadísticas
+        Vista adaptativa para dispositivos móviles
+    -->
+    <div class="row">
+        <!--
+            COLUMNA IZQUIERDA: Información Personal
+            Tarjeta con iconografía y datos básicos del usuario
+            Contenido condicional según tipo de usuario (Doctor/Paciente)
+        -->
+        <div class="col-md-4">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-primary text-white py-3">
+                    <h5 class="mb-0 fw-semibold">
+                        <i class="fas fa-id-card me-2"></i>Información Personal
+                    </h5>
+                </div>
+                <div class="card-body text-center">
+                    <!-- Avatar del usuario con icono Font Awesome -->
+                    <div class="mb-3">
+                        <i class="fas fa-user-circle fa-5x text-primary opacity-75"></i>
+                    </div>
+
+                    <!-- Nombre y tipo de usuario desde el ViewModel -->
+                    <h4 class="fw-bold">@Model.NombreCompleto</h4>
+                    <p class="text-muted">@Model.TipoUsuario</p>
+
+                    <!-- Lista de información de contacto -->
+                    <div class="mt-4 text-start">
+                        <div class="mb-2">
+                            <i class="fas fa-envelope me-2 text-primary"></i>
+                            <strong>Email:</strong> @Model.Email
+                        </div>
+                        <div class="mb-2">
+                            <i class="fas fa-phone me-2 text-primary"></i>
+                            <strong>Teléfono:</strong> @Model.Telefono
+                        </div>
+
+                        <!-- Información específica para PACIENTES -->
+                        @if (Model.EsPaciente)
+                        {
+                            <div class="mb-2">
+                                <i class="fas fa-map-marker-alt me-2 text-primary"></i>
+                                <strong>Dirección:</strong> @Model.Direccion
+                            </div>
+                            <div class="mb-2">
+                                <i class="fas fa-birthday-cake me-2 text-primary"></i>
+                                <strong>Fecha Nacimiento:</strong> @Model.FechaNacimientoFormateada
+                            </div>
+                        }
+                        else
+                        {
+                            <!-- Información específica para DOCTORES -->
+                            <div class="mb-2">
+                                <i class="fas fa-briefcase-medical me-2 text-primary"></i>
+                                <strong>Especialidad:</strong> @Model.EspecialidadODescripcion
+                            </div>
+                        }
+
+                        <!-- Información común para todos los usuarios -->
+                        <div class="mb-2">
+                            <i class="fas fa-calendar me-2 text-primary"></i>
+                            <strong>Último acceso:</strong> @DateTime.Now.ToString("dd/MM/yyyy")
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!--
+            COLUMNA DERECHA: Estadísticas y Acciones
+            Muestra métricas del usuario y botones de acción rápida
+            Diseño con cards y grid system de Bootstrap
+        -->
+        <div class="col-md-8">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-success text-white py-3">
+                    <h5 class="mb-0 fw-semibold">
+                        <i class="fas fa-chart-bar me-2"></i>Estadísticas
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <!--
+                        GRID DE ESTADÍSTICAS
+                        3 columnas con iconos y métricas
+                        Diseño responsivo con col-md-4
+                    -->
+                    <div class="row text-center">
+                        <!-- Citas Programadas -->
+                        <div class="col-md-4 mb-3">
+                            <div class="p-3 bg-primary bg-opacity-10 rounded-3">
+                                <i class="fas fa-calendar-check fa-2x text-primary mb-2"></i>
+                                <h4 class="fw-bold text-primary">@Model.CitasProgramadas</h4>
+                                <p class="text-muted mb-0">Citas Programadas</p>
+                            </div>
+                        </div>
+
+                        <!-- Citas Completadas -->
+                        <div class="col-md-4 mb-3">
+                            <div class="p-3 bg-success bg-opacity-10 rounded-3">
+                                <i class="fas fa-check-circle fa-2x text-success mb-2"></i>
+                                <h4 class="fw-bold text-success">@Model.CitasCompletadas</h4>
+                                <p class="text-muted mb-0">Citas Completadas</p>
+                            </div>
+                        </div>
+
+                        <!-- Calificación (solo para doctores) -->
+                        <div class="col-md-4 mb-3">
+                            <div class="p-3 bg-info bg-opacity-10 rounded-3">
+                                <i class="fas fa-star fa-2x text-info mb-2"></i>
+                                <h4 class="fw-bold text-info">
+                                    @if (Model.EsPaciente)
+                                    {
+                                        <text>N/A</text>
+                                    }
+                                    else
+                                    {
+                                        @Model.Calificacion.ToString("0.0")
+                                    }
+                                </h4>
+                                <p class="text-muted mb-0">Calificación</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <hr class="my-4">
+
+                    <!--
+                        SECCIÓN DE ACCIONES RÁPIDAS
+                        Botones para funcionalidades comunes del sistema
+                        Enlaces a otras partes de la aplicación
+                    -->
+                    <h5 class="fw-semibold mb-3">Acciones Rápidas</h5>
+                    <div class="row g-2">
+                        <div class="col-md-6">
+                            <a href="@Url.Action("Create", "CitaADO")" class="btn btn-outline-primary w-100 py-2">
+                                <i class="fas fa-plus-circle me-2"></i>Nueva Cita
+                            </a>
+                        </div>
+                        <div class="col-md-6">
+                            <a href="@Url.Action("Index", "CitaADO", new { vista = "miscitas" })" class="btn btn-outline-success w-100 py-2">
+                                <i class="fas fa-list me-2"></i>Ver Mis Citas
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!--
+    SECCIÓN DE SCRIPTS JAVASCRIPT
+    Console logs para debugging en desarrollo
+    Información del usuario en consola del navegador
+-->
+@section Scripts {
+    <script>
+        console.log("Página de perfil cargada correctamente");
+        console.log("Tipo de usuario: ", "@(Model.EsPaciente ? "Paciente" : "Doctor")");
+        console.log("Email: ", "@Model.Email");
+    </script>
+}

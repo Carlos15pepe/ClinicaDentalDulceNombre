@@ -1,0 +1,289 @@
+﻿using ClinicaDentalDulceNombre.Models;
+using Microsoft.Data.SqlClient;
+using System.Data;
+using System.Diagnostics;
+
+namespace ClinicaDentalDulceNombre.Data
+{
+    /*
+        REPOSITORIO: PacienteADORepository
+        DESCRIPCIÓN: Maneja todas las operaciones relacionadas con la gestión de pacientes
+        FUNCIONALIDADES: CRUD de pacientes, asignación de roles y gestión de estado activo/inactivo
+        ALCANCE: Proporciona servicios completos para el sistema de administración de pacientes
+    */
+    public class PacienteADORepository
+    {
+        // Cadena de conexión a la base de datos
+        private readonly string _connectionString;
+
+        /*
+            CONSTRUCTOR: Inicializa la conexión a la base de datos
+            CONFIGURACIÓN: Obtiene connection string desde appsettings.json
+        */
+        public PacienteADORepository(IConfiguration configuration)
+        {
+            _connectionString = configuration.GetConnectionString("DefaultConnection");
+        }
+
+        /*
+            MÉTODO: GetAll
+            DESCRIPCIÓN: Obtiene todos los pacientes del sistema con información relacionada
+            FUNCIONALIDAD: Incluye información del rol asignado, datos personales y estado activo/inactivo
+            USO: Para vistas de administración que requieren listado completo de pacientes
+        */
+        public List<Paciente> GetAll()
+        {
+            var lista = new List<Paciente>();
+            try
+            {
+                using (SqlConnection conn = new SqlConnection(_connectionString))
+                using (SqlCommand cmd = new SqlCommand("sp_listar_pacientes", conn))
+                {
+                    cmd.CommandType = CommandType.StoredProcedure;
+                    conn.Open();
+                    using (SqlDataReader reader = cmd.ExecuteReader())
+                    {
+                        while (reader.Read())
+                        {
+                            lista.Add(new Paciente
+                            {
+                                Paciente_id = Convert.ToInt32(reader["paciente_id"]),
+                                Rol_id = Convert.ToInt32(reader["rol_id"]),
+                                Nombre = reader["nombre"].ToString(),
+                                Email = reader["email"].ToString(),
+                                Telefono = reader["telefono"].ToString(),
+                                Fecha_nacimiento = reader["fecha_nacimiento"] != DBNull.Value ? Convert.ToDateTime(reader["fecha_nacimiento"]) : null,
+                                Direccion = reader["direccion"].ToString(),
+                                Activo = Convert.ToBoolean(reader["activo"]),
+                                Rol_nombre = reader["rol_nombre"].ToString()
+                            });
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"Error en GetAll: {ex.Message}");
+                throw;
+            }
+            return lista;
+        }
+
+        /*
+            MÉTODO: GetById
+            DESCRIPCIÓN: Obtiene un paciente específico por su ID
+            VALIDACIÓN: Retorna null si el paciente no existe
+            USO: Para visualizar y editar información detallada de un paciente
+        */
+        public Paciente? GetById(int id)
+        {
+            Paciente? paciente = null;
+            try
+            {
+                using (SqlConnection conn = new SqlConnection(_connectionString))
+                using (SqlCommand cmd = new SqlCommand("sp_obtener_paciente_por_id", conn))
+                {
+                    cmd.CommandType = CommandType.StoredProcedure;
+                    cmd.Parameters.AddWithValue("@Id", id);
+                    conn.Open();
+                    using (SqlDataReader reader = cmd.ExecuteReader())
+                    {
+                        if (reader.Read())
+                        {
+                            paciente = new Paciente
+                            {
+                                Paciente_id = Convert.ToInt32(reader["paciente_id"]),
+                                Rol_id = Convert.ToInt32(reader["rol_id"]),
+                                Nombre = reader["nombre"].ToString(),
+                                Email = reader["email"].ToString(),
+                                Telefono = reader["telefono"].ToString(),
+                                Fecha_nacimiento = reader["fecha_nacimiento"] != DBNull.Value ? Convert.ToDateTime(reader["fecha_nacimiento"]) : null,
+                                Direccion = reader["direccion"].ToString(),
+                                Activo = Convert.ToBoolean(reader["activo"]),
+                                Rol_nombre = reader["rol_nombre"].ToString()
+                            };
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"Error en GetById: {ex.Message}");
+                throw;
+            }
+            return paciente;
+        }
+
+        /*
+            MÉTODO: Insert
+            DESCRIPCIÓN: Crea un nuevo paciente en el sistema
+            AUDITORÍA: Registra automáticamente en bitácora después de crear
+            VALIDACIÓN: Usa stored procedure con parámetro de salida para confirmación
+        */
+        public int Insert(Paciente paciente)
+        {
+            try
+            {
+                using (SqlConnection conn = new SqlConnection(_connectionString))
+                using (SqlCommand cmd = new SqlCommand("sp_guardar_paciente", conn))
+                {
+                    cmd.CommandType = CommandType.StoredProcedure;
+                    cmd.Parameters.AddWithValue("@p_id_rol", paciente.Rol_id);
+                    cmd.Parameters.AddWithValue("@p_nombre", paciente.Nombre);
+                    cmd.Parameters.AddWithValue("@p_email", paciente.Email);
+                    cmd.Parameters.AddWithValue("@p_telefono", paciente.Telefono ?? (object)DBNull.Value);
+                    cmd.Parameters.AddWithValue("@p_fecha_nacimiento", paciente.Fecha_nacimiento ?? (object)DBNull.Value);
+                    cmd.Parameters.AddWithValue("@p_direccion", paciente.Direccion ?? (object)DBNull.Value);
+
+                    SqlParameter pRespuesta = new SqlParameter("@p_respuesta", SqlDbType.Int)
+                    {
+                        Direction = ParameterDirection.Output
+                    };
+                    cmd.Parameters.Add(pRespuesta);
+
+                    conn.Open();
+                    cmd.ExecuteNonQuery();
+
+                    int respuesta = Convert.ToInt32(pRespuesta.Value);
+                    int newId = 0;
+
+                    if (respuesta == 1)
+                    {
+                        using (SqlCommand cmdId = new SqlCommand("SELECT MAX(id_paciente) FROM Pacientes", conn))
+                        {
+                            var result = cmdId.ExecuteScalar();
+                            newId = result != DBNull.Value ? Convert.ToInt32(result) : 0;
+                        }
+                    }
+
+                    if (respuesta == 1 && newId > 0)
+                    {
+                        string detalle = $"Insertó paciente: ID={newId}, Nombre={paciente.Nombre}";
+                        RegistrarBitacora("INSERT", "Pacientes", newId, detalle);
+                    }
+
+                    return newId;
+                }
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"Error en Insert: {ex.Message}");
+                throw;
+            }
+        }
+
+        /*
+            MÉTODO: Update
+            DESCRIPCIÓN: Actualiza un paciente existente en el sistema
+            AUDITORÍA: Registra automáticamente en bitácora después de actualizar
+            FUNCIONALIDAD: Permite cambiar rol, datos personales y estado activo/inactivo
+        */
+        public bool Update(Paciente paciente)
+        {
+            try
+            {
+                using (SqlConnection conn = new SqlConnection(_connectionString))
+                using (SqlCommand cmd = new SqlCommand("sp_actualizar_paciente", conn))
+                {
+                    cmd.CommandType = CommandType.StoredProcedure;
+                    cmd.Parameters.AddWithValue("@p_paciente_id", paciente.Paciente_id);
+                    cmd.Parameters.AddWithValue("@p_id_rol", paciente.Rol_id);
+                    cmd.Parameters.AddWithValue("@p_nombre", paciente.Nombre);
+                    cmd.Parameters.AddWithValue("@p_email", paciente.Email);
+                    cmd.Parameters.AddWithValue("@p_telefono", paciente.Telefono ?? (object)DBNull.Value);
+                    cmd.Parameters.AddWithValue("@p_fecha_nacimiento", paciente.Fecha_nacimiento ?? (object)DBNull.Value);
+                    cmd.Parameters.AddWithValue("@p_direccion", paciente.Direccion ?? (object)DBNull.Value);
+                    cmd.Parameters.AddWithValue("@p_activo", paciente.Activo);
+
+                    SqlParameter pRespuesta = new SqlParameter("@p_respuesta", SqlDbType.Int)
+                    {
+                        Direction = ParameterDirection.Output
+                    };
+                    cmd.Parameters.Add(pRespuesta);
+
+                    conn.Open();
+                    cmd.ExecuteNonQuery();
+
+                    int respuesta = Convert.ToInt32(pRespuesta.Value);
+
+                    if (respuesta == 1)
+                    {
+                        string detalle = $"Actualizó paciente: ID={paciente.Paciente_id}, Nombre={paciente.Nombre}";
+                        RegistrarBitacora("UPDATE", "Pacientes", paciente.Paciente_id, detalle);
+                        return true;
+                    }
+                    return false;
+                }
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"Error en Update: {ex.Message}");
+                throw;
+            }
+        }
+
+        /*
+            MÉTODO PRIVADO: RegistrarBitacora
+            DESCRIPCIÓN: Registra automáticamente operaciones en la bitácora del sistema
+            AUDITORÍA: Proporciona trazabilidad completa de todas las operaciones
+        */
+        private void RegistrarBitacora(string operacion, string tabla, int idRegistro, string detalle)
+        {
+            try
+            {
+                using (SqlConnection conn = new SqlConnection(_connectionString))
+                using (SqlCommand cmd = new SqlCommand(
+                    @"INSERT INTO BitacoraMovimientos 
+                     (fecha_movimiento, tipoOperacion, nombre_tabla, id_registro_afectado, detalle)
+                     VALUES 
+                     (GETDATE(), @operacion, @tabla, @id, @detalle)", conn))
+                {
+                    cmd.Parameters.AddWithValue("@operacion", operacion);
+                    cmd.Parameters.AddWithValue("@tabla", tabla);
+                    cmd.Parameters.AddWithValue("@id", idRegistro);
+                    cmd.Parameters.AddWithValue("@detalle", detalle);
+                    conn.Open();
+                    cmd.ExecuteNonQuery();
+                }
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"Error al registrar bitácora: {ex.Message}");
+            }
+        }
+
+        /*
+            MÉTODO: GetRoles
+            DESCRIPCIÓN: Obtiene lista de roles disponibles para asignar a pacientes
+            USO: Para dropdowns en formularios de creación y edición de pacientes
+        */
+        public List<dynamic> GetRoles()
+        {
+            var roles = new List<dynamic>();
+            try
+            {
+                using (SqlConnection conn = new SqlConnection(_connectionString))
+                using (SqlCommand cmd = new SqlCommand("SELECT id_rol, nombre_rol FROM Roles ORDER BY nombre_rol", conn))
+                {
+                    conn.Open();
+                    using (SqlDataReader reader = cmd.ExecuteReader())
+                    {
+                        while (reader.Read())
+                        {
+                            roles.Add(new
+                            {
+                                id_rol = Convert.ToInt32(reader["id_rol"]),
+                                nombre_rol = reader["nombre_rol"].ToString()
+                            });
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"Error en GetRoles: {ex.Message}");
+            }
+            return roles;
+        }
+    }
+}

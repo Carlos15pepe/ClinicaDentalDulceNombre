@@ -1,0 +1,210 @@
+﻿@model IEnumerable<ClinicaDentalDulceNombre.Models.VersionInfo>
+@{
+    /*
+        CONFIGURACIÓN: Vista para historial de versiones
+        PROPÓSITO: Mostrar lista cronológica de todas las versiones del sistema
+        DATOS: Recibe lista de versiones desde el controlador
+    */
+    ViewData["Title"] = "Historial de Versiones";
+}
+
+<div class="container-fluid px-4">
+    <!--
+        HEADER: Encabezado con título y botones de navegación
+        NAVEGACIÓN: Retorno a versión actual y generación de reportes
+    -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold text-primary mb-1">
+                <i class="fas fa-history me-2"></i>@ViewData["Title"]
+            </h2>
+            <p class="text-muted">Todas las versiones del sistema en orden cronológico</p>
+        </div>
+        <div>
+            <a asp-action="Index" class="btn btn-outline-secondary me-2">
+                <i class="fas fa-arrow-left me-2"></i>Volver a Versión Actual
+            </a>
+            <a asp-action="Reporte" class="btn btn-success">
+                <i class="fas fa-file-pdf me-2"></i>Generar Reporte
+            </a>
+        </div>
+    </div>
+
+    <!--
+        LISTA DE VERSIONES: Tabla con el historial completo
+        ESTRUCTURA: Tabla responsive con información esencial de cada versión
+    -->
+    <div class="card shadow-sm border-0">
+        <div class="card-header bg-primary text-white py-3">
+            <div class="d-flex justify-content-between align-items-center">
+                <h5 class="mb-0 fw-semibold">
+                    <i class="fas fa-list me-2"></i>Historial Completo de Versiones
+                </h5>
+                <!--
+                    CONTADOR: Muestra la cantidad total de versiones en el historial
+                -->
+                <span class="badge bg-light text-primary fs-6">@Model.Count() versiones</span>
+            </div>
+        </div>
+        <div class="card-body p-0">
+            @if (Model.Any())
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover table-striped mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="ps-4 py-3 fw-semibold text-primary">Versión</th>
+                                <th class="py-3 fw-semibold text-primary">Nombre</th>
+                                <th class="py-3 fw-semibold text-primary">Fecha Lanzamiento</th>
+                                <th class="py-3 fw-semibold text-primary">Tipo</th>
+                                <th class="py-3 fw-semibold text-primary">Estado</th>
+                                <th class="text-center py-3 fw-semibold text-primary" width="150">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var version in Model)
+                            {
+                                <tr class="align-middle">
+                                    <!--
+                                        COLUMNA VERSIÓN: Número de versión con icono
+                                        DISEÑO: Icono de etiqueta con fondo sutil
+                                    -->
+                                    <td class="ps-4">
+                                        <div class="d-flex align-items-center">
+                                            <div class="bg-primary bg-opacity-10 rounded-circle p-2 me-3">
+                                                <i class="fas fa-tag text-primary"></i>
+                                            </div>
+                                            <span class="fw-bold text-primary">@version.NumeroVersion</span>
+                                        </div>
+                                    </td>
+                                    <!-- COLUMNA NOMBRE: Nombre descriptivo de la versión -->
+                                    <td>
+                                        <span class="fw-medium">@version.NombreVersion</span>
+                                    </td>
+                                    <!--
+                                        COLUMNA FECHA: Fecha y hora de lanzamiento
+                                        FORMATO: Fecha en formato día/mes/año y hora en formato 12h
+                                    -->
+                                    <td>
+                                        <div class="fw-medium">@version.FechaLanzamiento.ToString("dd/MM/yyyy")</div>
+                                        <small class="text-muted">@version.FechaLanzamiento.ToString("hh:mm tt")</small>
+                                    </td>
+                                    <!--
+                                        COLUMNA TIPO: Badge con color según el tipo de versión
+                                        COLORES: Success (Estable), Warning (Beta), Danger (Alpha), Secondary (otros)
+                                    -->
+                                    <td>
+                                        @if (version.TipoVersion == "Estable")
+                                        {
+                                            <span class="badge bg-success">@version.TipoVersion</span>
+                                        }
+                                        else if (version.TipoVersion == "Beta")
+                                        {
+                                            <span class="badge bg-warning text-dark">@version.TipoVersion</span>
+                                        }
+                                        else if (version.TipoVersion == "Alpha")
+                                        {
+                                            <span class="badge bg-danger">@version.TipoVersion</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-secondary">@version.TipoVersion</span>
+                                        }
+                                    </td>
+                                    <!--
+                                        COLUMNA ESTADO: Indica si es la versión actual o anterior
+                                        BADGE: Primario para actual, Secondary para anteriores
+                                    -->
+                                    <td>
+                                        @if (version.EsVersionActual)
+                                        {
+                                            <span class="badge bg-primary">
+                                                <i class="fas fa-check-circle me-1"></i>Actual
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-secondary">Anterior</span>
+                                        }
+                                    </td>
+                                    <!--
+                                        COLUMNA ACCIONES: Botón para ver detalles de cada versión
+                                        FUNCIONALIDAD: Navegación a vista de detalles específicos
+                                    -->
+                                    <td class="text-center">
+                                        <a asp-action="Detalles" asp-route-id="@version.IdVersion"
+                                           class="btn btn-info btn-sm"
+                                           title="Ver Detalles">
+                                            <i class="fas fa-eye me-1"></i>Detalles
+                                        </a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <!--
+                    ESTADO VACÍO: Mensaje cuando no hay versiones en el historial
+                    DISEÑO: Icono de historial, mensaje descriptivo
+                -->
+                <div class="text-center py-5">
+                    <div class="mb-4">
+                        <i class="fas fa-history fa-4x text-primary opacity-25"></i>
+                    </div>
+                    <h5 class="text-muted mb-3">No hay versiones registradas</h5>
+                    <p class="text-muted mb-4">El historial de versiones del sistema aparecerá aquí.</p>
+                </div>
+            }
+        </div>
+    </div>
+
+    <!--
+        ESTADÍSTICAS: Métricas del historial de versiones
+        CONDICIÓN: Solo se muestra si hay versiones en el historial
+        CÁLCULOS: Totales, actuales, estables y fecha de primera versión
+    -->
+    @if (Model.Any())
+    {
+        <div class="row mt-4">
+            <!-- Tarjeta: Total de Versiones -->
+            <div class="col-md-3">
+                <div class="card bg-primary text-white text-center shadow-sm">
+                    <div class="card-body py-3">
+                        <h4 class="fw-bold mb-1">@Model.Count()</h4>
+                        <p class="mb-0 small">Versiones Totales</p>
+                    </div>
+                </div>
+            </div>
+            <!-- Tarjeta: Versión Actual -->
+            <div class="col-md-3">
+                <div class="card bg-success text-white text-center shadow-sm">
+                    <div class="card-body py-3">
+                        <h4 class="fw-bold mb-1">@Model.Count(v => v.EsVersionActual)</h4>
+                        <p class="mb-0 small">Versión Actual</p>
+                    </div>
+                </div>
+            </div>
+            <!-- Tarjeta: Versiones Estables -->
+            <div class="col-md-3">
+                <div class="card bg-warning text-white text-center shadow-sm">
+                    <div class="card-body py-3">
+                        <h4 class="fw-bold mb-1">@Model.Count(v => v.TipoVersion == "Estable")</h4>
+                        <p class="mb-0 small">Versiones Estables</p>
+                    </div>
+                </div>
+            </div>
+            <!-- Tarjeta: Primera Versión -->
+            <div class="col-md-3">
+                <div class="card bg-info text-white text-center shadow-sm">
+                    <div class="card-body py-3">
+                        <h4 class="fw-bold mb-1">@Model.Min(v => v.FechaLanzamiento).ToString("MMM yyyy")</h4>
+                        <p class="mb-0 small">Primera Versión</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>

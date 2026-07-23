@@ -1,0 +1,309 @@
+﻿@{
+    ViewData["Title"] = "Iniciar Sesión";
+    Layout = null;
+    <!-- IMPORTANTE: Sin layout para login -->
+}
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Clínica Dental Dulce Nombre</title>
+
+    <!--
+        IMPORTS DE DEPENDENCIAS EXTERNAS
+        Bootstrap 5.3.0: Framework CSS para diseño responsivo
+        Font Awesome 6.4.0: Librería de iconos para interfaz de usuario
+    -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        /*
+                    SISTEMA DE VARIABLES CSS
+                    Defino la paleta de colores corporativa para mantener
+                    consistencia visual en toda la aplicación
+                */
+        :root {
+            --celeste-vibrante: #4ca6ff;
+            --celeste-oscuro: #3892eb;
+            --celeste-claro: #e3f2fd;
+        }
+
+        /*
+                    CONTENEDOR PRINCIPAL DE LOGIN
+                    Ocupa toda la altura viewport con min-height: 100vh
+                    Gradiente de fondo con colores de la marca
+                    Flexbox para centrado vertical y horizontal
+                */
+        .login-container {
+            min-height: 100vh;
+            background: linear-gradient(135deg, var(--celeste-vibrante) 0%, var(--celeste-oscuro) 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        /*
+                    TARJETA DE LOGIN
+                    Ancho máximo fijo para consistencia en diferentes dispositivos
+                    Sombras y bordes redondeados para diseño moderno
+                    Overflow hidden para contener bordes redondeados
+                */
+        .login-card {
+            width: 100%;
+            max-width: 400px;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        /*
+                    HEADER DE LA TARJETA
+                    Mismo gradiente que el fondo pero opaco
+                    Texto en blanco para máximo contraste y legibilidad
+                */
+        .login-header {
+            background: linear-gradient(135deg, var(--celeste-vibrante) 0%, var(--celeste-oscuro) 100%);
+            color: white;
+            padding: 30px 20px;
+            text-align: center;
+        }
+
+        /*
+                    CUERPO DEL FORMULARIO
+                    Espaciado interno consistente con el diseño general
+                */
+        .login-body {
+            padding: 30px;
+        }
+
+        /*
+                    ESTILOS PARA EL LOGO
+                    Altura fija pero ancho automático para mantener proporciones
+                    Bordes redondeados para coincidir con el diseño general
+                */
+        .logo-login {
+            height: 80px;
+            width: auto;
+            margin-bottom: 15px;
+            border-radius: 10px;
+        }
+
+        /*
+                    JERARQUÍA TIPOGRÁFICA
+                    Nombre de marca destacado y subtítulo más sutil
+                */
+        .brand-name {
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin: 0;
+        }
+
+        .brand-subtitle {
+            font-size: 0.9rem;
+            opacity: 0.9;
+            margin: 0;
+        }
+
+        /*
+                    ESTILOS DE FORMULARIO
+                    Campos con bordes definidos y transiciones suaves
+                    Efecto focus con color corporativo para feedback visual
+                */
+        .form-control {
+            border-radius: 8px;
+            padding: 12px 15px;
+            border: 2px solid #e9ecef;
+            transition: all 0.3s;
+        }
+
+            .form-control:focus {
+                border-color: var(--celeste-vibrante);
+                box-shadow: 0 0 0 0.2rem rgba(76, 166, 255, 0.25);
+            }
+
+        /*
+                    BOTÓN DE LOGIN PRINCIPAL
+                    Gradiente corporativo y efectos hover para interactividad
+                    Transiciones CSS para experiencias de usuario fluidas
+                */
+        .btn-login {
+            background: linear-gradient(135deg, var(--celeste-vibrante) 0%, var(--celeste-oscuro) 100%);
+            border: none;
+            color: white;
+            padding: 12px;
+            border-radius: 8px;
+            font-weight: 600;
+            width: 100%;
+            transition: all 0.3s;
+        }
+
+            .btn-login:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 5px 15px rgba(76, 166, 255, 0.4);
+                background: linear-gradient(135deg, var(--celeste-oscuro) 0%, var(--celeste-vibrante) 100%);
+            }
+
+        /*
+                    FOOTER DEL FORMULARIO
+                    Separación visual con borde superior sutil
+                */
+        .login-footer {
+            text-align: center;
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid #e9ecef;
+        }
+
+        /*
+                    CLASE UTILITARIA PARA COLOR CELESTE
+                    Reutilizable en cualquier elemento que necesite el color corporativo
+                */
+        .text-celeste {
+            color: var(--celeste-vibrante) !important;
+        }
+
+        /*
+                    BOTÓN OUTLINE CON COLOR CORPORATIVO
+                    Alternativa visual para botones secundarios
+                */
+        .btn-outline-celeste {
+            color: var(--celeste-vibrante);
+            border-color: var(--celeste-vibrante);
+        }
+
+            .btn-outline-celeste:hover {
+                background-color: var(--celeste-vibrante);
+                color: white;
+            }
+
+        /*
+                    ESTILOS DE ENLACES
+                    Color corporativo por defecto y efecto hover
+                    Sin subrayado para diseño más limpio
+                */
+        a {
+            color: var(--celeste-vibrante);
+            text-decoration: none;
+        }
+
+            a:hover {
+                color: var(--celeste-oscuro);
+            }
+
+        /*
+                    ALERTAS PERSONALIZADAS
+                    Uso de colores de la paleta para alertas primarias
+                */
+        .alert-primary {
+            background-color: var(--celeste-claro);
+            border-color: var(--celeste-vibrante);
+            color: #1e40af;
+        }
+    </style>
+</head>
+<body>
+    <!--
+        CONTENEDOR PRINCIPAL
+        Centra el contenido vertical y horizontalmente en la pantalla
+        Fondo con gradiente corporativo
+    -->
+    <div class="login-container">
+        <div class="login-card">
+            <!--
+                HEADER CON IDENTIDAD VISUAL
+                Logo, nombre de la clínica y eslogan
+                Diseño centrado y con buen contraste
+            -->
+            <div class="login-header">
+                <img src="~/images/logo.jpg" alt="Clínica Dental Dulce Nombre" class="logo-login">
+                <h4 class="brand-name">Clínica Dental</h4>
+                <p class="brand-subtitle">Dulce Nombre</p>
+            </div>
+
+            <!-- CUERPO DEL FORMULARIO DE LOGIN -->
+            <div class="login-body">
+                <!-- TÍTULO DEL FORMULARIO -->
+                <h5 class="text-center mb-4" style="color: #333;">Iniciar Sesión</h5>
+
+                <!--
+                    FORMULARIO DE AUTENTICACIÓN
+                    Método POST para seguridad de credenciales
+                    Campos requeridos para validación HTML5
+                -->
+                <form method="post">
+                    <!-- CAMPO EMAIL -->
+                    <div class="mb-3">
+                        <label for="email" class="form-label" style="color: #333;">Email</label>
+                        <input type="email" class="form-control" id="email" name="email" required>
+                    </div>
+
+                    <!-- CAMPO CONTRASEÑA -->
+                    <div class="mb-3">
+                        <label for="password" class="form-label" style="color: #333;">Contraseña</label>
+                        <input type="password" class="form-control" id="password" name="password" required>
+                    </div>
+
+                    <!-- CHECKBOX "RECORDARME" -->
+                    <div class="mb-3 form-check">
+                        <input type="checkbox" class="form-check-input" id="rememberMe" name="rememberMe">
+                        <label class="form-check-label" for="rememberMe" style="color: #333;">Recordarme</label>
+                    </div>
+
+                    <!-- ENLACE PARA RECUPERACIÓN DE CONTRASEÑA -->
+                    <div class="mb-3 text-end">
+                        <a href="@Url.Action("ForgotPassword", "Auth")" class="text-celeste text-decoration-none">
+                            <i class="fas fa-key me-1"></i>¿Olvidó su contraseña?
+                        </a>
+                    </div>
+
+                    <!-- BOTÓN DE ENVÍO DEL FORMULARIO -->
+                    <button type="submit" class="btn-login mb-3">
+                        <i class="fas fa-sign-in-alt me-2"></i>Iniciar Sesión
+                    </button>
+
+                    <!--
+                        SISTEMA DE MENSAJES DE FEEDBACK
+                        Muestra errores de autenticación o mensajes de éxito
+                        Usa TempData de ASP.NET Core para persistencia entre requests
+                    -->
+                    @if (TempData["Error"] != null)
+                    {
+                        <div class="alert alert-danger">
+                            <i class="fas fa-exclamation-triangle me-2"></i>@TempData["Error"]
+                        </div>
+                    }
+                    @if (TempData["Success"] != null)
+                    {
+                        <div class="alert alert-success">
+                            <i class="fas fa-check-circle me-2"></i>@TempData["Success"]
+                        </div>
+                    }
+                </form>
+
+                <!--
+                    ENLACE PARA USUARIOS NUEVOS
+                    Permite redirigir al formulario de registro
+                -->
+                <div class="login-footer">
+                    <p class="mb-0" style="color: #333;">
+                        ¿No tienes cuenta?
+                        <a href="@Url.Action("Register", "Auth")" class="text-celeste fw-bold">Regístrate aquí</a>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!--
+        SCRIPT DE BOOTSTRAP
+        Incluye tanto Bootstrap como Popper.js para componentes interactivos
+        Versión compilada que incluye todas las funcionalidades
+    -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

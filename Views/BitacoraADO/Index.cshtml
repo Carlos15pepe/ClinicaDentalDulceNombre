@@ -1,0 +1,225 @@
+﻿@model IEnumerable<ClinicaDentalDulceNombre.Models.Bitacora>
+
+@{
+    ViewData["Title"] = "Bitácora del Sistema";
+}
+
+<div class="container-fluid px-4">
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold text-primary mb-1">
+                <i class="fas fa-clipboard-list me-2"></i>@ViewData["Title"]
+            </h2>
+            <p class="text-muted">Registro de todos los movimientos del sistema</p>
+        </div>
+        <div>
+            <a asp-action="Reportes" class="btn btn-success btn-lg me-2">
+                <i class="fas fa-file-pdf me-2"></i>Generar Reportes
+            </a>
+        </div>
+    </div>
+
+    <!-- Alertas -->
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
+            <div class="d-flex align-items-center">
+                <i class="fas fa-check-circle me-2 fs-5"></i>
+                <div class="flex-grow-1">
+                    <strong>Éxito!</strong> @TempData["SuccessMessage"]
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        </div>
+    }
+
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
+            <div class="d-flex align-items-center">
+                <i class="fas fa-exclamation-circle me-2 fs-5"></i>
+                <div class="flex-grow-1">
+                    <strong>Error!</strong> @TempData["ErrorMessage"]
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        </div>
+    }
+
+    @if (TempData["WarningMessage"] != null)
+    {
+        <div class="alert alert-warning alert-dismissible fade show shadow-sm" role="alert">
+            <div class="d-flex align-items-center">
+                <i class="fas fa-exclamation-triangle me-2 fs-5"></i>
+                <div class="flex-grow-1">
+                    <strong>Advertencia!</strong> @TempData["WarningMessage"]
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        </div>
+    }
+
+    <!-- Filtros -->
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-header bg-light py-3">
+            <h5 class="mb-0 fw-semibold text-primary">
+                <i class="fas fa-filter me-2"></i>Filtros de Búsqueda
+            </h5>
+        </div>
+        <div class="card-body">
+            <form asp-action="Filtrar" method="post">
+                <div class="row">
+                    <div class="col-md-3">
+                        <div class="form-group mb-3">
+                            <label class="form-label fw-semibold">Fecha Inicio</label>
+                            <input type="date" name="FechaInicio" class="form-control"
+                                   max="@DateTime.Now.ToString("yyyy-MM-dd")" />
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="form-group mb-3">
+                            <label class="form-label fw-semibold">Fecha Fin</label>
+                            <input type="date" name="FechaFin" class="form-control"
+                                   max="@DateTime.Now.ToString("yyyy-MM-dd")" />
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="form-group mb-3">
+                            <label class="form-label fw-semibold">Tipo Operación</label>
+                            <select name="TipoOperacionFiltro" class="form-select">
+                                <option value="">Todos los tipos</option>
+                                @foreach (var tipo in ViewBag.TiposOperacion)
+                                {
+                                    <option value="@tipo">@tipo</option>
+                                }
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="form-group mb-3">
+                            <label class="form-label fw-semibold">Nombre de Tabla</label>
+                            <select name="NombreTablaFiltro" class="form-select">
+                                <option value="">Todas las tablas</option>
+                                @foreach (var tabla in ViewBag.NombresTabla)
+                                {
+                                    <option value="@tabla">@tabla</option>
+                                }
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="d-flex justify-content-between">
+                    <a asp-action="LimpiarFiltros" class="btn btn-outline-secondary">
+                        <i class="fas fa-times me-2"></i>Limpiar Filtros
+                    </a>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-search me-2"></i>Aplicar Filtros
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Tarjeta de Contenido -->
+    <div class="card shadow-sm border-0">
+        <div class="card-header bg-primary text-white py-3">
+            <div class="d-flex justify-content-between align-items-center">
+                <h5 class="mb-0 fw-semibold">
+                    <i class="fas fa-list me-2"></i>Registros de la Bitácora
+                </h5>
+                <span class="badge bg-light text-primary fs-6">@Model.Count() registros</span>
+            </div>
+        </div>
+
+        <div class="card-body p-0">
+            @if (Model.Any())
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover table-striped mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="ps-4 py-3 fw-semibold text-primary">ID</th>
+                                <th class="py-3 fw-semibold text-primary">Fecha Movimiento</th>
+                                <th class="py-3 fw-semibold text-primary">Tipo Operación</th>
+                                <th class="py-3 fw-semibold text-primary">Tabla</th>
+                                <th class="py-3 fw-semibold text-primary">ID Registro</th>
+                                <th class="py-3 fw-semibold text-primary">Detalle</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var registro in Model)
+                            {
+                                <tr class="align-middle">
+                                    <td class="ps-4 fw-bold text-secondary">#@registro.IdBitacora</td>
+                                    <td>@registro.FechaMovimiento.ToString("dd/MM/yyyy HH:mm:ss")</td>
+                                    <td>
+                                        @if (registro.TipoOperacion == "INSERT")
+                                        {
+                                            <span class="badge bg-success">INSERT</span>
+                                        }
+                                        else if (registro.TipoOperacion == "UPDATE")
+                                        {
+                                            <span class="badge bg-warning text-dark">UPDATE</span>
+                                        }
+                                        else if (registro.TipoOperacion == "DELETE")
+                                        {
+                                            <span class="badge bg-danger">DELETE</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-secondary">@registro.TipoOperacion</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-info text-dark">@registro.NombreTabla</span>
+                                    </td>
+                                    <td>
+                                        <span class="fw-bold">#@registro.IdRegistroAfectado</span>
+                                    </td>
+                                    <td>@registro.Detalle</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="text-center py-5">
+                    <div class="mb-4">
+                        <i class="fas fa-clipboard-list fa-4x text-primary opacity-25"></i>
+                    </div>
+                    <h5 class="text-muted mb-3">No hay registros en la bitácora</h5>
+                    <p class="text-muted mb-4">Los movimientos del sistema aparecerán aquí.</p>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Cerrar alertas automáticamente
+        setTimeout(function() {
+            $('.alert').alert('close');
+        }, 5000);
+
+        // Establecer fechas por defecto
+        document.addEventListener('DOMContentLoaded', function() {
+            const today = new Date().toISOString().split('T')[0];
+            const fechaFinInput = document.querySelector('input[name="FechaFin"]');
+            const fechaInicioInput = document.querySelector('input[name="FechaInicio"]');
+
+            if (fechaFinInput && !fechaFinInput.value) {
+                fechaFinInput.value = today;
+            }
+
+            if (fechaInicioInput && !fechaInicioInput.value) {
+                const oneWeekAgo = new Date();
+                oneWeekAgo.setDate(oneWeekAgo.getDate() - 7);
+                fechaInicioInput.value = oneWeekAgo.toISOString().split('T')[0];
+            }
+        });
+    </script>
+}

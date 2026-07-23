@@ -1,0 +1,360 @@
+﻿@{
+    /*
+        VISTA: Reportes.cshtml - Centro de generación de reportes PDF para diagnósticos
+        FUNCIONALIDAD: Proporciona múltiples opciones para generar reportes en formato PDF
+        OPCIONES DISPONIBLES:
+            - Reporte completo: Todos los diagnósticos del sistema
+            - Reporte por fechas: Filtrado por rango de fechas
+            - Reporte por paciente: Búsqueda por nombre de paciente
+      
+    */
+    ViewData["Title"] = "Generar Reportes de Diagnósticos";
+}
+
+<!--
+    CONTENEDOR PRINCIPAL: Layout fluid con sistema grid de Bootstrap
+    DISEÑO: Padding horizontal consistente con el resto de la aplicación
+-->
+<div class="container-fluid px-4">
+
+    <!--
+        HEADER: Encabezado principal con título y navegación
+        DISPOSICIÓN: Flexbox para alineación responsive entre título y botón de retorno
+        PROPOSITO: Contexto claro de la página y navegación intuitiva
+    -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold text-primary mb-1">
+                <i class="fas fa-file-pdf me-2"></i>@ViewData["Title"]
+            </h2>
+            <p class="text-muted">Genere reportes en PDF de los diagnósticos del sistema</p>
+        </div>
+        <a asp-action="Index" class="btn btn-outline-secondary">
+            <i class="fas fa-arrow-left me-2"></i>Volver a Diagnósticos
+        </a>
+    </div>
+
+    <!--
+        SISTEMA DE ALERTAS: Notificaciones de error desde el controlador
+        DISEÑO: Alertas dismissible con iconos y botón de cierre
+        PROPÓSITO: Feedback al usuario sobre problemas en generación de reportes
+    -->
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
+            <div class="d-flex align-items-center">
+                <i class="fas fa-exclamation-circle me-2 fs-5"></i>
+                <div class="flex-grow-1">
+                    <strong>Error!</strong> @TempData["ErrorMessage"]
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        </div>
+    }
+
+    <!--
+        SECCIÓN DE REPORTES: Tres tipos de reportes disponibles
+        DISPOSICIÓN: Grid de 3 columnas en pantallas large, 2 en medium, 1 en small
+        DISEÑO: Tarjetas con altura uniforme (h-100) y sombras suaves
+    -->
+    <div class="row">
+
+        <!--
+            REPORTE COMPLETO: Descarga de todos los diagnósticos sin filtros
+            DISEÑO: Tarjeta con header azul primario
+            ALCANCE: Incluye toda la historia de diagnósticos del sistema
+        -->
+        <div class="col-md-6 col-lg-4 mb-4">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-header bg-primary text-white py-3">
+                    <h5 class="mb-0 fw-semibold">
+                        <i class="fas fa-file-alt me-2"></i>Reporte Completo
+                    </h5>
+                </div>
+                <div class="card-body d-flex flex-column">
+                    <p class="text-muted mb-4">
+                        Genere un reporte PDF con todos los diagnósticos registrados en el sistema.
+                    </p>
+                    <div class="mt-auto">
+                        <a asp-action="GenerarReporteCompleto" class="btn btn-primary w-100">
+                            <i class="fas fa-download me-2"></i>Descargar Reporte Completo
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!--
+            REPORTE POR FECHAS: Filtrado por rango de fechas específico
+            DISEÑO: Tarjeta con header verde success
+            VALIDACIÓN: Fechas máximas establecidas para evitar futuros
+            PERÍODO: Por defecto muestra último mes de actividad
+        -->
+        <div class="col-md-6 col-lg-4 mb-4">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-header bg-success text-white py-3">
+                    <h5 class="mb-0 fw-semibold">
+                        <i class="fas fa-calendar-alt me-2"></i>Reporte por Fechas
+                    </h5>
+                </div>
+                <div class="card-body d-flex flex-column">
+                    <form asp-action="GenerarReportePorFechas" method="post">
+                        <div class="form-group mb-3">
+                            <label class="form-label fw-semibold text-primary">Fecha Inicio</label>
+                            <input type="date" name="fechaInicio" class="form-control" required
+                                   max="@DateTime.Now.ToString("yyyy-MM-dd")" />
+                        </div>
+                        <div class="form-group mb-4">
+                            <label class="form-label fw-semibold text-primary">Fecha Fin</label>
+                            <input type="date" name="fechaFin" class="form-control" required
+                                   max="@DateTime.Now.ToString("yyyy-MM-dd")" />
+                        </div>
+                        <button type="submit" class="btn btn-success w-100">
+                            <i class="fas fa-download me-2"></i>Generar por Fechas
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!--
+            REPORTE POR PACIENTE: Búsqueda por nombre de paciente
+            FUNCIONALIDAD: Búsqueda parcial por nombre (like search)
+            VALIDACIÓN: Mínimo 2 caracteres requeridos
+        -->
+        <div class="col-md-6 col-lg-4 mb-4">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-header bg-info text-white py-3">
+                    <h5 class="mb-0 fw-semibold">
+                        <i class="fas fa-user-injured me-2"></i>Reporte por Paciente
+                    </h5>
+                </div>
+                <div class="card-body d-flex flex-column">
+                    <form asp-action="GenerarReportePorPaciente" method="post">
+                        <div class="form-group mb-4">
+                            <label class="form-label fw-semibold text-primary">Nombre del Paciente</label>
+                            <input type="text" name="nombrePaciente" class="form-control" required
+                                   placeholder="Ingrese el nombre del paciente" />
+                            <small class="text-muted">Ingrese el nombre completo o parcial del paciente</small>
+                        </div>
+                        <button type="submit" class="btn btn-info w-100">
+                            <i class="fas fa-download me-2"></i>Generar por Paciente
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!--
+        INFORMACIÓN DE REPORTES: Sección educativa sobre capacidades del sistema
+        DISEÑO: Tarjeta con header amarillo warning
+        CONTENIDO: Iconos con descripciones de funcionalidades
+    -->
+    <div class="card shadow-sm border-0 mt-4">
+        <div class="card-header bg-warning text-dark py-3">
+            <h5 class="mb-0 fw-semibold">
+                <i class="fas fa-info-circle me-2"></i>Información de los Reportes
+            </h5>
+        </div>
+        <div class="card-body">
+
+            <!-- Primera fila de características -->
+            <div class="row">
+                <div class="col-md-4">
+                    <div class="d-flex align-items-center mb-3">
+                        <i class="fas fa-file-pdf text-danger fs-4 me-3"></i>
+                        <div>
+                            <h6 class="fw-bold mb-1">Formato PDF</h6>
+                            <p class="text-muted mb-0">Todos los reportes se generan en formato PDF</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="d-flex align-items-center mb-3">
+                        <i class="fas fa-table text-primary fs-4 me-3"></i>
+                        <div>
+                            <h6 class="fw-bold mb-1">Datos Completos</h6>
+                            <p class="text-muted mb-0">Incluye información detallada de cada diagnóstico</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="d-flex align-items-center mb-3">
+                        <i class="fas fa-download text-success fs-4 me-3"></i>
+                        <div>
+                            <h6 class="fw-bold mb-1">Descarga Inmediata</h6>
+                            <p class="text-muted mb-0">Los reportes se descargan automáticamente</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Segunda fila de características -->
+            <div class="row mt-3">
+                <div class="col-md-6">
+                    <div class="d-flex align-items-center mb-3">
+                        <i class="fas fa-calendar-check text-info fs-4 me-3"></i>
+                        <div>
+                            <h6 class="fw-bold mb-1">Filtros Avanzados</h6>
+                            <p class="text-muted mb-0">Filtre por fechas o nombre de paciente</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="d-flex align-items-center mb-3">
+                        <i class="fas fa-chart-bar text-success fs-4 me-3"></i>
+                        <div>
+                            <h6 class="fw-bold mb-1">Análisis de Datos</h6>
+                            <p class="text-muted mb-0">Ideal para análisis y estadísticas</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!--
+                ALERTA INFORMATIVA: Destaca nueva funcionalidad de búsqueda por nombre
+                DISEÑO: Alert info con icono de bombilla
+                PROPÓSITO: Educar al usuario sobre nueva característica
+            -->
+            <div class="row mt-4">
+                <div class="col-12">
+                    <div class="alert alert-info border-0">
+                        <h6 class="fw-bold mb-2"><i class="fas fa-lightbulb me-2"></i>Nueva Funcionalidad</h6>
+                        <p class="mb-0">
+                            <strong>Búsqueda por nombre:</strong> Ahora puede buscar diagnósticos ingresando el nombre del paciente.
+                            El sistema encontrará todos los pacientes cuyos nombres coincidan parcialmente con el texto ingresado.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!--
+        ESTADÍSTICAS RÁPIDAS: Dashboard con métricas clave del sistema
+        DISPOSICIÓN: Grid de 4 columnas con tarjetas de colores
+        MÉTRICAS: Total, Hoy, Esta Semana, Este Mes
+        DISEÑO: Tarjetas con iconos grandes y texto centrado
+    -->
+    <div class="row mt-4">
+        <div class="col-md-3">
+            <div class="card bg-primary text-white shadow-sm">
+                <div class="card-body text-center">
+                    <i class="fas fa-stethoscope fs-1 mb-2"></i>
+                    <h4 class="fw-bold" id="totalDiagnosticos">-</h4>
+                    <p class="mb-0">Total Diagnósticos</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-success text-white shadow-sm">
+                <div class="card-body text-center">
+                    <i class="fas fa-calendar-day fs-1 mb-2"></i>
+                    <h4 class="fw-bold" id="diagnosticosHoy">-</h4>
+                    <p class="mb-0">Hoy</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-info text-white shadow-sm">
+                <div class="card-body text-center">
+                    <i class="fas fa-calendar-week fs-1 mb-2"></i>
+                    <h4 class="fw-bold" id="diagnosticosSemana">-</h4>
+                    <p class="mb-0">Esta Semana</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-warning text-white shadow-sm">
+                <div class="card-body text-center">
+                    <i class="fas fa-calendar-month fs-1 mb-2"></i>
+                    <h4 class="fw-bold" id="diagnosticosMes">-</h4>
+                    <p class="mb-0">Este Mes</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!--
+    SECCIÓN SCRIPTS: JavaScript para interactividad y mejoras de UX
+    FUNCIONALIDADES:
+        - Auto-cierre de alertas
+        - Configuración automática de fechas
+        - Carga de estadísticas (simuladas)
+        - Validación de formulario de búsqueda
+-->
+@section Scripts {
+    <script>
+        /*
+            AUTO-CIERRE DE ALERTAS: Elimina notificaciones después de tiempo determinado
+            TIEMPO: 5000ms (5 segundos) - Balance entre visibilidad y no intrusividad
+        */
+        setTimeout(function() {
+            $('.alert').alert('close');
+        }, 5000);
+
+        /*
+            CONFIGURACIÓN DE FECHAS: Establece valores por defecto inteligentes
+            LÓGICA:
+                - Fecha fin: siempre la fecha actual
+                - Fecha inicio: un mes antes de la fecha actual
+            VALIDACIÓN: Máximo establecido a fecha actual para evitar futuros
+        */
+        document.addEventListener('DOMContentLoaded', function() {
+            const today = new Date().toISOString().split('T')[0];
+            const fechaFinInput = document.querySelector('input[name="fechaFin"]');
+            const fechaInicioInput = document.querySelector('input[name="fechaInicio"]');
+
+            // Configurar fecha fin (siempre hoy)
+            if (fechaFinInput) {
+                fechaFinInput.value = today;
+                fechaFinInput.max = today;
+            }
+
+            // Configurar fecha inicio (hace un mes)
+            if (fechaInicioInput) {
+                const oneMonthAgo = new Date();
+                oneMonthAgo.setMonth(oneMonthAgo.getMonth() - 1);
+                fechaInicioInput.value = oneMonthAgo.toISOString().split('T')[0];
+                fechaInicioInput.max = today;
+            }
+
+            // Cargar estadísticas (en implementación real vendrían de una API)
+            cargarEstadisticas();
+        });
+
+        /*
+            CARGAR ESTADÍSTICAS: Simula la carga de datos estadísticos
+            EN PRODUCCIÓN: Estos datos vendrían de una llamada API al servidor
+            PROPÓSITO: Proporcionar contexto cuantitativo al usuario
+        */
+        function cargarEstadisticas() {
+            // En una implementación real, estas estadísticas vendrían de una API
+            document.getElementById('totalDiagnosticos').textContent = '150';
+            document.getElementById('diagnosticosHoy').textContent = '5';
+            document.getElementById('diagnosticosSemana').textContent = '25';
+            document.getElementById('diagnosticosMes').textContent = '45';
+        }
+
+        /*
+            VALIDACIÓN DE BÚSQUEDA POR NOMBRE: Verificación en cliente antes del envío
+            REQUISITO: Mínimo 2 caracteres para prevenir búsquedas demasiado amplias
+            UX: Feedback inmediato al usuario sobre requisitos de entrada
+        */
+        document.addEventListener('DOMContentLoaded', function() {
+            const formPaciente = document.querySelector('form[asp-action="GenerarReportePorPaciente"]');
+            if (formPaciente) {
+                formPaciente.addEventListener('submit', function(e) {
+                    const nombreInput = document.querySelector('input[name="nombrePaciente"]');
+                    if (nombreInput && nombreInput.value.trim().length < 2) {
+                        e.preventDefault();
+                        alert('Por favor, ingrese al menos 2 caracteres para buscar por nombre.');
+                        nombreInput.focus();
+                    }
+                });
+            }
+        });
+    </script>
+}

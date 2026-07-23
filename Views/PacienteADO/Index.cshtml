@@ -1,0 +1,162 @@
+﻿@model IEnumerable<ClinicaDentalDulceNombre.Models.Paciente>
+
+@{
+    /*
+        CONFIGURACIÓN: Vista para gestión de pacientes
+        PROPÓSITO: Mostrar lista de pacientes registrados en el sistema
+        FUNCIONALIDADES: Listado, creación y edición de pacientes
+        DATOS: Recibe lista de pacientes desde el controlador
+    */
+    ViewData["Title"] = "Gestión de Pacientes";
+}
+
+<div class="container-fluid px-4">
+    <!--
+        HEADER: Encabezado con título y botón de acción principal
+    -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold text-primary mb-1">
+                <i class="fas fa-user-injured me-2"></i>@ViewData["Title"]
+            </h2>
+            <p class="text-muted">Administre los pacientes registrados en la clínica dental</p>
+        </div>
+        <a asp-action="Create" class="btn btn-primary btn-lg">
+            <i class="fas fa-plus-circle me-2"></i>Nuevo Paciente
+        </a>
+    </div>
+
+    <!--
+        ALERTAS: Sistema de notificaciones para feedback al usuario
+        COMPORTAMIENTO: Muestra mensajes de éxito y se cierra automáticamente
+    -->
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
+            <div class="d-flex align-items-center">
+                <i class="fas fa-check-circle me-2 fs-5"></i>
+                <div class="flex-grow-1">
+                    <strong>Éxito!</strong> @TempData["SuccessMessage"]
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        </div>
+    }
+
+    <!--
+        CONTENEDOR PRINCIPAL: Tarjeta que contiene la tabla de pacientes
+    -->
+    <div class="card shadow-sm border-0">
+        <div class="card-header bg-primary text-white py-3">
+            <div class="d-flex justify-content-between align-items-center">
+                <h5 class="mb-0 fw-semibold">
+                    <i class="fas fa-list me-2"></i>Lista de Pacientes Registrados
+                </h5>
+                <span class="badge bg-light text-primary fs-6">@Model.Count() pacientes</span>
+            </div>
+        </div>
+
+        <div class="card-body p-0">
+            <!--
+                TABLA DE PACIENTES: Muestra lista de pacientes o estado vacío
+                ESTRUCTURA: Tabla responsive con columnas ID, Nombre, Email, Teléfono, Estado, Acciones
+            -->
+            @if (Model.Any())
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover table-striped mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="ps-4 py-3 fw-semibold text-primary">ID</th>
+                                <th class="py-3 fw-semibold text-primary">Nombre</th>
+                                <th class="py-3 fw-semibold text-primary">Email</th>
+                                <th class="py-3 fw-semibold text-primary">Teléfono</th>
+                                <th class="py-3 fw-semibold text-primary">Estado</th>
+                                <th class="text-center py-3 fw-semibold text-primary" width="150">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var paciente in Model)
+                            {
+                                <tr class="align-middle">
+                                    <td class="ps-4 fw-bold text-secondary">#@paciente.Paciente_id</td>
+                                    <td>
+                                        <!--
+                                            COLUMNA NOMBRE: Muestra información del paciente con icono
+                                            INFORMACIÓN: Nombre completo y rol del paciente
+                                        -->
+                                        <div class="d-flex align-items-center">
+                                            <div class="bg-primary bg-opacity-10 rounded-circle p-2 me-3">
+                                                <i class="fas fa-user text-primary"></i>
+                                            </div>
+                                            <div>
+                                                <span class="fw-medium d-block">@paciente.Nombre</span>
+                                                <small class="text-muted">@paciente.Rol_nombre</small>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>@paciente.Email</td>
+                                    <td>@(string.IsNullOrEmpty(paciente.Telefono) ? "N/A" : paciente.Telefono)</td>
+                                    <td>
+                                        <!--
+                                            COLUMNA ESTADO: Badge que indica estado activo/inactivo
+                                            DISEÑO: Badges con colores según el estado
+                                        -->
+                                        @if (paciente.Activo)
+                                        {
+                                            <span class="badge bg-success">Activo</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-danger">Inactivo</span>
+                                        }
+                                    </td>
+                                    <td class="text-center">
+                                        <!--
+                                            COLUMNA ACCIONES: Botones para operaciones sobre cada paciente
+                                            FUNCIONALIDAD: Actualmente solo edición
+                                        -->
+                                        <div class="btn-group btn-group-sm" role="group">
+                                            <a asp-action="Edit" asp-route-id="@paciente.Paciente_id"
+                                               class="btn btn-outline-primary border-2 rounded-3 px-3 py-2"
+                                               title="Editar Paciente">
+                                                <i class="fas fa-edit me-1"></i>Editar
+                                            </a>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <!--
+                    ESTADO VACÍO: Mensaje cuando no hay pacientes registrados
+                    DISEÑO: Icono grande, mensaje descriptivo y call-to-action
+                -->
+                <div class="text-center py-5">
+                    <div class="mb-4">
+                        <i class="fas fa-user-injured fa-4x text-primary opacity-25"></i>
+                    </div>
+                    <h5 class="text-muted mb-3">No hay pacientes registrados</h5>
+                    <p class="text-muted mb-4">Comience creando el primer paciente del sistema.</p>
+                    <a asp-action="Create" class="btn btn-primary btn-lg px-4">
+                        <i class="fas fa-plus-circle me-2"></i>Crear Primer Paciente
+                    </a>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<script>
+    /*
+        COMPORTAMIENTO: Cierre automático de alertas después de 5 segundos
+        OBJETIVO: Mejorar experiencia de usuario eliminando notificaciones automáticamente
+    */
+    setTimeout(function() {
+        $('.alert').alert('close');
+    }, 5000);
+</script>

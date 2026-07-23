@@ -1,0 +1,334 @@
+﻿@model ClinicaDentalDulceNombre.Models.Cita
+@using System.Security.Claims
+
+@{
+    /*
+        CONFIGURACIÓN: Vista para edición de citas con lógica condicional por roles
+        DATOS: Recibe listas de pacientes, doctores y estados desde el controlador
+        SEGURIDAD: Determina permisos de edición basados en el rol del usuario
+    */
+    ViewData["Title"] = "Editar Cita";
+    var pacientes = ViewBag.Pacientes as List<dynamic>;
+    var doctores = ViewBag.Doctores as List<dynamic>;
+    var estados = ViewBag.Estados as List<string>;
+    var userRole = ViewBag.UserRole as string ?? User.FindFirst(ClaimTypes.Role)?.Value;
+}
+
+<div class="container-fluid px-4">
+    <!--
+        HEADER: Encabezado con título y botones de navegación condicionales
+        PERMISOS: Muestra botón de reportes solo para personal médico/administrativo
+    -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold text-primary mb-1">
+                <i class="fas fa-edit me-2"></i>@ViewData["Title"]
+            </h2>
+            <p class="text-muted">Actualice la información de la cita seleccionada</p>
+        </div>
+        <div>
+            @if (userRole != "Paciente")
+            {
+                <!-- Botón de reportes solo visible para doctores y administradores -->
+                <a asp-action="Reportes" class="btn btn-success btn-lg">
+                    <i class="fas fa-file-pdf me-2"></i>Generar Reportes
+                </a>
+            }
+            <a asp-action="Index" class="btn btn-outline-secondary btn-lg ms-2">
+                <i class="fas fa-arrow-left me-2"></i>Volver al Listado
+            </a>
+        </div>
+    </div>
+
+    <!--
+        FORMULARIO: Contenedor principal del formulario de edición
+        DISEÑO: Card con header amarillo para diferenciar de creación
+    -->
+    <div class="row justify-content-center">
+        <div class="col-xl-8 col-lg-10">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-warning text-dark py-3">
+                    <h5 class="mb-0 fw-semibold">
+                        <i class="fas fa-calendar-plus me-2"></i>Editar Información de la Cita
+                    </h5>
+                </div>
+
+                <div class="card-body p-4">
+                    <!--
+                        ALERTA INFORMATIVA: Muestra contexto de la edición
+                        INDICADORES: ID de cita y tipo de vista según rol
+                    -->
+                    <div class="alert alert-info border-0 bg-light border-start border-primary border-4 mb-4">
+                        <div class="d-flex align-items-center">
+                            <i class="fas fa-info-circle text-primary me-3 fs-5"></i>
+                            <div>
+                                <strong class="text-primary">Editando Cita:</strong>
+                                <span class="fw-semibold">ID #@Model.Cita_id</span>
+                                @if (userRole == "Paciente")
+                                {
+                                    <span class="badge bg-primary ms-2">Vista Paciente</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-info ms-2">Vista Administración</span>
+                                }
+                            </div>
+                        </div>
+                    </div>
+
+                    <!--
+                        FORM: Formulario principal con protección CSRF
+                        INCLUDE: Campo hidden para ID de cita
+                    -->
+                    <form asp-action="Edit" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" asp-for="Cita_id" />
+
+                        <!--
+                            SECCIÓN 1: Selección de Paciente y Doctor
+                            LÓGICA CONDICIONAL: Campos readonly para pacientes
+                        -->
+                        <div class="row">
+                            <!-- Campo: Paciente con lógica condicional por rol -->
+                            <div class="col-md-6">
+                                <div class="form-group mb-4">
+                                    <label asp-for="Paciente_id" class="form-label fw-semibold text-primary mb-3">
+                                        <i class="fas fa-user-injured me-2"></i>Paciente *
+                                    </label>
+                                    @if (userRole == "Paciente")
+                                    {
+                                        <!--
+                                            VISTA PACIENTE: Campo de solo lectura
+                                            SEGURIDAD: Pacientes no pueden cambiar el paciente asignado
+                                        -->
+                                        <div class="input-group input-group-lg">
+                                            <span class="input-group-text bg-light">
+                                                <i class="fas fa-user text-primary"></i>
+                                            </span>
+                                            <input type="text" class="form-control"
+                                                   value="@(pacientes?.FirstOrDefault(p => p.paciente_id == Model.Paciente_id)?.nombre ?? "Paciente")"
+                                                   readonly />
+                                            <input type="hidden" asp-for="Paciente_id" />
+                                        </div>
+                                        <small class="text-muted mt-1 d-block">
+                                            <i class="fas fa-info-circle me-1"></i>
+                                            No puedes cambiar el paciente asignado
+                                        </small>
+                                    }
+                                    else
+                                    {
+                                        <!--
+                                            VISTA ADMINISTRACIÓN: Dropdown normal para personal médico
+                                            FUNCIONALIDAD: Permite cambiar el paciente asignado
+                                        -->
+                                        <select asp-for="Paciente_id" class="form-select form-select-lg" required>
+                                            <option value="">Seleccione un paciente</option>
+                                            @if (pacientes != null)
+                                            {
+                                                foreach (var paciente in pacientes)
+                                                {
+                                                    <option value="@paciente.paciente_id" selected="@(Model.Paciente_id == paciente.paciente_id)">
+                                                        @paciente.nombre - @paciente.email
+                                                    </option>
+                                                }
+                                            }
+                                        </select>
+                                    }
+                                    <span asp-validation-for="Paciente_id" class="text-danger small mt-2 d-block"></span>
+                                </div>
+                            </div>
+
+                            <!-- Campo: Doctor - Siempre editable -->
+                            <div class="col-md-6">
+                                <div class="form-group mb-4">
+                                    <label asp-for="Doctor_id" class="form-label fw-semibold text-primary mb-3">
+                                        <i class="fas fa-user-md me-2"></i>Doctor *
+                                    </label>
+                                    <select asp-for="Doctor_id" class="form-select form-select-lg" required>
+                                        <option value="">Seleccione un doctor</option>
+                                        @if (doctores != null)
+                                        {
+                                            foreach (var doctor in doctores)
+                                            {
+                                                <option value="@doctor.doctor_id" selected="@(Model.Doctor_id == doctor.doctor_id)">
+                                                    @doctor.nombre - @doctor.especialidad
+                                                </option>
+                                            }
+                                        }
+                                    </select>
+                                    <span asp-validation-for="Doctor_id" class="text-danger small mt-2 d-block"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!--
+                            SECCIÓN 2: Fecha/Hora y Estado
+                            PERMISOS DIFERENCIADOS: Estado solo editable por personal médico
+                        -->
+                        <div class="row">
+                            <!-- Campo: Fecha y Hora - Siempre editable -->
+                            <div class="col-md-6">
+                                <div class="form-group mb-4">
+                                    <label asp-for="Fecha_hora" class="form-label fw-semibold text-primary mb-3">
+                                        <i class="fas fa-calendar-alt me-2"></i>Fecha y Hora *
+                                    </label>
+                                    <div class="input-group input-group-lg">
+                                        <span class="input-group-text bg-light">
+                                            <i class="fas fa-calendar text-primary"></i>
+                                        </span>
+                                        <input asp-for="Fecha_hora" type="datetime-local" class="form-control"
+                                               value="@Model.Fecha_hora.ToString("yyyy-MM-ddTHH:mm")"
+                                               required />
+                                    </div>
+                                    <span asp-validation-for="Fecha_hora" class="text-danger small mt-2 d-block"></span>
+                                </div>
+                            </div>
+
+                            <!-- Campo: Estado con lógica condicional por rol -->
+                            <div class="col-md-6">
+                                <div class="form-group mb-4">
+                                    <label class="form-label fw-semibold text-primary mb-3">
+                                        <i class="fas fa-toggle-on me-2"></i>Estado *
+                                    </label>
+                                    @if (userRole == "Paciente")
+                                    {
+                                        <!--
+                                            VISTA PACIENTE: Estado de solo lectura
+                                            RESTRICCIÓN: Pacientes no pueden modificar estados
+                                        -->
+                                        <div class="input-group input-group-lg">
+                                            <span class="input-group-text bg-light">
+                                                <i class="fas fa-info text-primary"></i>
+                                            </span>
+                                            <input type="text" class="form-control text-uppercase fw-bold"
+                                                   value="@Model.Estado"
+                                                   readonly />
+                                        </div>
+                                        <input type="hidden" asp-for="Estado" />
+                                        <small class="text-muted mt-1 d-block">
+                                            <i class="fas fa-info-circle me-1"></i>
+                                            El estado solo puede ser modificado por el personal médico
+                                        </small>
+                                    }
+                                    else
+                                    {
+                                        <!--
+                                            VISTA ADMINISTRACIÓN: Dropdown normal para personal médico
+                                            FUNCIONALIDAD: Permite cambiar el estado de la cita
+                                        -->
+                                        <select asp-for="Estado" class="form-select form-select-lg" required>
+                                            <option value="">Seleccione un estado</option>
+                                            @if (estados != null)
+                                            {
+                                                foreach (var estado in estados)
+                                                {
+                                                    <option value="@estado" selected="@(Model.Estado == estado)">
+                                                        @estado.ToUpper()
+                                                    </option>
+                                                }
+                                            }
+                                        </select>
+                                        <span asp-validation-for="Estado" class="text-danger small mt-2 d-block"></span>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+
+                        <!--
+                            SECCIÓN 3: Motivo de la Consulta
+                            CARACTERÍSTICAS: Textarea editable para todos los roles
+                        -->
+                        <div class="form-group mb-4">
+                            <label asp-for="Motivo" class="form-label fw-semibold text-primary mb-3">
+                                <i class="fas fa-stethoscope me-2"></i>Motivo de la Consulta
+                            </label>
+                            <textarea asp-for="Motivo" class="form-control" rows="4"
+                                      placeholder="Describa el motivo de la consulta o síntomas del paciente"
+                                      maxlength="1000">@Model.Motivo</textarea>
+                            <span asp-validation-for="Motivo" class="text-danger small mt-2 d-block"></span>
+                        </div>
+
+                        <!--
+                            ALERTA INFORMATIVA PARA PACIENTES: Instrucciones específicas
+                            CONTEXTO: Guía a pacientes sobre limitaciones y funcionalidades
+                        -->
+                        @if (userRole == "Paciente")
+                        {
+                            <div class="alert alert-warning border-0 bg-light border-start border-warning border-4 mb-4">
+                                <div class="d-flex align-items-center">
+                                    <i class="fas fa-exclamation-triangle text-warning me-3 fs-5"></i>
+                                    <div>
+                                        <strong class="text-warning">Información importante:</strong>
+                                        <ul class="mb-0 mt-2">
+                                            <li>Para cancelar una cita, use el botón "Cancelar" en la lista de citas</li>
+                                            <li>El estado de la cita solo puede ser modificado por el personal médico</li>
+                                            <li>Si necesita cambiar el doctor o fecha, puede hacerlo en este formulario</li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+
+                        <!--
+                            BOTONES DE ACCIÓN: Distribuidos según permisos de rol
+                            DISPOSICIÓN: Botones contextuales para cada tipo de usuario
+                        -->
+                        <div class="d-flex justify-content-between align-items-center mt-5 pt-3 border-top">
+                            <div>
+                                @if (userRole != "Paciente")
+                                {
+                                    <!-- Botón de reportes solo para personal médico -->
+                                    <a asp-action="Reportes" class="btn btn-success px-4 py-2">
+                                        <i class="fas fa-file-pdf me-2"></i>Generar Reportes
+                                    </a>
+                                }
+                            </div>
+                            <div>
+                                <a asp-action="Index" class="btn btn-outline-secondary px-4 py-2 me-2">
+                                    <i class="fas fa-times me-2"></i>Cancelar
+                                </a>
+                                <button type="submit" class="btn btn-warning px-4 py-2 text-white">
+                                    <i class="fas fa-save me-2"></i>Actualizar Cita
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        /*
+            SCRIPTS: Inclusión de scripts de validación del lado del cliente
+            FUNCIONALIDAD: Validación en tiempo real de los campos del formulario
+        */
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+
+    <script>
+        /*
+            VALIDACIÓN ADICIONAL: Script específico para restricciones de pacientes
+            SEGURIDAD: Previene que pacientes modifiquen estados no permitidos
+        */
+        document.addEventListener('DOMContentLoaded', function() {
+            @if (userRole == "Paciente")
+            {
+                    <text>
+                    // Para pacientes, asegurarse de que el estado no se modifique
+                    const form = document.querySelector('form');
+                    form.addEventListener('submit', function(e) {
+                        const estadoInput = document.querySelector('input[name="Estado"]');
+                        if (estadoInput && estadoInput.value === 'completada') {
+                            alert('Los pacientes no pueden marcar citas como completadas.');
+                            e.preventDefault();
+                            return false;
+                        }
+                    });
+                    </text>
+            }
+        });
+    </script>
+}

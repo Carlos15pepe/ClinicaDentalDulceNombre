@@ -1,0 +1,430 @@
+﻿@model ClinicaDentalDulceNombre.Models.Diagnostico
+
+@{
+    /*
+        VISTA: Edit.cshtml - Formulario de edición para diagnósticos dentales existentes
+        FUNCIONALIDAD: Permite modificar diagnósticos previamente creados 
+        
+    */
+    ViewData["Title"] = "Editar Diagnóstico";
+    var citasCompletadas = ViewBag.CitasCompletadas as List<dynamic>;
+    var tratamientos = ViewBag.Tratamientos as List<dynamic>;
+}
+
+<!--
+    CONTENEDOR PRINCIPAL: Layout fluid con sistema grid de Bootstrap
+    DISEÑO: Padding horizontal consistente con el diseño de la aplicación
+-->
+<div class="container-fluid px-4">
+
+    <!--
+        HEADER: Encabezado principal con título y botones de acción
+        DISPOSICIÓN: Flexbox para alineación responsive
+        BOTONES:
+            - Reportes: Acceso rápido a generación de PDFs
+            - Volver: Navegación al listado principal
+    -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold text-primary mb-1">
+                <i class="fas fa-edit me-2"></i>@ViewData["Title"]
+            </h2>
+            <p class="text-muted">Actualice la información del diagnóstico seleccionado</p>
+        </div>
+        <div>
+            <a asp-action="Reportes" class="btn btn-success btn-lg">
+                <i class="fas fa-file-pdf me-2"></i>Generar Reportes
+            </a>
+            <a asp-action="Index" class="btn btn-outline-secondary btn-lg ms-2">
+                <i class="fas fa-arrow-left me-2"></i>Volver al Listado
+            </a>
+        </div>
+    </div>
+
+    <!--
+        FORMULARIO DE EDICIÓN: Contenedor centrado con restricción de ancho
+        DISEÑO:
+            - col-xl-10: 10/12 columnas en extra large
+            - col-lg-12: 12/12 columnas en large
+        ESTRUCTURA: Card con header amarillo para indicar modo edición
+    -->
+    <div class="row justify-content-center">
+        <div class="col-xl-10 col-lg-12">
+            <div class="card shadow-sm border-0">
+
+                <!--
+                    HEADER DE LA TARJETA: Fondo amarillo para indicar modo edición
+                    COLOR SEMÁNTICO: bg-warning para acciones que modifican datos
+                -->
+                <div class="card-header bg-warning text-dark py-3">
+                    <h5 class="mb-0 fw-semibold">
+                        <i class="fas fa-clipboard-list me-2"></i>Editar Información del Diagnóstico
+                    </h5>
+                </div>
+
+                <div class="card-body p-4">
+
+                    <!--
+                        ALERTA INFORMATIVA: Contexto del registro que se está editando
+                        DISEÑO: Alert con borde izquierdo azul para destacar información crítica
+                        PROPÓSITO: Prevenir modificaciones accidentales mostrando ID y fecha
+                    -->
+                    <div class="alert alert-info border-0 bg-light border-start border-primary border-4 mb-4">
+                        <div class="d-flex align-items-center">
+                            <i class="fas fa-info-circle text-primary me-3 fs-5"></i>
+                            <div>
+                                <strong class="text-primary">Editando Diagnóstico:</strong>
+                                <span class="fw-semibold">ID #@Model.IdDiagnostico</span> |
+                                <span class="fw-semibold">Fecha: @Model.FechaDiagnostico.ToString("dd/MM/yyyy HH:mm")</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!--
+                        FORMULARIO PRINCIPAL: Configuración para envío con archivos
+                        SEGURIDAD: Token anti-CSRF y campos ocultos para datos inmutables
+                    -->
+                    <form asp-action="Edit" method="post" enctype="multipart/form-data" id="editForm">
+                        @Html.AntiForgeryToken()
+
+                        <!--
+                            CAMPOS OCULTOS: Preservan datos que no deben modificarse
+                            IdDiagnostico: Identificador único del registro
+                            IdPaciente/IdDoctor: Relaciones establecidas (solo lectura)
+                            FechaDiagnostico: Fecha original de creación (auditoría)
+                        -->
+                        <input type="hidden" asp-for="IdDiagnostico" />
+                        <input type="hidden" asp-for="IdPaciente" />
+                        <input type="hidden" asp-for="IdDoctor" />
+                        <input type="hidden" asp-for="FechaDiagnostico" />
+
+                        <!--
+                            FILA 1: Campos editables principales
+                            DISEÑO: Grid de 2 columnas para cita y tratamiento
+                            VALIDACIÓN: Cita requerida, tratamiento opcional
+                        -->
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group mb-4">
+                                    <label asp-for="IdCita" class="form-label fw-semibold text-primary mb-3">
+                                        <i class="fas fa-calendar-check me-2"></i>Cita Completada *
+                                    </label>
+                                    <select asp-for="IdCita" class="form-select form-select-lg" required>
+                                        <option value="">Seleccione una cita completada</option>
+                                        <!--
+                                            LISTA DE CITAS: Cargada desde ViewBag
+                                            SELECCIÓN ACTUAL: Atributo selected para mantener estado
+                                            FORMATO: Paciente - Fecha/Hora - Doctor
+                                        -->
+                                        @if (citasCompletadas != null)
+                                        {
+                                            foreach (var cita in citasCompletadas)
+                                            {
+                                                <option value="@cita.cita_id" selected="@(Model.IdCita == cita.cita_id)">
+                                                    @cita.paciente_nombre - @Convert.ToDateTime(cita.fecha_hora).ToString("dd/MM/yyyy HH:mm") - @cita.doctor_nombre
+                                                </option>
+                                            }
+                                        }
+                                    </select>
+                                    <span asp-validation-for="IdCita" class="text-danger small mt-2 d-block"></span>
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <div class="form-group mb-4">
+                                    <label asp-for="IdTratamiento" class="form-label fw-semibold text-primary mb-3">
+                                        <i class="fas fa-pills me-2"></i>Tratamiento Recomendado
+                                    </label>
+                                    <select asp-for="IdTratamiento" class="form-select form-select-lg" id="idTratamiento">
+                                        <option value="">Seleccione un tratamiento (opcional)</option>
+                                        <!--
+                                            TRATAMIENTOS DISPONIBLES: Cargados desde base de datos
+                                            SELECCIÓN ACTUAL: Atributo selected para valor actual
+                                        -->
+                                        @if (tratamientos != null)
+                                        {
+                                            foreach (var tratamiento in tratamientos)
+                                            {
+                                                <option value="@tratamiento.tratamiento_id" selected="@(Model.IdTratamiento == tratamiento.tratamiento_id)">
+                                                    @tratamiento.nombre
+                                                </option>
+                                            }
+                                        }
+                                    </select>
+                                    <span asp-validation-for="IdTratamiento" class="text-danger small mt-2 d-block"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!--
+                            COMENTARIO: Área de texto extensa para observaciones médicas
+                            CARACTERÍSTICAS:
+                                - Contador de caracteres en tiempo real
+                                - Valor actual precargado desde modelo
+                                - Límite de 2000 caracteres
+                        -->
+                        <div class="form-group mb-4">
+                            <label asp-for="Comentario" class="form-label fw-semibold text-primary mb-3">
+                                <i class="fas fa-comment-medical me-2"></i>Comentario del Diagnóstico
+                            </label>
+                            <textarea asp-for="Comentario" class="form-control" rows="5" id="comentario"
+                                      placeholder="Describa el diagnóstico, observaciones y recomendaciones para el paciente"
+                                      maxlength="2000">@Model.Comentario</textarea>
+                            <span asp-validation-for="Comentario" class="text-danger small mt-2 d-block"></span>
+                            <small class="text-muted"><span id="contadorCaracteres">@(Model.Comentario?.Length ?? 0)</span>/2000 caracteres</small>
+                        </div>
+
+                        <!--
+                            FILA 3: Costo y gestión de imágenes
+                            DISEÑO: Input groups con iconos para mejor UX
+                            FUNCIONALIDAD:
+                                - Costo con validación numérica
+                                - Sistema dual de imágenes (actual + nueva)
+                        -->
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group mb-4">
+                                    <label asp-for="Costo" class="form-label fw-semibold text-primary mb-3">
+                                        <i class="fas fa-dollar-sign me-2"></i>Costo Estimado
+                                    </label>
+                                    <div class="input-group input-group-lg">
+                                        <span class="input-group-text bg-light">
+                                            <i class="fas fa-money-bill-wave text-primary"></i>
+                                        </span>
+                                        <input asp-for="Costo" type="number" step="0.01" class="form-control"
+                                               placeholder="0.00" min="0" max="999999.99"
+                                               value="@Model.Costo" />
+                                    </div>
+                                    <span asp-validation-for="Costo" class="text-danger small mt-2 d-block"></span>
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <div class="form-group mb-4">
+                                    <label asp-for="ArchivoImagen" class="form-label fw-semibold text-primary mb-3">
+                                        <i class="fas fa-image me-2"></i>Nueva Imagen del Diagnóstico
+                                    </label>
+                                    <div class="input-group input-group-lg">
+                                        <span class="input-group-text bg-light">
+                                            <i class="fas fa-upload text-primary"></i>
+                                        </span>
+                                        <input asp-for="ArchivoImagen" type="file" class="form-control" id="archivoImagen"
+                                               accept=".jpg,.jpeg,.png,.gif,.bmp" />
+                                    </div>
+                                    <span asp-validation-for="ArchivoImagen" class="text-danger small mt-2 d-block"></span>
+                                    <small class="text-muted">Formatos permitidos: JPG, PNG, GIF, BMP. Tamaño máximo: 5MB</small>
+
+                                    <!--
+                                        IMAGEN ACTUAL: Sección condicional si existe imagen previa
+                                        FUNCIONALIDAD:
+                                            - Visualización de imagen actual
+                                            - Opción para eliminar imagen existente
+                                            - Manejo de errores con onerror
+                                    -->
+                                    @if (!string.IsNullOrEmpty(Model.Imagen))
+                                    {
+                                        <div class="mt-3">
+                                            <label class="form-label fw-semibold text-primary mb-2">
+                                                <i class="fas fa-image me-2"></i>Imagen Actual
+                                            </label>
+                                            <div class="border rounded p-3 bg-light">
+                                                <img src="@Model.Imagen" alt="Imagen actual del diagnóstico"
+                                                     class="img-fluid rounded" style="max-height: 200px;"
+                                                     onerror="this.style.display='none'" id="imagenActual" />
+                                                <div class="mt-2">
+                                                    <small class="text-muted">@Model.Imagen</small>
+                                                    <!-- CHECKBOX PARA ELIMINAR: Permite remover imagen actual -->
+                                                    <div class="form-check mt-2">
+                                                        <input class="form-check-input" type="checkbox" id="eliminarImagen" name="eliminarImagen" value="true" />
+                                                        <label class="form-check-label text-danger" for="eliminarImagen">
+                                                            Eliminar imagen actual
+                                                        </label>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    }
+                                    <!-- VISTA PREVIA NUEVA: Contenedor para previsualizar nueva imagen -->
+                                    <div id="vistaPreviaNueva" class="mt-2" style="display: none;">
+                                        <label class="form-label fw-semibold text-primary mb-2">
+                                            <i class="fas fa-eye me-2"></i>Vista Previa Nueva Imagen
+                                        </label>
+                                        <img id="preview" class="img-fluid rounded" style="max-height: 200px;" />
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!--
+                            INFORMACIÓN DE SOLO LECTURA: Paciente y doctor
+                            PROPÓSITO: Mostrar contexto sin permitir modificación
+                           
+                        -->
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group mb-4">
+                                    <label class="form-label fw-semibold text-primary mb-3">
+                                        <i class="fas fa-user-injured me-2"></i>Paciente
+                                    </label>
+                                    <input type="text" class="form-control form-control-lg bg-light"
+                                           value="@Model.PacienteNombre" readonly />
+                                    <small class="text-muted">Información del paciente (solo lectura)</small>
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <div class="form-group mb-4">
+                                    <label class="form-label fw-semibold text-primary mb-3">
+                                        <i class="fas fa-user-md me-2"></i>Doctor
+                                    </label>
+                                    <input type="text" class="form-control form-control-lg bg-light"
+                                           value="@Model.DoctorNombre - @Model.DoctorEspecialidad" readonly />
+                                    <small class="text-muted">Información del doctor (solo lectura)</small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!--
+                            BOTONES DE ACCIÓN: Navegación y envío del formulario
+                            DISPOSICIÓN: Flexbox para distribución equitativa
+                            BOTONES:
+                                - Izquierda: Acceso a reportes
+                                - Derecha: Cancelar y Actualizar
+                        -->
+                        <div class="d-flex justify-content-between align-items-center mt-5 pt-3 border-top">
+                            <div>
+                                <a asp-action="Reportes" class="btn btn-success px-4 py-2">
+                                    <i class="fas fa-file-pdf me-2"></i>Generar Reportes
+                                </a>
+                            </div>
+                            <div>
+                                <a asp-action="Index" class="btn btn-outline-secondary px-4 py-2 me-2">
+                                    <i class="fas fa-times me-2"></i>Cancelar
+                                </a>
+                                <button type="submit" class="btn btn-warning px-4 py-2 text-white" id="btnActualizar">
+                                    <i class="fas fa-save me-2"></i>Actualizar Diagnóstico
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!--
+    SECCIÓN SCRIPTS: JavaScript para interactividad y validaciones en cliente
+    FUNCIONALIDADES:
+        - Contador de caracteres en tiempo real
+        - Vista previa de nuevas imágenes
+        - Gestión de eliminación de imagen actual
+        - Validaciones antes del envío
+-->
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+
+    <script>
+        /*
+            INITIALIZATION: Configuración cuando el DOM está completamente cargado
+            OBJETIVO: Preparar event listeners y estados iniciales para edición
+        */
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log("Inicializando formulario de edición de diagnóstico...");
+
+            // REFERENCIAS A ELEMENTOS DEL DOM
+            const archivoImagen = document.getElementById('archivoImagen');
+            const vistaPreviaNueva = document.getElementById('vistaPreviaNueva');
+            const preview = document.getElementById('preview');
+            const comentario = document.getElementById('comentario');
+            const contadorCaracteres = document.getElementById('contadorCaracteres');
+            const eliminarImagenCheck = document.getElementById('eliminarImagen');
+            const imagenActual = document.getElementById('imagenActual');
+            const btnActualizar = document.getElementById('btnActualizar');
+
+            /*
+                CONTADOR DE CARACTERES: Monitoreo en tiempo real del textarea
+                ESTADO INICIAL: Muestra longitud actual del comentario existente
+            */
+            comentario.addEventListener('input', function() {
+                contadorCaracteres.textContent = this.value.length;
+            });
+
+            /*
+                VISTA PREVIA NUEVA IMAGEN: Manejo de selección de archivos
+                VALIDACIONES:
+                    - Tamaño máximo: 5MB
+                    - Formatos permitidos: JPG, PNG, GIF, BMP
+                TECNOLOGÍA: FileReader API para preview sin subir al servidor
+            */
+            archivoImagen.addEventListener('change', function(e) {
+                console.log("Nueva imagen seleccionada:", e.target.files[0]);
+                const file = e.target.files[0];
+
+                if (file) {
+                    // VALIDACIÓN DE TAMAÑO (5MB)
+                    if (file.size > 5 * 1024 * 1024) {
+                        alert('El archivo es demasiado grande. El tamaño máximo permitido es 5MB.');
+                        e.target.value = '';
+                        vistaPreviaNueva.style.display = 'none';
+                        return;
+                    }
+
+                    // VALIDACIÓN DE TIPO DE ARCHIVO
+                    const extensionesPermitidas = ['.jpg', '.jpeg', '.png', '.gif', '.bmp'];
+                    const extension = file.name.toLowerCase().substring(file.name.lastIndexOf('.'));
+                    if (!extensionesPermitidas.includes(extension)) {
+                        alert('Tipo de archivo no permitido. Use JPG, PNG, GIF o BMP.');
+                        e.target.value = '';
+                        vistaPreviaNueva.style.display = 'none';
+                        return;
+                    }
+
+                    // MOSTRAR VISTA PREVIA
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        preview.src = e.target.result;
+                        vistaPreviaNueva.style.display = 'block';
+                    }
+                    reader.readAsDataURL(file);
+                } else {
+                    vistaPreviaNueva.style.display = 'none';
+                }
+            });
+
+            /*
+                ELIMINACIÓN DE IMAGEN ACTUAL: Manejo del checkbox de eliminación
+                UX: Feedback visual (opacidad) cuando se marca para eliminar
+            */
+            if (eliminarImagenCheck) {
+                eliminarImagenCheck.addEventListener('change', function() {
+                    if (this.checked) {
+                        console.log("Marcado para eliminar imagen actual");
+                        if (imagenActual) {
+                            imagenActual.style.opacity = '0.5';
+                        }
+                    } else {
+                        console.log("Desmarcado eliminar imagen actual");
+                        if (imagenActual) {
+                            imagenActual.style.opacity = '1';
+                        }
+                    }
+                });
+            }
+
+            /*
+                VALIDACIÓN ANTES DE ENVIAR: Verificación adicional en cliente
+                OBJETIVO: Prevenir envío de formularios con errores evidentes
+                NOTA: La validación principal se hace con Data Annotations
+            */
+            btnActualizar.addEventListener('click', function(e) {
+                console.log("Validando formulario de edición...");
+
+                // Aquí puedes agregar validaciones adicionales si es necesario
+                console.log("Formulario válido, enviando...");
+            });
+        });
+    </script>
+}

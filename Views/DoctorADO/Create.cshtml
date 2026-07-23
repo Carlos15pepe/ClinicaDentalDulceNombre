@@ -1,0 +1,276 @@
+﻿@model ClinicaDentalDulceNombre.Models.Doctor
+
+@{
+    /*
+        VISTA: Create.cshtml - Formulario de creación para nuevos doctores del sistema dental
+        FUNCIONALIDAD: Permite registrar nuevos profesionales médicos en el sistema
+        
+    */
+    ViewData["Title"] = "Crear Nuevo Doctor";
+}
+
+<!--
+    CONTENEDOR PRINCIPAL: Layout fluid con sistema grid de Bootstrap
+    DISEÑO: Padding horizontal consistente con el resto de la aplicación
+-->
+<div class="container-fluid px-4">
+
+    <!--
+        HEADER: Encabezado principal con título y navegación
+        DISPOSICIÓN: Flexbox para alineación responsive entre título y botón de retorno
+        PROPOSITO: Contexto claro de la página y navegación intuitiva
+    -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold text-primary mb-1">
+                <i class="fas fa-plus-circle me-2"></i>@ViewData["Title"]
+            </h2>
+            <p class="text-muted">Complete la información para registrar un nuevo doctor</p>
+        </div>
+        <a asp-action="Index" class="btn btn-outline-secondary">
+            <i class="fas fa-arrow-left me-2"></i>Volver al Listado
+        </a>
+    </div>
+
+    <!--
+        SISTEMA DE ALERTAS: Notificaciones de error y éxito desde el controlador
+        DISEÑO: Alertas dismissible con iconos y botón de cierre
+        PROPÓSITO: Feedback al usuario sobre resultados de operaciones
+    -->
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
+            <div class="d-flex align-items-center">
+                <i class="fas fa-exclamation-circle me-2 fs-5"></i>
+                <div class="flex-grow-1">
+                    <strong>Error!</strong> @TempData["ErrorMessage"]
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        </div>
+    }
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
+            <div class="d-flex align-items-center">
+                <i class="fas fa-check-circle me-2 fs-5"></i>
+                <div class="flex-grow-1">
+                    <strong>Éxito!</strong> @TempData["SuccessMessage"]
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        </div>
+    }
+
+    <!--
+        FORMULARIO DE CREACIÓN: Contenedor centrado con restricción de ancho
+        DISEÑO:
+            - col-xl-8: 8/12 columnas en extra large (66.6% ancho)
+            - col-lg-10: 10/12 columnas en large (83.3% ancho)
+        ESTRUCTURA: Card con header azul para indicar creación
+    -->
+    <div class="row justify-content-center">
+        <div class="col-xl-8 col-lg-10">
+            <div class="card shadow-sm border-0">
+
+                <!--
+                    HEADER DE LA TARJETA: Fondo azul primario con título
+                    ICONO: Fa-user-md para representar profesional médico
+                -->
+                <div class="card-header bg-primary text-white py-3">
+                    <h5 class="mb-0 fw-semibold">
+                        <i class="fas fa-user-md me-2"></i>Información del Doctor
+                    </h5>
+                </div>
+
+                <!--
+                    CUERPO DEL FORMULARIO: Área de entrada de datos
+                    SEGURIDAD: Incluye token anti-CSRF
+                    ESTRUCTURA: Campos organizados en filas y columnas
+                -->
+                <div class="card-body p-4">
+                    <form asp-action="Create" method="post">
+                        @Html.AntiForgeryToken()
+
+                        <!--
+                            CAMPO OCULTO: Rol_id automáticamente asignado
+                            PROPÓSITO: Asignar rol "DOCTOR" automáticamente sin intervención del usuario
+                            SEGURIDAD: Previene que usuarios asignen roles arbitrarios
+                        -->
+                        <input type="hidden" asp-for="Rol_id" />
+
+                        <!--
+                            FILA 1: Rol (solo lectura) y Nombre completo
+                            DISEÑO: Grid de 2 columnas en pantallas medium
+                            CARACTERÍSTICAS: Input groups con iconos para mejor UX
+                        -->
+                        <div class="row">
+
+                            <!-- Campo: Rol (solo lectura) -->
+                            <div class="col-md-6">
+                                <div class="form-group mb-4">
+                                    <label class="form-label fw-semibold text-primary mb-3">
+                                        <i class="fas fa-user-tag me-2"></i>Rol
+                                    </label>
+                                    <div class="input-group input-group-lg">
+                                        <span class="input-group-text bg-light">
+                                            <i class="fas fa-user-md text-primary"></i>
+                                        </span>
+                                        <input type="text" class="form-control" value="DOCTOR" readonly />
+                                    </div>
+                                    <!-- Texto informativo sobre asignación automática de rol -->
+                                    <small class="text-muted mt-1 d-block">
+                                        <i class="fas fa-info-circle me-1"></i>
+                                        El rol se asigna automáticamente como Doctor
+                                    </small>
+                                </div>
+                            </div>
+
+                            <!-- Campo: Nombre completo (requerido) -->
+                            <div class="col-md-6">
+                                <div class="form-group mb-4">
+                                    <label asp-for="Nombre" class="form-label fw-semibold text-primary mb-3">
+                                        <i class="fas fa-user me-2"></i>Nombre Completo *
+                                    </label>
+                                    <div class="input-group input-group-lg">
+                                        <span class="input-group-text bg-light">
+                                            <i class="fas fa-user text-primary"></i>
+                                        </span>
+                                        <input asp-for="Nombre" class="form-control"
+                                               placeholder="Ingrese el nombre completo del doctor"
+                                               required maxlength="255" />
+                                    </div>
+                                    <!-- Mensaje de validación para el campo nombre -->
+                                    <span asp-validation-for="Nombre" class="text-danger small mt-2 d-block"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!--
+                            FILA 2: Email y Teléfono
+                            DISEÑO: Grid de 2 columnas en pantallas medium
+                            VALIDACIÓN:
+                                - Email: formato de email válido y requerido
+                                - Teléfono: opcional con longitud máxima
+                        -->
+                        <div class="row">
+
+                            <!-- Campo: Email (requerido) -->
+                            <div class="col-md-6">
+                                <div class="form-group mb-4">
+                                    <label asp-for="Email" class="form-label fw-semibold text-primary mb-3">
+                                        <i class="fas fa-envelope me-2"></i>Email *
+                                    </label>
+                                    <div class="input-group input-group-lg">
+                                        <span class="input-group-text bg-light">
+                                            <i class="fas fa-envelope text-primary"></i>
+                                        </span>
+                                        <input asp-for="Email" type="email" class="form-control"
+                                               placeholder="ejemplo@correo.com"
+                                               required maxlength="255" />
+                                    </div>
+                                    <span asp-validation-for="Email" class="text-danger small mt-2 d-block"></span>
+                                </div>
+                            </div>
+
+                            <!-- Campo: Teléfono (opcional) -->
+                            <div class="col-md-6">
+                                <div class="form-group mb-4">
+                                    <label asp-for="Telefono" class="form-label fw-semibold text-primary mb-3">
+                                        <i class="fas fa-phone me-2"></i>Teléfono
+                                    </label>
+                                    <div class="input-group input-group-lg">
+                                        <span class="input-group-text bg-light">
+                                            <i class="fas fa-phone text-primary"></i>
+                                        </span>
+                                        <input asp-for="Telefono" class="form-control"
+                                               placeholder="Ingrese el número de teléfono"
+                                               maxlength="20" />
+                                    </div>
+                                    <span asp-validation-for="Telefono" class="text-danger small mt-2 d-block"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!--
+                            CAMPO ESPECIALIDAD: Área de texto para especialidad médica
+                            CARACTERÍSTICAS:
+                                - Campo opcional
+                                - Longitud máxima de 100 caracteres
+                                - Placeholder con ejemplos de especialidades
+                        -->
+                        <div class="form-group mb-4">
+                            <label asp-for="Especialidad" class="form-label fw-semibold text-primary mb-3">
+                                <i class="fas fa-stethoscope me-2"></i>Especialidad
+                            </label>
+                            <div class="input-group input-group-lg">
+                                <span class="input-group-text bg-light">
+                                    <i class="fas fa-stethoscope text-primary"></i>
+                                </span>
+                                <input asp-for="Especialidad" class="form-control"
+                                       placeholder="Ingrese la especialidad del doctor (ej: Ortodoncia, Periodoncia, etc.)"
+                                       maxlength="100" />
+                            </div>
+                            <span asp-validation-for="Especialidad" class="text-danger small mt-2 d-block"></span>
+                            <!-- Texto informativo con ejemplos de especialidades -->
+                            <div class="form-text text-muted mt-2">
+                                <i class="fas fa-info-circle me-1"></i>
+                                Ingrese la especialidad médica del doctor.
+                            </div>
+                        </div>
+
+                        <!--
+                            BOTONES DE ACCIÓN: Navegación y envío del formulario
+                            DISPOSICIÓN: Flexbox para distribución equitativa
+                            BOTONES:
+                                - Cancelar: Regresa al listado sin guardar
+                                - Guardar: Envía el formulario para crear el doctor
+                        -->
+                        <div class="d-flex justify-content-between align-items-center mt-5 pt-3 border-top">
+                            <a asp-action="Index" class="btn btn-outline-secondary px-4 py-2">
+                                <i class="fas fa-times me-2"></i>Cancelar
+                            </a>
+                            <button type="submit" class="btn btn-primary px-4 py-2">
+                                <i class="fas fa-save me-2"></i>Guardar Doctor
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!--
+    SECCIÓN SCRIPTS: JavaScript para mejoras de UX
+    FUNCIONALIDADES:
+        - Auto-cierre de alertas después de 5 segundos
+        - Validación de formulario mediante jQuery Unobtrusive
+-->
+@section Scripts {
+    @{
+        /*
+            PARTIAL VIEW: Incluye scripts de validación jQuery Unobtrusive
+            Habilita la validación en el cliente sin interferir con HTML5
+            Incluye validaciones para:
+                - Campos requeridos
+                - Formatos de email
+                - Longitudes máximas
+        */
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+
+    <script>
+        /*
+            AUTO-CIERRE DE ALERTAS: Elimina notificaciones después de tiempo determinado
+            TIEMPO: 5000ms (5 segundos) - Balance entre visibilidad y no intrusividad
+            TECNOLOGÍA: jQuery para compatibilidad con Bootstrap
+        */
+        $(document).ready(function() {
+            setTimeout(function() {
+                $('.alert').alert('close');
+            }, 5000);
+        });
+    </script>
+}

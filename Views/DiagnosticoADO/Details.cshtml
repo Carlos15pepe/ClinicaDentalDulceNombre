@@ -1,0 +1,312 @@
+﻿@model ClinicaDentalDulceNombre.Models.Diagnostico
+
+@{
+    /*
+        VISTA: Details.cshtml - Vista de solo lectura para detalles completos de diagnóstico dental
+        FUNCIONALIDAD: Muestra información detallada e inmodificable de un diagnóstico específico
+        MODELO: Diagnostico - Modelo fuertemente tipado con todos los datos del diagnóstico
+        DISEÑO: Layout de tarjetas organizadas para mejor presentación de información médica
+    */
+    ViewData["Title"] = "Detalles del Diagnóstico";
+}
+
+<!--
+    CONTENEDOR PRINCIPAL: Layout fluid con sistema grid de Bootstrap
+    DISEÑO: Padding horizontal consistente con el resto de la aplicación
+-->
+<div class="container-fluid px-4">
+
+    <!--
+        HEADER: Encabezado principal con título y botones de acción
+        DISPOSICIÓN: Flexbox para alineación responsive entre título y botones
+        BOTONES:
+            - Editar: Navegación a formulario de edición
+            - Volver: Retorno al listado principal
+    -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold text-primary mb-1">
+                <i class="fas fa-eye me-2"></i>@ViewData["Title"]
+            </h2>
+            <p class="text-muted">Información detallada del diagnóstico</p>
+        </div>
+        <div>
+            <a asp-action="Edit" asp-route-id="@Model.IdDiagnostico" class="btn btn-warning btn-lg me-2">
+                <i class="fas fa-edit me-2"></i>Editar
+            </a>
+            <a asp-action="Index" class="btn btn-outline-secondary btn-lg">
+                <i class="fas fa-arrow-left me-2"></i>Volver al Listado
+            </a>
+        </div>
+    </div>
+
+    <!--
+        CONTENEDOR DE DETALLES: Layout centrado con restricción de ancho
+        DISEÑO:
+            - col-xl-8: 8/12 columnas en extra large (66.6% ancho)
+            - col-lg-10: 10/12 columnas en large (83.3% ancho)
+        OBJETIVO: Balance entre legibilidad y uso eficiente del espacio
+    -->
+    <div class="row justify-content-center">
+        <div class="col-xl-8 col-lg-10">
+            <div class="card shadow-sm border-0">
+
+                <!--
+                    HEADER DE LA TARJETA: Fondo azul informativo con título
+                    COLOR: bg-info para indicar contexto de visualización
+                -->
+                <div class="card-header bg-info text-white py-3">
+                    <h5 class="mb-0 fw-semibold">
+                        <i class="fas fa-clipboard-list me-2"></i>Información del Diagnóstico
+                    </h5>
+                </div>
+
+                <!--
+                    CUERPO DE LA TARJETA: Área principal de contenido
+                    ESTRUCTURA: Organizada en secciones lógicas con tarjetas anidadas
+                -->
+                <div class="card-body p-4">
+
+                    <!--
+                        SECCIÓN 1: Información básica del diagnóstico
+                        DISPOSICIÓN: Grid de 2 columnas para información general y de cita
+                        DISEÑO: Tarjetas con fondo claro para diferenciación visual
+                    -->
+                    <div class="row mb-4">
+
+                        <!-- Tarjeta de Información General -->
+                        <div class="col-md-6">
+                            <div class="card bg-light border-0 mb-3">
+                                <div class="card-body">
+                                    <h6 class="card-title text-primary fw-bold">
+                                        <i class="fas fa-id-card me-2"></i>Información General
+                                    </h6>
+                                    <!-- ID del diagnóstico con badge destacado -->
+                                    <div class="mb-2">
+                                        <strong>ID Diagnóstico:</strong>
+                                        <span class="badge bg-primary">#@Model.IdDiagnostico</span>
+                                    </div>
+                                    <!-- Fecha del diagnóstico formateada -->
+                                    <div class="mb-2">
+                                        <strong>Fecha del Diagnóstico:</strong>
+                                        <span>@Model.FechaDiagnostico.ToString("dd/MM/yyyy HH:mm")</span>
+                                    </div>
+                                    <!-- Costo con formato monetario y color success -->
+                                    <div class="mb-2">
+                                        <strong>Costo:</strong>
+                                        <span class="fw-bold text-success">@(Model.Costo?.ToString("C2") ?? "No especificado")</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Tarjeta de Información de la Cita -->
+                        <div class="col-md-6">
+                            <div class="card bg-light border-0 mb-3">
+                                <div class="card-body">
+                                    <h6 class="card-title text-primary fw-bold">
+                                        <i class="fas fa-calendar-check me-2"></i>Información de la Cita
+                                    </h6>
+                                    <!-- ID de la cita asociada -->
+                                    <div class="mb-2">
+                                        <strong>ID Cita:</strong>
+                                        <span class="badge bg-secondary">#@Model.IdCita</span>
+                                    </div>
+                                    <!-- Fecha de la cita original -->
+                                    <div class="mb-2">
+                                        <strong>Fecha Cita:</strong>
+                                        <span>@Model.CitaFecha</span>
+                                    </div>
+                                    <!-- Motivo de la cita original -->
+                                    <div class="mb-2">
+                                        <strong>Motivo Cita:</strong>
+                                        <span>@(Model.CitaMotivo ?? "No especificado")</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!--
+                        SECCIÓN 2: Información de paciente y doctor
+                        DISEÑO: Tarjetas con bordes de colores para diferenciar roles
+                        ESTRUCTURA: Layout de 2 columnas con información de contacto
+                    -->
+                    <div class="row mb-4">
+
+                        <!-- Tarjeta del Paciente -->
+                        <div class="col-md-6">
+                            <div class="card border-primary mb-3">
+                                <div class="card-header bg-primary text-white py-2">
+                                    <h6 class="mb-0">
+                                        <i class="fas fa-user-injured me-2"></i>Información del Paciente
+                                    </h6>
+                                </div>
+                                <div class="card-body">
+                                    <!-- Diseño con icono y texto para mejor presentación -->
+                                    <div class="d-flex align-items-center mb-3">
+                                        <div class="bg-primary bg-opacity-10 rounded-circle p-3 me-3">
+                                            <i class="fas fa-user text-primary fs-5"></i>
+                                        </div>
+                                        <div>
+                                            <h5 class="mb-1 fw-bold">@Model.PacienteNombre</h5>
+                                            <small class="text-muted">ID: @Model.IdPaciente</small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Tarjeta del Doctor -->
+                        <div class="col-md-6">
+                            <div class="card border-info mb-3">
+                                <div class="card-header bg-info text-white py-2">
+                                    <h6 class="mb-0">
+                                        <i class="fas fa-user-md me-2"></i>Información del Doctor
+                                    </h6>
+                                </div>
+                                <div class="card-body">
+                                    <div class="d-flex align-items-center mb-3">
+                                        <div class="bg-info bg-opacity-10 rounded-circle p-3 me-3">
+                                            <i class="fas fa-stethoscope text-info fs-5"></i>
+                                        </div>
+                                        <div>
+                                            <h5 class="mb-1 fw-bold">@Model.DoctorNombre</h5>
+                                            <small class="text-muted">@Model.DoctorEspecialidad</small>
+                                            <br>
+                                            <small class="text-muted">ID: @Model.IdDoctor</small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!--
+                        SECCIÓN 3: Tratamiento recomendado (condicional)
+                        VISIBILIDAD: Solo se muestra si existe tratamiento asociado
+                        DISEÑO: Tarjeta verde para indicar acción/procedimiento
+                    -->
+                    @if (Model.IdTratamiento.HasValue)
+                    {
+                        <div class="card border-success mb-4">
+                            <div class="card-header bg-success text-white py-2">
+                                <h6 class="mb-0">
+                                    <i class="fas fa-pills me-2"></i>Tratamiento Recomendado
+                                </h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="d-flex align-items-center">
+                                    <div class="bg-success bg-opacity-10 rounded-circle p-3 me-3">
+                                        <i class="fas fa-prescription text-success fs-5"></i>
+                                    </div>
+                                    <div>
+                                        <h5 class="mb-1 fw-bold text-success">@Model.TratamientoNombre</h5>
+                                        <small class="text-muted">ID Tratamiento: @Model.IdTratamiento</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    }
+
+                    <!--
+                        SECCIÓN 4: Comentario del diagnóstico
+                        DISEÑO: Tarjeta amarilla para indicar información textual
+                        MANEJO DE ESTADO VACÍO: Mensaje alternativo si no hay comentarios
+                    -->
+                    <div class="card border-warning mb-4">
+                        <div class="card-header bg-warning text-dark py-2">
+                            <h6 class="mb-0">
+                                <i class="fas fa-comment-medical me-2"></i>Comentario del Diagnóstico
+                            </h6>
+                        </div>
+                        <div class="card-body">
+                            @if (!string.IsNullOrEmpty(Model.Comentario))
+                            {
+                                <p class="mb-0">@Model.Comentario</p>
+                            }
+                            else
+                            {
+                                <p class="text-muted mb-0 fst-italic">No se registraron comentarios para este diagnóstico.</p>
+                            }
+                        </div>
+                    </div>
+
+                    <!--
+                        SECCIÓN 5: Imagen asociada (condicional)
+                        VISIBILIDAD: Solo se muestra si existe imagen
+                        FUNCIONALIDAD:
+                            - Vista previa con dimensiones controladas
+                            - Enlace para abrir imagen en nueva pestaña
+                            - Manejo de errores con onerror
+                    -->
+                    @if (!string.IsNullOrEmpty(Model.Imagen))
+                    {
+                        <div class="card border-secondary">
+                            <div class="card-header bg-secondary text-white py-2">
+                                <h6 class="mb-0">
+                                    <i class="fas fa-image me-2"></i>Imagen Asociada
+                                </h6>
+                            </div>
+                            <div class="card-body text-center">
+                                <div class="mb-3">
+                                    <img src="@Model.Imagen"
+                                         alt="Imagen del diagnóstico"
+                                         class="img-fluid rounded shadow-sm"
+                                         style="max-height: 400px; max-width: 100%;"
+                                         onerror="this.style.display='none'">
+                                </div>
+                                <a href="@Model.Imagen" target="_blank" class="btn btn-outline-primary mb-2">
+                                    <i class="fas fa-external-link-alt me-2"></i>Abrir Imagen en Nueva Pestaña
+                                </a>
+                                <div>
+                                    <small class="text-muted">@Model.Imagen</small>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+
+                <!--
+                    FOOTER DE LA TARJETA: Información meta del registro
+                    CONTENIDO:
+                        - Fecha de creación
+                        - ID del diagnóstico
+                    DISEÑO: Fondo claro con texto secundario
+                -->
+                <div class="card-footer bg-light py-3">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <small class="text-muted">
+                                <i class="fas fa-calendar-plus me-1"></i>
+                                Creado el: @Model.FechaDiagnostico.ToString("dd/MM/yyyy HH:mm")
+                            </small>
+                        </div>
+                        <div class="col-md-6 text-end">
+                            <small class="text-muted">
+                                <i class="fas fa-database me-1"></i>
+                                ID: @Model.IdDiagnostico
+                            </small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!--
+        BOTONES DE ACCIÓN INFERIORES: Duplicados para mejor accesibilidad
+        UBICACIÓN: Después del contenido principal para fácil acceso
+        DISEÑO: Centrado en la página
+    -->
+    <div class="row mt-4">
+        <div class="col-12 text-center">
+            <a asp-action="Edit" asp-route-id="@Model.IdDiagnostico" class="btn btn-warning btn-lg me-3">
+                <i class="fas fa-edit me-2"></i>Editar Diagnóstico
+            </a>
+            <a asp-action="Index" class="btn btn-outline-secondary btn-lg">
+                <i class="fas fa-arrow-left me-2"></i>Volver al Listado
+            </a>
+        </div>
+    </div>
+</div>

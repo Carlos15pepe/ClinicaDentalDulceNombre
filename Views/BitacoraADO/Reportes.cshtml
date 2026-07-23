@@ -1,0 +1,140 @@
+﻿@{
+    /*
+        CONFIGURACIÓN: Vista para generación de reportes de bitácora del sistema
+        FUNCIONALIDADES: Reportes completos y por rango de fechas
+        AUDITORÍA: Permite generar reportes de trazabilidad del sistema
+    */
+    ViewData["Title"] = "Reportes de Bitácora";
+}
+
+<div class="container-fluid px-4">
+    <!--
+        HEADER: Encabezado con título y botón de navegación
+        NAVEGACIÓN: Retorno a la gestión principal de bitácora
+    -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold text-primary mb-1">
+                <i class="fas fa-file-pdf me-2"></i>@ViewData["Title"]
+            </h2>
+            <p class="text-muted">Genere reportes en PDF de la bitácora del sistema</p>
+        </div>
+        <a asp-action="Index" class="btn btn-outline-secondary">
+            <i class="fas fa-arrow-left me-2"></i>Volver a Bitácora
+        </a>
+    </div>
+
+    <!--
+        ALERTAS: Sistema de notificaciones para mensajes de error
+        DISEÑO: Alertas desplegables con iconos y botón de cierre
+    -->
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
+            <div class="d-flex align-items-center">
+                <i class="fas fa-exclamation-circle me-2 fs-5"></i>
+                <div class="flex-grow-1">
+                    <strong>Error!</strong> @TempData["ErrorMessage"]
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        </div>
+    }
+
+    <!--
+        SECCIÓN DE REPORTES: Dos tipos de reportes disponibles para bitácora
+        DISPOSICIÓN: Tarjetas responsivas en grid de 2 columnas
+    -->
+    <div class="row">
+        <!--
+            REPORTE COMPLETO: Descarga de todos los registros de bitácora sin filtros
+            DISEÑO: Tarjeta con header azul y botón de descarga directa
+            ALCANCE: Incluye toda la historia de auditoría del sistema
+        -->
+        <div class="col-md-6 col-lg-4 mb-4">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-header bg-primary text-white py-3">
+                    <h5 class="mb-0 fw-semibold">
+                        <i class="fas fa-file-alt me-2"></i>Reporte Completo
+                    </h5>
+                </div>
+                <div class="card-body d-flex flex-column">
+                    <p class="text-muted mb-4">
+                        Genere un reporte PDF con todos los registros de la bitácora del sistema.
+                    </p>
+                    <div class="mt-auto">
+                        <a asp-action="GenerarReporteCompleto" class="btn btn-primary w-100">
+                            <i class="fas fa-download me-2"></i>Descargar Reporte Completo
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!--
+            REPORTE POR FECHAS: Filtrado por rango de fechas específico
+            DISEÑO: Tarjeta con header verde y formulario de fechas
+            VALIDACIÓN: Fechas máximas establecidas para evitar futuros
+            PERÍODO: Por defecto muestra último mes de actividad
+        -->
+        <div class="col-md-6 col-lg-4 mb-4">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-header bg-success text-white py-3">
+                    <h5 class="mb-0 fw-semibold">
+                        <i class="fas fa-calendar-alt me-2"></i>Reporte por Fechas
+                    </h5>
+                </div>
+                <div class="card-body d-flex flex-column">
+                    <form asp-action="GenerarReportePorFechas" method="post">
+                        <div class="form-group mb-3">
+                            <label class="form-label fw-semibold text-primary">Fecha Inicio</label>
+                            <input type="date" name="fechaInicio" class="form-control" required
+                                   max="@DateTime.Now.ToString("yyyy-MM-dd")" />
+                        </div>
+                        <div class="form-group mb-4">
+                            <label class="form-label fw-semibold text-primary">Fecha Fin</label>
+                            <input type="date" name="fechaFin" class="form-control" required
+                                   max="@DateTime.Now.ToString("yyyy-MM-dd")" />
+                        </div>
+                        <button type="submit" class="btn btn-success w-100">
+                            <i class="fas fa-download me-2"></i>Generar por Fechas
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        /*
+            SCRIPTS: Funcionalidades JavaScript para la vista de reportes de bitácora
+            AUTO-CIERRE: Cierra alertas automáticamente después de 5 segundos
+            CONFIGURACIÓN FECHAS: Establece valores por defecto para rangos de fechas
+            PERÍODO: Configura automáticamente el último mes como rango por defecto
+        */
+
+        // Cerrar alertas automáticamente
+        setTimeout(function() {
+            $('.alert').alert('close');
+        }, 5000);
+
+        // Establecer fechas por defecto (último mes)
+        document.addEventListener('DOMContentLoaded', function() {
+            const today = new Date().toISOString().split('T')[0];
+            const fechaFinInput = document.querySelector('input[name="fechaFin"]');
+            const fechaInicioInput = document.querySelector('input[name="fechaInicio"]');
+
+            if (fechaFinInput) {
+                fechaFinInput.value = today;
+            }
+
+            if (fechaInicioInput) {
+                const oneMonthAgo = new Date();
+                oneMonthAgo.setMonth(oneMonthAgo.getMonth() - 1);
+                fechaInicioInput.value = oneMonthAgo.toISOString().split('T')[0];
+            }
+        });
+    </script>
+}

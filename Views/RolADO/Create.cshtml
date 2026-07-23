@@ -1,0 +1,93 @@
+﻿@model ClinicaDentalDulceNombre.Models.Rol
+
+@{
+    /*
+        CONFIGURACIÓN: Vista para creación de nuevos roles
+        PROPÓSITO: Registrar nuevos roles en el sistema
+        CARACTERÍSTICA: Formulario simple con solo un campo (nombre del rol)
+    */
+    ViewData["Title"] = "Crear Nuevo Rol";
+}
+
+<div class="container-fluid px-4">
+    <!--
+        HEADER: Encabezado con título y navegación
+        ELEMENTOS: Título descriptivo y botón para volver al listado
+    -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold text-primary mb-1">
+                <i class="fas fa-plus-circle me-2"></i>@ViewData["Title"]
+            </h2>
+            <p class="text-muted">Complete la información para crear un nuevo rol en el sistema</p>
+        </div>
+        <a asp-action="Index" class="btn btn-outline-secondary">
+            <i class="fas fa-arrow-left me-2"></i>Volver al Listado
+        </a>
+    </div>
+
+    <!--
+        FORMULARIO PRINCIPAL: Contenedor del formulario de creación
+        DISEÑO: Layout más estrecho (col-xl-6) apropiado para formularios simples
+    -->
+    <div class="row justify-content-center">
+        <div class="col-xl-6 col-lg-8 col-md-10">
+            <div class="card shadow-sm border-0">
+                <!--
+                    ENCABEZADO DE TARJETA: Color primario para creación
+                -->
+                <div class="card-header bg-primary text-white py-3">
+                    <h5 class="mb-0 fw-semibold">
+                        <i class="fas fa-user-tag me-2"></i>Información del Rol
+                    </h5>
+                </div>
+
+                <div class="card-body p-4">
+                    <form asp-action="Create" method="post">
+                        @Html.AntiForgeryToken()
+
+                        <!--
+                            CAMPO ÚNICO: Nombre del rol
+                            CARACTERÍSTICAS: Campo requerido con validación, máximo de caracteres y placeholder con ejemplos
+                        -->
+                        <div class="form-group mb-4">
+                            <label asp-for="Nombre" class="form-label fw-semibold text-primary mb-3">
+                                <i class="fas fa-tag me-2"></i>Nombre del Rol *
+                            </label>
+                            <div class="input-group input-group-lg">
+                                <span class="input-group-text bg-light">
+                                    <i class="fas fa-user-tag text-primary"></i>
+                                </span>
+                                <input asp-for="Nombre" class="form-control"
+                                       placeholder="Ingrese el nombre del rol (ej: Administrador, Doctor, Paciente)"
+                                       required maxlength="50" />
+                            </div>
+                            <span asp-validation-for="Nombre" class="text-danger small mt-2 d-block"></span>
+                            <!--
+                                TEXTO DE AYUDA: Proporciona información adicional sobre restricciones y buenas prácticas
+                            -->
+                            <div class="form-text text-muted mt-2">
+                                <i class="fas fa-info-circle me-1"></i>
+                                El nombre debe ser único y descriptivo. Máximo 50 caracteres.
+                            </div>
+                        </div>
+
+                        <!--
+                            BOTONES DE ACCIÓN: Cancelar y Guardar
+                            DISEÑO: Botón de cancelar (secundario) y guardar (primario)
+                            LAYOUT: Distribuidos en los extremos con borde superior separador
+                        -->
+                        <div class="d-flex justify-content-between align-items-center mt-5 pt-3 border-top">
+                            <a asp-action="Index" class="btn btn-outline-secondary px-4 py-2">
+                                <i class="fas fa-times me-2"></i>Cancelar
+                            </a>
+                            <button type="submit" class="btn btn-primary px-4 py-2">
+                                <i class="fas fa-save me-2"></i>Guardar Rol
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

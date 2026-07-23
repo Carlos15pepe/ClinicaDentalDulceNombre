@@ -1,0 +1,111 @@
+﻿using ClinicaDentalDulceNombre.Data;
+using ClinicaDentalDulceNombre.Models;
+using Microsoft.AspNetCore.Mvc;
+
+namespace ClinicaDentalDulceNombre.Controllers
+{
+    // Controlador para el sistema de pacientes - Creado por Carlos Rodriguez
+    //   Aquí manejamos todo lo relacionado con los pacientes
+    //   Versión inicial con CRUD básico
+   
+    public class PacienteADOController : Controller
+    {
+        private readonly PacienteADORepository _repo;
+
+        // Inicializamos el repositorio para trabajar con pacientes
+        // El repo maneja todas las operaciones con la base de datos
+        public PacienteADOController(PacienteADORepository repo)
+        {
+            _repo = repo;
+        }
+
+        // Página principal - lista todos los pacientes
+        // Agregar búsqueda y filtros cuando haya muchos registros
+        public IActionResult Index()
+        {
+            var pacientes = _repo.GetAll();
+            return View(pacientes);
+        }
+
+        // Formulario para crear nuevo paciente
+        // Cargamos la lista de roles disponibles para asignar
+        public IActionResult Create()
+        {
+            ViewBag.Roles = _repo.GetRoles();
+            return View();
+        }
+
+        // Procesa el formulario de creación
+        // IMPORTANTE: El ValidateAntiForgeryToken protege contra ataques CSRF
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult Create(Paciente paciente)
+        {
+            try
+            {
+                if (ModelState.IsValid)
+                {
+                    // Insertamos en la base de datos
+                    _repo.Insert(paciente);
+                    TempData["SuccessMessage"] = "Paciente creado exitosamente";
+                    return RedirectToAction(nameof(Index));
+                }
+                else
+                {
+                    TempData["ErrorMessage"] = "Por favor, corrija los errores del formulario.";
+                }
+            }
+            catch (Exception ex)
+            {
+                // Logeamos el error pero mostramos un mensaje genérico al usuario
+                TempData["ErrorMessage"] = $"Error al crear el paciente: {ex.Message}";
+            }
+
+            // Si llegamos aquí, algo salió mal - recargamos los roles
+            ViewBag.Roles = _repo.GetRoles();
+            return View(paciente);
+        }
+
+        // Formulario de edición - mostramos los datos actuales
+        public IActionResult Edit(int id)
+        {
+            var paciente = _repo.GetById(id);
+            if (paciente == null)
+            {
+                // Si no encontramos el paciente, mostramos error 404
+                return NotFound();
+            }
+
+            ViewBag.Roles = _repo.GetRoles();
+            return View(paciente);
+        }
+
+        // Procesa la edición del paciente
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult Edit(Paciente paciente)
+        {
+            try
+            {
+                if (ModelState.IsValid)
+                {
+                    // Actualizamos en la base de datos
+                    _repo.Update(paciente);
+                    TempData["SuccessMessage"] = "Paciente actualizado exitosamente";
+                    return RedirectToAction(nameof(Index));
+                }
+                else
+                {
+                    TempData["ErrorMessage"] = "Por favor, corrija los errores del formulario.";
+                }
+            }
+            catch (Exception ex)
+            {
+                TempData["ErrorMessage"] = "Error al actualizar el paciente: " + ex.Message;
+            }
+
+            ViewBag.Roles = _repo.GetRoles();
+            return View(paciente);
+        }
+    }
+}

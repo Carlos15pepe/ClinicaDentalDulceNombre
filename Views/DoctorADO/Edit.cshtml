@@ -1,0 +1,265 @@
+﻿@model ClinicaDentalDulceNombre.Models.Doctor
+
+@{
+    /*
+        VISTA: Edit.cshtml - Formulario de edición para doctores existentes del sistema dental
+        FUNCIONALIDAD: Permite modificar la información de doctores previamente registrados
+        MODELO: Doctor - Modelo fuertemente tipado con datos actuales del doctor
+        CAMBIOS DESTACADOS:
+            - Especialidad cambiada de dropdown a input text para mayor flexibilidad
+            - Eliminada variable no utilizada ViewBag.Especialidades
+            - Mantenimiento de estado actual del doctor (activo/inactivo)
+        SEGURIDAD: Incluye validación y protección CSRF
+    */
+    ViewData["Title"] = "Editar Doctor";
+    var roles = ViewBag.Roles as List<dynamic>;
+    // COMENTARIO: Se eliminó la variable especialidades ya que ahora es un campo de texto libre
+}
+
+<!--
+    CONTENEDOR PRINCIPAL: Layout fluid con sistema grid de Bootstrap
+    DISEÑO: Padding horizontal consistente con el resto de la aplicación
+-->
+<div class="container-fluid px-4">
+
+    <!--
+        HEADER: Encabezado principal con título y navegación
+        DISPOSICIÓN: Flexbox para alineación responsive
+        COLOR: bg-warning para indicar modo edición (modificación de datos existentes)
+    -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold text-primary mb-1">
+                <i class="fas fa-edit me-2"></i>@ViewData["Title"]
+            </h2>
+            <p class="text-muted">Actualice la información del doctor seleccionado</p>
+        </div>
+        <a asp-action="Index" class="btn btn-outline-secondary">
+            <i class="fas fa-arrow-left me-2"></i>Volver al Listado
+        </a>
+    </div>
+
+    <!--
+        FORMULARIO DE EDICIÓN: Contenedor centrado con restricción de ancho
+        DISEÑO:
+            - col-xl-8: 8/12 columnas en extra large
+            - col-lg-10: 10/12 columnas en large
+        ESTRUCTURA: Card con header amarillo para indicar modo edición
+    -->
+    <div class="row justify-content-center">
+        <div class="col-xl-8 col-lg-10">
+            <div class="card shadow-sm border-0">
+
+                <!--
+                    HEADER DE LA TARJETA: Fondo amarillo para indicar modo edición
+                    COLOR SEMÁNTICO: bg-warning para acciones que modifican datos existentes
+                -->
+                <div class="card-header bg-warning text-dark py-3">
+                    <h5 class="mb-0 fw-semibold">
+                        <i class="fas fa-user-md me-2"></i>Editar Información del Doctor
+                    </h5>
+                </div>
+
+                <div class="card-body p-4">
+
+                    <!--
+                        ALERTA INFORMATIVA: Contexto del registro que se está editando
+                        DISEÑO: Alert con borde izquierdo azul para destacar información crítica
+                        PROPÓSITO: Prevenir modificaciones accidentales mostrando ID del doctor
+                    -->
+                    <div class="alert alert-info border-0 bg-light border-start border-primary border-4 mb-4">
+                        <div class="d-flex align-items-center">
+                            <i class="fas fa-info-circle text-primary me-3 fs-5"></i>
+                            <div>
+                                <strong class="text-primary">Editando Doctor:</strong>
+                                <span class="fw-semibold">ID #@Model.Doctor_id</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!--
+                        FORMULARIO PRINCIPAL: Configuración para envío de datos
+                        SEGURIDAD: Token anti-CSRF y campo oculto para ID del doctor
+                    -->
+                    <form asp-action="Edit" method="post">
+                        @Html.AntiForgeryToken()
+
+                        <!--
+                            CAMPO OCULTO: Doctor_id - Identificador único del registro
+                            PROPÓSITO: Asegurar que se edite el registro correcto
+                            SEGURIDAD: Previene edición de registros no autorizados
+                        -->
+                        <input type="hidden" asp-for="Doctor_id" />
+
+                        <!--
+                            FILA 1: Rol y Nombre completo
+                            DISEÑO: Grid de 2 columnas en pantallas medium
+                            VALIDACIÓN: Ambos campos requeridos
+                        -->
+                        <div class="row">
+
+                            <!-- Campo: Rol (dropdown seleccionable) -->
+                            <div class="col-md-6">
+                                <div class="form-group mb-4">
+                                    <label asp-for="Rol_id" class="form-label fw-semibold text-primary mb-3">
+                                        <i class="fas fa-user-tag me-2"></i>Rol *
+                                    </label>
+                                    <select asp-for="Rol_id" class="form-select form-select-lg" required>
+                                        <option value="">Seleccione un rol</option>
+                                        <!--
+                                            LISTA DE ROLES: Cargada desde ViewBag
+                                            SELECCIÓN ACTUAL: Atributo selected para mantener estado
+                                            DATOS: id_rol y nombre_rol desde base de datos
+                                        -->
+                                        @if (roles != null)
+                                        {
+                                            foreach (var rol in roles)
+                                            {
+                                                <option value="@rol.id_rol" selected="@(Model.Rol_id == rol.id_rol)">@rol.nombre_rol</option>
+                                            }
+                                        }
+                                    </select>
+                                    <span asp-validation-for="Rol_id" class="text-danger small mt-2 d-block"></span>
+                                </div>
+                            </div>
+
+                            <!-- Campo: Nombre completo (requerido) -->
+                            <div class="col-md-6">
+                                <div class="form-group mb-4">
+                                    <label asp-for="Nombre" class="form-label fw-semibold text-primary mb-3">
+                                        <i class="fas fa-user me-2"></i>Nombre Completo *
+                                    </label>
+                                    <div class="input-group input-group-lg">
+                                        <span class="input-group-text bg-light">
+                                            <i class="fas fa-user text-primary"></i>
+                                        </span>
+                                        <input asp-for="Nombre" class="form-control"
+                                               placeholder="Ingrese el nombre completo del doctor"
+                                               required maxlength="255" />
+                                    </div>
+                                    <span asp-validation-for="Nombre" class="text-danger small mt-2 d-block"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!--
+                            FILA 2: Email y Teléfono
+                            DISEÑO: Grid de 2 columnas en pantallas medium
+                            VALIDACIÓN:
+                                - Email: requerido con formato válido
+                                - Teléfono: opcional con longitud máxima
+                        -->
+                        <div class="row">
+
+                            <!-- Campo: Email (requerido) -->
+                            <div class="col-md-6">
+                                <div class="form-group mb-4">
+                                    <label asp-for="Email" class="form-label fw-semibold text-primary mb-3">
+                                        <i class="fas fa-envelope me-2"></i>Email *
+                                    </label>
+                                    <div class="input-group input-group-lg">
+                                        <span class="input-group-text bg-light">
+                                            <i class="fas fa-envelope text-primary"></i>
+                                        </span>
+                                        <input asp-for="Email" type="email" class="form-control"
+                                               placeholder="ejemplo@correo.com"
+                                               required maxlength="255" />
+                                    </div>
+                                    <span asp-validation-for="Email" class="text-danger small mt-2 d-block"></span>
+                                </div>
+                            </div>
+
+                            <!-- Campo: Teléfono (opcional) -->
+                            <div class="col-md-6">
+                                <div class="form-group mb-4">
+                                    <label asp-for="Telefono" class="form-label fw-semibold text-primary mb-3">
+                                        <i class="fas fa-phone me-2"></i>Teléfono
+                                    </label>
+                                    <div class="input-group input-group-lg">
+                                        <span class="input-group-text bg-light">
+                                            <i class="fas fa-phone text-primary"></i>
+                                        </span>
+                                        <input asp-for="Telefono" class="form-control"
+                                               placeholder="Ingrese el número de teléfono"
+                                               maxlength="20" />
+                                    </div>
+                                    <span asp-validation-for="Telefono" class="text-danger small mt-2 d-block"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!--
+                            FILA 3: Especialidad (MODIFICADO) y Estado
+                            CAMBIO IMPORTANTE: Especialidad ahora es input text en lugar de dropdown
+                            BENEFICIOS:
+                                - Mayor flexibilidad para nuevas especialidades
+                                - No requiere mantenimiento de lista predefinida
+                        -->
+                        <div class="row">
+
+                            <!-- Campo: Especialidad (input text en lugar de dropdown) -->
+                            <div class="col-md-6">
+                                <div class="form-group mb-4">
+                                    <label asp-for="Especialidad" class="form-label fw-semibold text-primary mb-3">
+                                        <i class="fas fa-stethoscope me-2"></i>Especialidad
+                                    </label>
+                                    <div class="input-group input-group-lg">
+                                        <span class="input-group-text bg-light">
+                                            <i class="fas fa-stethoscope text-primary"></i>
+                                        </span>
+                                        <!-- CAMBIO: De dropdown a input text para especialidad -->
+                                        <input asp-for="Especialidad" class="form-control"
+                                               placeholder="Ingrese la especialidad del doctor"
+                                               maxlength="100" />
+                                    </div>
+                                    <span asp-validation-for="Especialidad" class="text-danger small mt-2 d-block"></span>
+                                    <!-- Texto informativo sobre el campo de especialidad -->
+                                    <div class="form-text text-muted mt-2">
+                                        <i class="fas fa-info-circle me-1"></i>
+                                        Ingrese la especialidad médica del doctor.
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Campo: Estado (switch para activo/inactivo) -->
+                            <div class="col-md-6">
+                                <div class="form-group mb-4">
+                                    <label class="form-label fw-semibold text-primary mb-3">
+                                        <i class="fas fa-toggle-on me-2"></i>Estado
+                                    </label>
+                                    <!--
+                                        SWITCH DE ESTADO: Form-check form-switch de Bootstrap
+                                        FUNCIONALIDAD: Permite activar/desactivar doctor fácilmente
+                                        ESTADO ACTUAL: Muestra "Activo" o "Inactivo" según valor del modelo
+                                    -->
+                                    <div class="form-check form-switch mt-2">
+                                        <input asp-for="Activo" class="form-check-input" type="checkbox" role="switch">
+                                        <label class="form-check-label" for="Activo">
+                                            @(Model.Activo ? "Activo" : "Inactivo")
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!--
+                            BOTONES DE ACCIÓN: Navegación y envío del formulario
+                            DISPOSICIÓN: Flexbox para distribución equitativa
+                            BOTONES:
+                                - Cancelar: Regresa al listado sin guardar cambios
+                                - Actualizar: Envía el formulario para modificar el doctor
+                        -->
+                        <div class="d-flex justify-content-between align-items-center mt-5 pt-3 border-top">
+                            <a asp-action="Index" class="btn btn-outline-secondary px-4 py-2">
+                                <i class="fas fa-times me-2"></i>Cancelar
+                            </a>
+                            <button type="submit" class="btn btn-warning px-4 py-2 text-white">
+                                <i class="fas fa-save me-2"></i>Actualizar Doctor
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

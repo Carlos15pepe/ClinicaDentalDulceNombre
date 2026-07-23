@@ -1,0 +1,302 @@
+﻿@model ClinicaDentalDulceNombre.Models.ContactoSoporte
+@{
+    ViewData["Title"] = "Contactar Soporte";
+}
+
+<div class="container-fluid px-4">
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold text-primary mb-1">
+                <i class="fas fa-headset me-2"></i>@ViewData["Title"]
+            </h2>
+            <p class="text-muted">¿Necesitas ayuda? Estamos aquí para asistirte</p>
+        </div>
+        <div>
+            <a asp-action="FAQ" class="btn btn-outline-primary me-2">
+                <i class="fas fa-question-circle me-2"></i>Ver FAQ
+            </a>
+            <a asp-action="Index" class="btn btn-outline-secondary">
+                <i class="fas fa-arrow-left me-2"></i>Volver al Centro de Ayuda
+            </a>
+        </div>
+    </div>
+
+    <!-- Alertas -->
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
+            <div class="d-flex align-items-center">
+                <i class="fas fa-check-circle me-2 fs-5"></i>
+                <div class="flex-grow-1">
+                    <strong>¡Éxito!</strong> @TempData["SuccessMessage"]
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        </div>
+    }
+
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
+            <div class="d-flex align-items-center">
+                <i class="fas fa-exclamation-circle me-2 fs-5"></i>
+                <div class="flex-grow-1">
+                    <strong>Error!</strong> @TempData["ErrorMessage"]
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        </div>
+    }
+
+    <div class="row">
+        <!-- Formulario de Contacto -->
+        <div class="col-lg-8">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-primary text-white py-3">
+                    <h5 class="mb-0 fw-semibold">
+                        <i class="fas fa-envelope me-2"></i>Formulario de Contacto
+                    </h5>
+                </div>
+                <div class="card-body p-4">
+                    <form asp-action="Contacto" method="post">
+                        @Html.AntiForgeryToken()
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group mb-4">
+                                    <label asp-for="Nombre" class="form-label fw-semibold text-primary mb-3">
+                                        <i class="fas fa-user me-2"></i>Nombre Completo *
+                                    </label>
+                                    <input asp-for="Nombre" class="form-control form-control-lg"
+                                           placeholder="Ingresa tu nombre completo" required />
+                                    <span asp-validation-for="Nombre" class="text-danger small mt-2 d-block"></span>
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <div class="form-group mb-4">
+                                    <label asp-for="Email" class="form-label fw-semibold text-primary mb-3">
+                                        <i class="fas fa-envelope me-2"></i>Correo Electrónico *
+                                    </label>
+                                    <input asp-for="Email" type="email" class="form-control form-control-lg"
+                                           placeholder="tu@email.com" required />
+                                    <span asp-validation-for="Email" class="text-danger small mt-2 d-block"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group mb-4">
+                                    <label asp-for="ModuloSistema" class="form-label fw-semibold text-primary mb-3">
+                                        <i class="fas fa-cube me-2"></i>Módulo del Sistema
+                                    </label>
+                                    <select asp-for="ModuloSistema" class="form-select form-select-lg">
+                                        <option value="">Selecciona un módulo (opcional)</option>
+                                        @foreach (var modulo in ViewBag.ModulosSistema)
+                                        {
+                                            <option value="@modulo">@modulo</option>
+                                        }
+                                    </select>
+                                    <span asp-validation-for="ModuloSistema" class="text-danger small mt-2 d-block"></span>
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <div class="form-group mb-4">
+                                    <label asp-for="Prioridad" class="form-label fw-semibold text-primary mb-3">
+                                        <i class="fas fa-exclamation-circle me-2"></i>Prioridad
+                                    </label>
+                                    <select asp-for="Prioridad" class="form-select form-select-lg">
+                                        <option value="Baja">Baja</option>
+                                        <option value="Media" selected>Media</option>
+                                        <option value="Alta">Alta</option>
+                                        <option value="Urgente">Urgente</option>
+                                    </select>
+                                    <span asp-validation-for="Prioridad" class="text-danger small mt-2 d-block"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-group mb-4">
+                            <label asp-for="Asunto" class="form-label fw-semibold text-primary mb-3">
+                                <i class="fas fa-tag me-2"></i>Asunto *
+                            </label>
+                            <input asp-for="Asunto" class="form-control form-control-lg"
+                                   placeholder="Describe brevemente el asunto de tu consulta" required />
+                            <span asp-validation-for="Asunto" class="text-danger small mt-2 d-block"></span>
+                        </div>
+
+                        <div class="form-group mb-4">
+                            <label asp-for="Mensaje" class="form-label fw-semibold text-primary mb-3">
+                                <i class="fas fa-comment-dots me-2"></i>Mensaje *
+                            </label>
+                            <textarea asp-for="Mensaje" class="form-control" rows="8"
+                                      placeholder="Describe detalladamente tu consulta, problema o sugerencia. Incluye pasos específicos para reproducir el problema si es aplicable."
+                                      required></textarea>
+                            <span asp-validation-for="Mensaje" class="text-danger small mt-2 d-block"></span>
+                            <div class="form-text">
+                                <i class="fas fa-lightbulb me-1"></i>
+                                Sé lo más específico posible para que podamos ayudarte mejor.
+                            </div>
+                        </div>
+
+                        <!-- Botones de Acción -->
+                        <div class="d-flex justify-content-between align-items-center mt-5 pt-3 border-top">
+                            <a asp-action="Index" class="btn btn-outline-secondary px-4 py-2">
+                                <i class="fas fa-times me-2"></i>Cancelar
+                            </a>
+                            <button type="submit" class="btn btn-primary px-4 py-2">
+                                <i class="fas fa-paper-plane me-2"></i>Enviar Mensaje
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Información de Contacto -->
+        <div class="col-lg-4">
+            <!-- Información de Soporte -->
+            <div class="card shadow-sm border-success mb-4">
+                <div class="card-header bg-success text-white py-3">
+                    <h5 class="mb-0 fw-semibold">
+                        <i class="fas fa-info-circle me-2"></i>Información de Contacto
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex align-items-start mb-4">
+                        <i class="fas fa-phone text-success me-3 mt-1"></i>
+                        <div>
+                            <h6 class="fw-bold mb-1">Teléfono de Soporte</h6>
+                            <p class="mb-0 text-muted">(506) 8491-8966</p>
+                            <small class="text-muted">Línea directa de soporte técnico</small>
+                        </div>
+                    </div>
+
+                    <div class="d-flex align-items-start mb-4">
+                        <i class="fas fa-envelope text-success me-3 mt-1"></i>
+                        <div>
+                            <h6 class="fw-bold mb-1">Email de Soporte</h6>
+                            <p class="mb-0 text-muted">rodriguezavilacarlos02@gmail.com</p>
+                            <small class="text-muted">Respuesta en menos de 24 horas</small>
+                        </div>
+                    </div>
+
+                    <div class="d-flex align-items-start mb-4">
+                        <i class="fas fa-clock text-success me-3 mt-1"></i>
+                        <div>
+                            <h6 class="fw-bold mb-1">Horario de Atención</h6>
+                            <p class="mb-0 text-muted">Lunes a Viernes: 8:00 AM - 6:00 PM</p>
+                            <p class="mb-0 text-muted">Sábados: 9:00 AM - 1:00 PM</p>
+                        </div>
+                    </div>
+
+                    <div class="d-flex align-items-start">
+                        <i class="fas fa-map-marker-alt text-success me-3 mt-1"></i>
+                        <div>
+                            <h6 class="fw-bold mb-1">Oficina Central</h6>
+                            <p class="mb-0 text-muted">Candelaria de Naranjo</p>
+                            <p class="mb-0 text-muted">Alajuela, Costa Rica</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Consejos Rápidos -->
+            <div class="card shadow-sm border-warning">
+                <div class="card-header bg-warning text-dark py-3">
+                    <h5 class="mb-0 fw-semibold">
+                        <i class="fas fa-lightbulb me-2"></i>Consejos Rápidos
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <h6 class="fw-bold text-warning mb-2">
+                            <i class="fas fa-search me-1"></i>Busca Primero
+                        </h6>
+                        <p class="small text-muted mb-0">
+                            Muchas preguntas ya están respondidas en nuestra sección de <a asp-action="FAQ" class="text-warning">Preguntas Frecuentes</a>.
+                        </p>
+                    </div>
+
+                    <div class="mb-3">
+                        <h6 class="fw-bold text-warning mb-2">
+                            <i class="fas fa-bug me-1"></i>Reporta Errores
+                        </h6>
+                        <p class="small text-muted mb-0">
+                            Si encuentras un error, incluye capturas de pantalla y pasos específicos para reproducirlo.
+                        </p>
+                    </div>
+
+                    <div class="mb-3">
+                        <h6 class="fw-bold text-warning mb-2">
+                            <i class="fas fa-desktop me-1"></i>Información del Sistema
+                        </h6>
+                        <p class="small text-muted mb-0">
+                            Menciona tu navegador y sistema operativo si el problema es técnico.
+                        </p>
+                    </div>
+
+                    <div>
+                        <h6 class="fw-bold text-warning mb-2">
+                            <i class="fas fa-shield-alt me-1"></i>Seguridad
+                        </h6>
+                        <p class="small text-muted mb-0">
+                            Nunca compartas contraseñas. Nuestro equipo nunca te las pedirá.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Estadísticas de Soporte -->
+            <div class="card shadow-sm border-info mt-4">
+                <div class="card-body text-center py-4">
+                    <i class="fas fa-rocket fa-2x text-info mb-3"></i>
+                    <h5 class="text-info mb-2">Soporte Eficiente</h5>
+                    <p class="text-muted small mb-0">
+                        <strong>95%</strong> de las consultas se resuelven en menos de 24 horas
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+
+    <script>
+        // Cerrar alertas automáticamente
+        setTimeout(function() {
+            $('.alert').alert('close');
+        }, 8000);
+
+        // Mostrar caracteres restantes para el mensaje
+        document.addEventListener('DOMContentLoaded', function() {
+            const mensajeTextarea = document.getElementById('Mensaje');
+            const counter = document.createElement('div');
+            counter.className = 'form-text text-end';
+            counter.innerHTML = '<span id="charCount">0</span> / 2000 caracteres';
+
+            mensajeTextarea.parentNode.appendChild(counter);
+
+            mensajeTextarea.addEventListener('input', function() {
+                const charCount = this.value.length;
+                document.getElementById('charCount').textContent = charCount;
+
+                if (charCount > 1900) {
+                    counter.classList.add('text-warning');
+                } else {
+                    counter.classList.remove('text-warning');
+                }
+            });
+
+            // Disparar el evento input para mostrar el conteo inicial
+            mensajeTextarea.dispatchEvent(new Event('input'));
+        });
+    </script>
+}

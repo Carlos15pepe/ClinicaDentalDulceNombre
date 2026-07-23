@@ -1,0 +1,114 @@
+﻿@model ClinicaDentalDulceNombre.Models.Tratamiento
+
+@{
+    /*
+        CONFIGURACIÓN: Vista para edición de tratamientos existentes
+        PROPÓSITO: Permitir la modificación del nombre de tratamientos registrados
+        CARACTERÍSTICA: Formulario simple con solo un campo (nombre del tratamiento)
+    */
+    ViewData["Title"] = "Editar Tratamiento";
+}
+
+<div class="container-fluid px-4">
+    <!--
+        HEADER: Encabezado con título y navegación
+        ELEMENTOS: Título descriptivo y botón para volver al listado
+    -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold text-primary mb-1">
+                <i class="fas fa-edit me-2"></i>@ViewData["Title"]
+            </h2>
+            <p class="text-muted">Actualice la información del tratamiento seleccionado</p>
+        </div>
+        <a asp-action="Index" class="btn btn-outline-secondary">
+            <i class="fas fa-arrow-left me-2"></i>Volver al Listado
+        </a>
+    </div>
+
+    <!--
+        FORMULARIO PRINCIPAL: Contenedor del formulario de edición
+        DISEÑO: Layout más estrecho (col-xl-6) ya que solo tiene un campo
+    -->
+    <div class="row justify-content-center">
+        <div class="col-xl-6 col-lg-8 col-md-10">
+            <div class="card shadow-sm border-0">
+                <!--
+                    ENCABEZADO DE TARJETA: Color diferenciado para edición (warning)
+                    ICONO: Píldoras (fa-pills) representando tratamientos médicos
+                -->
+                <div class="card-header bg-warning text-dark py-3">
+                    <h5 class="mb-0 fw-semibold">
+                        <i class="fas fa-pills me-2"></i>Editar Información del Tratamiento
+                    </h5>
+                </div>
+
+                <div class="card-body p-4">
+                    <!--
+                        ALERTA INFORMATIVA: Muestra el ID del tratamiento que se está editando
+                        PROPÓSITO: Contexto claro sobre qué registro se está modificando
+                    -->
+                    <div class="alert alert-info border-0 bg-light border-start border-primary border-4 mb-4">
+                        <div class="d-flex align-items-center">
+                            <i class="fas fa-info-circle text-primary me-3 fs-5"></i>
+                            <div>
+                                <strong class="text-primary">Editando Tratamiento:</strong>
+                                <span class="fw-semibold">ID #@Model.Tratamiento_id</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <form asp-action="Edit" method="post">
+                        @Html.AntiForgeryToken()
+                        <!--
+                            CAMPO OCULTO: Mantiene el ID del tratamiento para la actualización
+                            IMPORTANCIA: Crucial para identificar qué registro actualizar
+                        -->
+                        <input type="hidden" asp-for="Tratamiento_id" />
+
+                        <!--
+                            CAMPO ÚNICO: Nombre del tratamiento
+                            CARACTERÍSTICAS: Campo requerido con validación y máximo de caracteres (255)
+                            ICONO: Píldoras (fa-pills) para mantener consistencia temática
+                        -->
+                        <div class="form-group mb-4">
+                            <label asp-for="Nombre" class="form-label fw-semibold text-primary mb-3">
+                                <i class="fas fa-tag me-2"></i>Nombre del Tratamiento *
+                            </label>
+                            <div class="input-group input-group-lg">
+                                <span class="input-group-text bg-light">
+                                    <i class="fas fa-pills text-primary"></i>
+                                </span>
+                                <input asp-for="Nombre" class="form-control"
+                                       placeholder="Ingrese el nombre del tratamiento"
+                                       required maxlength="255" />
+                            </div>
+                            <span asp-validation-for="Nombre" class="text-danger small mt-2 d-block"></span>
+                            <!--
+                                TEXTO DE AYUDA: Proporciona información adicional al usuario
+                            -->
+                            <div class="form-text text-muted mt-2">
+                                <i class="fas fa-info-circle me-1"></i>
+                                Actualice el nombre del tratamiento según sea necesario.
+                            </div>
+                        </div>
+
+                        <!--
+                            BOTONES DE ACCIÓN: Cancelar y Actualizar
+                            DISEÑO: Botón de cancelar (secundario) y actualizar (warning)
+                            LAYOUT: Distribuidos en los extremos con borde superior separador
+                        -->
+                        <div class="d-flex justify-content-between align-items-center mt-5 pt-3 border-top">
+                            <a asp-action="Index" class="btn btn-outline-secondary px-4 py-2">
+                                <i class="fas fa-times me-2"></i>Cancelar
+                            </a>
+                            <button type="submit" class="btn btn-warning px-4 py-2 text-white">
+                                <i class="fas fa-save me-2"></i>Actualizar Tratamiento
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

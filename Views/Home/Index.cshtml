@@ -1,0 +1,671 @@
+﻿@{
+    ViewData["Title"] = "Inicio - Clínica Dental Dulce Nombre";
+    Layout = "_Layout";
+}
+
+<!--
+    PROYECTO: Sistema de Gestión para Clínica Dental Dulce Nombre
+    ESTUDIANTE: Carlos Manuel Rodriguez Avila
+    CARRERA: Ingeniería en Sistemas
+    UNIVERSIDAD: Universidad Metropolitana Castro Carazo
+    FECHA: 27-10-2025
+    DESCRIPCIÓN: Página principal del sistema web para gestión de citas dentales
+-->
+<!--
+    SECCIÓN HERO PRINCIPAL
+    Esta sección utiliza un diseño moderno con gradiente sobre imagen de fondo
+    Implementé Bootstrap 5 para el layout responsivo
+-->
+<div class="hero-section" style="background: linear-gradient(rgba(76, 166, 255, 0.9), rgba(56, 146, 235, 0.9)), url('/images/CD1.jpg') center/cover;">
+    <div class="container">
+        <div class="row align-items-center min-vh-60 py-5">
+            <div class="col-lg-6 text-white">
+                <!-- Título principal con diseño jerárquico -->
+                <h1 class="display-4 fw-bold mb-4">Clínica Dental<br><span class="text-warning">Dulce Nombre</span></h1>
+                <p class="lead mb-4">"Una sonrisa sana abre todas las puertas. ¡Y nosotros somos tus aliados!"</p>
+
+                <!-- Botones de Call-to-Action con iconos Font Awesome -->
+                <div class="d-flex gap-3 flex-wrap">
+                    <a href="#contacto" class="btn btn-warning btn-lg">
+                        <i class="fas fa-calendar-check me-2"></i>Agendar Cita
+                    </a>
+                    <a href="#servicios" class="btn btn-outline-light btn-lg">
+                        <i class="fas fa-teeth me-2"></i>Nuestros Servicios
+                    </a>
+                </div>
+            </div>
+            <div class="col-lg-6 text-center">
+                <!-- Logo responsive con efectos visuales -->
+                <img src="~/images/logo.jpg" alt="Logo Clínica Dental" class="img-fluid hero-logo shadow-lg">
+            </div>
+        </div>
+    </div>
+</div>
+
+<!--
+    SECCIÓN DE BIENVENIDA
+    Implementé un diseño de dos columnas con galería de imágenes
+    Uso de Grid System de Bootstrap para layout responsivo
+-->
+<div class="container mt-5">
+    <div class="row align-items-center">
+        <div class="col-md-6">
+            <!-- Galería de imágenes con miniaturas interactivas -->
+            <div class="image-gallery">
+                <img src="~/images/CD2.jpg" alt="Dra. Katherine Solano" class="img-fluid rounded shadow-lg main-image">
+                <div class="d-flex mt-3 gap-2">
+                    <img src="~/images/CD3.jpg" alt="Instalaciones" class="img-fluid rounded shadow-sm gallery-thumb" style="width: 100px; height: 80px; object-fit: cover;">
+                    <img src="~/images/CD4.jpg" alt="Servicios" class="img-fluid rounded shadow-sm gallery-thumb" style="width: 100px; height: 80px; object-fit: cover;">
+                    <img src="~/images/CD1.jpg" alt="Clínica" class="img-fluid rounded shadow-sm gallery-thumb" style="width: 100px; height: 80px; object-fit: cover;">
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <!-- Contenido informativo con iconografía -->
+            <h2 class="text-primary mb-4">Bienvenido a Nuestra Clínica</h2>
+            <p class="fs-5 text-dark">Somos tu clínica dental de confianza en Dulce Nombre de Naranjo, comprometidos con tu salud bucal.</p>
+
+            <!-- Tarjetas de características usando Flexbox -->
+            <div class="row mt-4">
+                <div class="col-6 mb-3">
+                    <div class="text-center">
+                        <i class="fas fa-award fa-2x text-primary mb-2"></i>
+                        <h6 class="text-dark">Experiencia</h6>
+                        <small class="text-muted">Años de trayectoria</small>
+                    </div>
+                </div>
+                <div class="col-6 mb-3">
+                    <div class="text-center">
+                        <i class="fas fa-user-md fa-2x text-primary mb-2"></i>
+                        <h6 class="text-dark">Profesionalismo</h6>
+                        <small class="text-muted">Personal calificado</small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tarjeta informativa del doctor -->
+            <div class="mt-4 p-3 bg-primary text-white rounded">
+                <h5 class="mb-2">Dra. Katherine Solano Rodríguez</h5>
+                <p class="mb-1 opacity-75">Cirujana Dentista</p>
+                <small class="opacity-75">Trayectoria de excelencia en tratamientos dentales</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!--
+    SECCIÓN DE SERVICIOS
+    Implementación de cards con hover effects y iconos representativos
+    Uso de CSS Grid mediante Bootstrap para layout responsivo
+-->
+<div id="servicios" class="container mt-5 py-5">
+    <div class="row">
+        <div class="col-12 text-center mb-5">
+            <h2 class="text-primary display-5 fw-bold">Nuestros Servicios</h2>
+            <div class="border-bottom border-primary mx-auto" style="width: 100px; height: 3px;"></div>
+            <p class="mt-3 text-dark">Ofrecemos una amplia gama de tratamientos dentales con la más alta calidad</p>
+        </div>
+    </div>
+
+    <!-- Grid de servicios con 3 columnas en desktop, 1 en mobile -->
+    <div class="row g-4">
+        <!-- Card 1: Valoración Dental -->
+        <div class="col-md-4">
+            <div class="card service-card h-100 border-0 shadow-lg">
+                <div class="card-body text-center p-4">
+                    <div class="service-icon bg-primary text-white rounded-circle mx-auto mb-4">
+                        <i class="fas fa-stethoscope fa-2x"></i>
+                    </div>
+                    <h4 class="text-primary mb-3">Valoración Dental</h4>
+                    <p class="text-dark">Exámenes completos y diagnóstico personalizado para un tratamiento preciso</p>
+                    <ul class="list-unstyled text-start mt-3">
+                        <li class="text-dark"><i class="fas fa-check text-success me-2"></i>Evaluación completa</li>
+                        <li class="text-dark"><i class="fas fa-check text-success me-2"></i>Diagnóstico digital</li>
+                        <li class="text-dark"><i class="fas fa-check text-success me-2"></i>Plan personalizado</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Card 2: Restauración Dental -->
+        <div class="col-md-4">
+            <div class="card service-card h-100 border-0 shadow-lg">
+                <div class="card-body text-center p-4">
+                    <div class="service-icon bg-success text-white rounded-circle mx-auto mb-4">
+                        <i class="fas fa-tooth fa-2x"></i>
+                    </div>
+                    <h4 class="text-primary mb-3">Restauración Dental</h4>
+                    <p class="text-dark">Recupera la funcionalidad y estética de tus dientes con materiales de última generación</p>
+                    <ul class="list-unstyled text-start mt-3">
+                        <li class="text-dark"><i class="fas fa-check text-success me-2"></i>Resinas compuestas</li>
+                        <li class="text-dark"><i class="fas fa-check text-success me-2"></i>Coronas dentales</li>
+                        <li class="text-dark"><i class="fas fa-check text-success me-2"></i>Carillas estéticas</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Card 3: Estética Dental -->
+        <div class="col-md-4">
+            <div class="card service-card h-100 border-0 shadow-lg">
+                <div class="card-body text-center p-4">
+                    <div class="service-icon bg-warning text-white rounded-circle mx-auto mb-4">
+                        <i class="fas fa-spa fa-2x"></i>
+                    </div>
+                    <h4 class="text-primary mb-3">Estética Dental</h4>
+                    <p class="text-dark">Limpieza profesional y blanqueamiento para una sonrisa radiante y saludable</p>
+                    <ul class="list-unstyled text-start mt-3">
+                        <li class="text-dark"><i class="fas fa-check text-success me-2"></i>Limpieza profunda</li>
+                        <li class="text-dark"><i class="fas fa-check text-success me-2"></i>Blanqueamiento</li>
+                        <li class="text-dark"><i class="fas fa-check text-success me-2"></i>Pulido dental</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Card 4: Prótesis Dental -->
+        <div class="col-md-4">
+            <div class="card service-card h-100 border-0 shadow-lg">
+                <div class="card-body text-center p-4">
+                    <div class="service-icon bg-info text-white rounded-circle mx-auto mb-4">
+                        <i class="fas fa-teeth-open fa-2x"></i>
+                    </div>
+                    <h4 class="text-primary mb-3">Prótesis Dental</h4>
+                    <p class="text-dark">Soluciones completas y personalizadas para dientes faltantes</p>
+                    <ul class="list-unstyled text-start mt-3">
+                        <li class="text-dark"><i class="fas fa-check text-success me-2"></i>Prótesis totales</li>
+                        <li class="text-dark"><i class="fas fa-check text-success me-2"></i>Prótesis parciales</li>
+                        <li class="text-dark"><i class="fas fa-check text-success me-2"></i>Implantes dentales</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Card 5: Especialidades -->
+        <div class="col-md-4">
+            <div class="card service-card h-100 border-0 shadow-lg">
+                <div class="card-body text-center p-4">
+                    <div class="service-icon bg-danger text-white rounded-circle mx-auto mb-4">
+                        <i class="fas fa-tooth fa-2x"></i>
+                    </div>
+                    <h4 class="text-primary mb-3">Especialidades</h4>
+                    <p class="text-dark">Endodoncia y ortodoncia con especialistas en tratamientos correctivos</p>
+                    <ul class="list-unstyled text-start mt-3">
+                        <li class="text-dark"><i class="fas fa-check text-success me-2"></i>Tratamiento de conducto</li>
+                        <li class="text-dark"><i class="fas fa-check text-success me-2"></i>Ortodoncia tradicional</li>
+                        <li class="text-dark"><i class="fas fa-check text-success me-2"></i>Brackets estéticos</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Card 6: Otros Servicios -->
+        <div class="col-md-4">
+            <div class="card service-card h-100 border-0 shadow-lg">
+                <div class="card-body text-center p-4">
+                    <div class="service-icon bg-secondary text-white rounded-circle mx-auto mb-4">
+                        <i class="fas fa-plus-circle fa-2x"></i>
+                    </div>
+                    <h4 class="text-primary mb-3">Otros Servicios</h4>
+                    <p class="text-dark">Amplia gama de tratamientos dentales para todas tus necesidades</p>
+                    <ul class="list-unstyled text-start mt-3">
+                        <li class="text-dark"><i class="fas fa-check text-success me-2"></i>Cirugía dental</li>
+                        <li class="text-dark"><i class="fas fa-check text-success me-2"></i>Periodoncia</li>
+                        <li class="text-dark"><i class="fas fa-check text-success me-2"></i>Odontopediatría</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!--
+    SECCIÓN DE GALERÍA
+    Muestra las instalaciones con diseño de dos columnas
+    Uso de imágenes responsive con object-fit para mantener proporciones
+-->
+<div class="bg-primary bg-opacity-10 py-5 mt-5">
+    <div class="container">
+        <div class="row">
+            <div class="col-12 text-center mb-5">
+                <h2 class="text-primary display-5 fw-bold">Nuestras Instalaciones</h2>
+                <div class="border-bottom border-primary mx-auto" style="width: 100px; height: 3px;"></div>
+                <p class="mt-3 text-dark">Ambientes modernos y equipados para tu comodidad y seguridad</p>
+            </div>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-md-6">
+                <img src="~/images/CD3.jpg" alt="Instalaciones Clínica" class="img-fluid rounded shadow-lg w-100" style="height: 300px; object-fit: cover;">
+            </div>
+            <div class="col-md-6">
+                <img src="~/images/CD4.jpg" alt="Equipo Dental" class="img-fluid rounded shadow-lg w-100" style="height: 300px; object-fit: cover;">
+            </div>
+        </div>
+    </div>
+</div>
+
+<!--
+    SECCIÓN DE SOPORTE Y AYUDA
+    Implementación de cards para recursos del sistema
+    Incluye descarga de manual y información de versión
+-->
+<div class="container py-5 mt-5">
+    <div class="row">
+        <div class="col-12 text-center mb-5">
+            <h2 class="text-primary display-5 fw-bold">Soporte y Ayuda</h2>
+            <div class="border-bottom border-primary mx-auto" style="width: 100px; height: 3px;"></div>
+            <p class="mt-3 text-dark">Recursos para el uso de nuestro sistema de gestión dental</p>
+        </div>
+    </div>
+
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="row g-4">
+                <!-- Card Manual de Usuario -->
+                <div class="col-md-6">
+                    <div class="card border-0 shadow-lg h-100">
+                        <div class="card-body text-center p-5">
+                            <div class="help-icon bg-primary text-white rounded-circle mx-auto mb-4">
+                                <i class="fas fa-file-pdf fa-3x"></i>
+                            </div>
+                            <h4 class="text-primary mb-3">Manual de Usuario</h4>
+                            <p class="text-dark mb-4">Guía completa para el uso del sistema de gestión dental para pacientes y doctores</p>
+
+                            <!-- OPCIÓN 1: Usando el Controlador (RECOMENDADO) -->
+                            <a href="@Url.Action("DescargarManual", "Home")"
+                               class="btn btn-primary btn-lg">
+                                <i class="fas fa-download me-2"></i>Descargar PDF
+                            </a>
+
+                            <!-- OPCIÓN 2: Enlace directo con nuevo nombre -->
+                            <!--
+                            <a href="~/documentos/ManualdeUsuarioClinicaDentalDulceNombre.pdf"
+                               class="btn btn-primary btn-lg"
+                               download="Manual_Usuario_Clinica_Dental.pdf">
+                                <i class="fas fa-download me-2"></i>Descargar PDF
+                            </a>
+                            -->
+                            <!-- Mensaje de error si existe -->
+                            @if (TempData["ErrorDescarga"] != null)
+                            {
+                                <div class="alert alert-danger mt-3">
+                                    @TempData["ErrorDescarga"]
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card Información del Sistema -->
+                <div class="col-md-6">
+                    <div class="card border-0 shadow-lg h-100">
+                        <div class="card-body text-center p-5">
+                            <div class="help-icon bg-success text-white rounded-circle mx-auto mb-4">
+                                <i class="fas fa-info-circle fa-3x"></i>
+                            </div>
+                            <h4 class="text-primary mb-3">Sistema v1.0</h4>
+                            <p class="text-dark mb-4">Versión actual del sistema de gestión dental con las últimas mejoras y funcionalidades</p>
+                            <div class="version-info">
+                                <p class="mb-2 text-dark"><strong>Última actualización:</strong></p>
+                                <p class="text-dark">Noviembre 2025</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!--
+    SECCIÓN DE CONTACTO
+    Implementación de información de contacto con iconos
+    Integración con Google Maps y redes sociales
+-->
+<div id="contacto" class="container mt-5 py-5">
+    <div class="row">
+        <div class="col-12 text-center mb-5">
+            <h2 class="text-primary display-5 fw-bold">Contáctanos</h2>
+            <div class="border-bottom border-primary mx-auto" style="width: 100px; height: 3px;"></div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-8 mx-auto">
+            <!-- Información de contacto en 3 columnas -->
+            <div class="row text-center">
+                <div class="col-md-4 mb-4">
+                    <div class="contact-item">
+                        <i class="fas fa-phone fa-3x text-primary mb-3"></i>
+                        <h5 class="text-dark">Teléfono</h5>
+                        <p class="fs-5 fw-bold text-dark">8320 4016</p>
+                    </div>
+                </div>
+                <div class="col-md-4 mb-4">
+                    <div class="contact-item">
+                        <i class="fas fa-envelope fa-3x text-primary mb-3"></i>
+                        <h5 class="text-dark">Email</h5>
+                        <p class="fs-5 fw-bold text-dark">clinicadentalan@gmail.com</p>
+                    </div>
+                </div>
+                <div class="col-md-4 mb-4">
+                    <div class="contact-item">
+                        <i class="fas fa-map-marker-alt fa-3x text-primary mb-3"></i>
+                        <h5 class="text-dark">Ubicación</h5>
+                        <p class="fs-6 text-dark">800m este de la Iglesia Católica<br>Dulce Nombre de Naranjo</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Botón de Google Maps -->
+            <div class="text-center mt-4">
+                <a href="https://maps.app.goo.gl/myHnwsAP6nGcW5ME8"
+                   target="_blank"
+                   class="btn btn-primary btn-lg me-3">
+                    <i class="fas fa-map-marked-alt me-2"></i> Ver en Google Maps
+                </a>
+            </div>
+
+            <!-- Redes Sociales -->
+            <div class="text-center mt-5">
+                <h5 class="text-primary mb-4">Síguenos en redes sociales</h5>
+                <div class="d-flex justify-content-center gap-3">
+                    <a href="https://www.facebook.com/share/1ABMy3SEem/"
+                       target="_blank"
+                       class="btn btn-primary rounded-circle social-btn">
+                        <i class="fab fa-facebook-f"></i>
+                    </a>
+                    <a href="https://www.instagram.com/clinica_dental_dulce_nombre?igsh=a2FxOHAwMW1kMDJx"
+                       target="_blank"
+                       class="btn btn-danger rounded-circle social-btn">
+                        <i class="fab fa-instagram"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!--
+    SECCIÓN PARA USUARIOS NO AUTENTICADOS
+    Sistema de autenticación diferenciado por roles
+    Uso de Razor Pages para lógica condicional
+-->
+@if (!User.Identity.IsAuthenticated)
+{
+    <div class="container mt-5">
+        <div class="row">
+            <div class="col-md-8 mx-auto text-center">
+                <h4 class="text-primary">Sistema de Gestión Dental</h4>
+                <p class="lead text-dark">Para acceder a todas las funcionalidades del sistema</p>
+                <div class="mt-4">
+                    <a class="btn btn-primary btn-lg me-3" href="@Url.Action("Login", "Auth")">
+                        <i class="fas fa-sign-in-alt me-2"></i>Iniciar Sesión
+                    </a>
+                    <a class="btn btn-outline-primary btn-lg" href="@Url.Action("Register", "Auth")">
+                        <i class="fas fa-user-plus me-2"></i>Registrarse
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+<!--
+    DASHBOARD PARA USUARIOS AUTENTICADOS
+    Vista diferenciada para doctores y pacientes
+    Implementación de cards con funcionalidades específicas
+-->
+@if (User.Identity.IsAuthenticated)
+{
+    <div class="container mt-5">
+        <div class="alert alert-primary">
+            <h5><i class="fas fa-check-circle me-2"></i>Bienvenido, @User.Identity.Name!</h5>
+            <p class="mb-0">Has iniciado sesión como <strong>@User.FindFirst("TipoUsuario")?.Value</strong>.</p>
+        </div>
+
+        <div class="row mt-4">
+            @if (User.IsInRole("Doctor"))
+            {
+                <!-- Dashboard Doctor -->
+                <div class="col-md-4 mb-3">
+                    <div class="card h-100 border-primary">
+                        <div class="card-body text-center">
+                            <i class="fas fa-calendar-check fa-3x text-primary mb-3"></i>
+                            <h5 class="text-dark">Gestión de Citas</h5>
+                            <p class="text-dark">Administra las citas de tus pacientes</p>
+                            <a href="@Url.Action("Index", "CitaADO")" class="btn btn-primary">Ver Citas</a>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <div class="card h-100 border-success">
+                        <div class="card-body text-center">
+                            <i class="fas fa-user-injured fa-3x text-success mb-3"></i>
+                            <h5 class="text-dark">Pacientes</h5>
+                            <p class="text-dark">Gestiona la información de pacientes</p>
+                            <a href="@Url.Action("Index", "PacienteADO")" class="btn btn-success">Ver Pacientes</a>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <div class="card h-100 border-info">
+                        <div class="card-body text-center">
+                            <i class="fas fa-chart-line fa-3x text-info mb-3"></i>
+                            <h5 class="text-dark">Dashboard</h5>
+                            <p class="text-dark">Visualiza estadísticas y reportes</p>
+                            <a href="@Url.Action("Index", "Home")" class="btn btn-info">Ver Dashboard</a>
+                        </div>
+                    </div>
+                </div>
+            }
+            else
+            {
+                <!-- Dashboard Paciente -->
+                <div class="col-md-6 mb-3">
+                    <div class="card h-100 border-primary">
+                        <div class="card-body text-center">
+                            <i class="fas fa-calendar-plus fa-3x text-primary mb-3"></i>
+                            <h5 class="text-dark">Mis Citas</h5>
+                            <p class="text-dark">Consulta y agenda tus citas</p>
+                            <a href="@Url.Action("Index", "Citas")" class="btn btn-primary">Ver Mis Citas</a>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <div class="card h-100 border-success">
+                        <div class="card-body text-center">
+                            <i class="fas fa-user-circle fa-3x text-success mb-3"></i>
+                            <h5 class="text-dark">Mi Perfil</h5>
+                            <p class="text-dark">Actualiza tu información personal</p>
+                            <a href="@Url.Action("Index", "Perfil")" class="btn btn-success">Ver Perfil</a>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+}
+
+<!--
+    ESTILOS CSS PERSONALIZADOS
+    Implementación de variables CSS para consistencia
+    Media queries para diseño responsivo
+    Transiciones y efectos visuales
+-->
+<style>
+    /*
+            VARIABLES CSS PARA MANTENER CONSISTENCIA
+            Defino colores corporativos en variables para fácil mantenimiento
+        */
+    :root {
+        --celeste-vibrante: #4ca6ff;
+        --celeste-oscuro: #3892eb;
+    }
+
+    /* Sobreescritura de clases Bootstrap para personalización */
+    .text-primary {
+        color: var(--celeste-vibrante) !important;
+    }
+
+    .bg-primary {
+        background-color: var(--celeste-vibrante) !important;
+    }
+
+    .border-primary {
+        border-color: var(--celeste-vibrante) !important;
+    }
+
+    .btn-primary {
+        background-color: var(--celeste-vibrante);
+        border-color: var(--celeste-vibrante);
+    }
+
+        .btn-primary:hover {
+            background-color: var(--celeste-oscuro);
+            border-color: var(--celeste-oscuro);
+        }
+
+    /*
+            HERO SECTION
+            Diseño de portada con gradiente e imagen de fondo
+        */
+    .hero-section {
+        padding: 100px 0;
+        position: relative;
+    }
+
+    .min-vh-60 {
+        min-height: 60vh;
+    }
+
+    .hero-logo {
+        max-height: 250px;
+        filter: drop-shadow(0 10px 20px rgba(0,0,0,0.3));
+        border-radius: 15px;
+    }
+
+    /*
+            GALERÍA DE IMÁGENES
+            Implementación de miniaturas con efectos hover
+        */
+    .image-gallery .main-image {
+        height: 300px;
+        width: 100%;
+        object-fit: cover;
+    }
+
+    .gallery-thumb {
+        transition: all 0.3s ease;
+        cursor: pointer;
+    }
+
+        .gallery-thumb:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2) !important;
+        }
+
+    /*
+            CARDS DE SERVICIOS
+            Efectos hover y transiciones suaves
+        */
+    .service-card {
+        transition: all 0.3s ease;
+        border-radius: 15px;
+    }
+
+        .service-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1) !important;
+        }
+
+    .service-icon {
+        width: 80px;
+        height: 80px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    /*
+            SECCIÓN DE AYUDA
+            Iconos circulares para recursos
+        */
+    .help-icon {
+        width: 100px;
+        height: 100px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    /*
+            SECCIÓN DE CONTACTO
+            Estilos para elementos de contacto
+        */
+    .contact-item {
+        padding: 20px;
+    }
+
+    .social-btn {
+        width: 60px;
+        height: 60px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.3s ease;
+    }
+
+        .social-btn:hover {
+            transform: scale(1.1);
+        }
+
+    /* Mejorar contraste de texto para accesibilidad */
+    .text-dark {
+        color: #333 !important;
+    }
+
+    /*
+            MEDIA QUERIES PARA RESPONSIVE DESIGN
+            Ajustes para dispositivos móviles
+        */
+    @@media (max-width: 768px) {
+        .hero-section {
+            padding: 60px 0;
+            text-align: center;
+        }
+
+        .hero-logo {
+            max-height: 200px;
+            margin-top: 30px;
+        }
+
+        .display-4 {
+            font-size: 2.5rem;
+        }
+
+        .image-gallery {
+            margin-bottom: 30px;
+        }
+    }
+</style>
+
+<!--
+    COMENTARIOS 
+
+    Este proyecto implementa:
+    - ASP.NET Core MVC con Razor Pages
+    - Bootstrap 5 para diseño responsivo
+    - Font Awesome para iconografía
+    - CSS personalizado con variables
+    - Sistema de autenticación por roles
+    - Diseño moderno y profesional
+
+    Aprendizajes aplicados:
+    - Desarrollo frontend con HTML5, CSS3, JavaScript
+    - Framework MVC y patrones de diseño
+    - Responsive design y mobile first
+    - Integración de APIs externas (Google Maps)
+    - Gestión de proyectos web completos
+-->

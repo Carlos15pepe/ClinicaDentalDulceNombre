@@ -1,0 +1,213 @@
+﻿@model IEnumerable<ClinicaDentalDulceNombre.Models.Doctor>
+
+@{
+    /*
+        VISTA: Index.cshtml - Vista principal de gestión de doctores del sistema dental
+        Lista todos los doctores registrados con opciones de gestión
+        
+    */
+    ViewData["Title"] = "Gestión de Doctores";
+}
+
+<!--
+    CONTENEDOR PRINCIPAL: Layout fluid con sistema grid de Bootstrap
+    DISEÑO: Padding horizontal consistente con el resto de la aplicación
+-->
+<div class="container-fluid px-4">
+
+    <!--
+        HEADER: Encabezado principal con título y botón de acción
+        DISPOSICIÓN: Flexbox para alineación responsive entre título y botón
+        BOTÓN PRINCIPAL: Crear nuevo doctor - navegación a formulario de creación
+    -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold text-primary mb-1">
+                <i class="fas fa-user-md me-2"></i>@ViewData["Title"]
+            </h2>
+            <p class="text-muted">Administre los doctores registrados en la clínica dental</p>
+        </div>
+        <a asp-action="Create" class="btn btn-primary btn-lg">
+            <i class="fas fa-plus-circle me-2"></i>Nuevo Doctor
+        </a>
+    </div>
+
+    <!--
+        SISTEMA DE ALERTAS: Notificaciones de éxito desde el controlador
+        DISEÑO: Alertas dismissible con iconos y botón de cierre
+        PROPÓSITO: Feedback al usuario sobre operaciones exitosas (crear, editar)
+    -->
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
+            <div class="d-flex align-items-center">
+                <i class="fas fa-check-circle me-2 fs-5"></i>
+                <div class="flex-grow-1">
+                    <strong>Éxito!</strong> @TempData["SuccessMessage"]
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        </div>
+    }
+
+    <!--
+        TARJETA DE CONTENIDO PRINCIPAL: Contenedor de la lista de doctores
+        DISEÑO: Card con sombra y sin bordes para estilo moderno
+        HEADER: Background primario con contador de registros
+    -->
+    <div class="card shadow-sm border-0">
+        <div class="card-header bg-primary text-white py-3">
+            <div class="d-flex justify-content-between align-items-center">
+                <h5 class="mb-0 fw-semibold">
+                    <i class="fas fa-list me-2"></i>Lista de Doctores Registrados
+                </h5>
+                <!-- Badge contador: Muestra total de doctores en tiempo real -->
+                <span class="badge bg-light text-primary fs-6">@Model.Count() doctores</span>
+            </div>
+        </div>
+
+        <!--
+            CUERPO DE LA TABLA: Contenido dinámico según existencia de datos
+            LÓGICA: Conditional rendering para lista vacía vs con datos
+        -->
+        <div class="card-body p-0">
+            @if (Model.Any())
+            {
+                <!--
+                    TABLA RESPONSIVE: Contenedor para scroll horizontal en móviles
+                    DISEÑO:
+                        - table-hover: Efecto hover en filas
+                        - table-striped: Filas zebra para mejor legibilidad
+                        - table-light: Header con fondo claro
+                -->
+                <div class="table-responsive">
+                    <table class="table table-hover table-striped mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <!--
+                                    COLUMNAS DE LA TABLA:
+                                    - ID: Identificador único del doctor
+                                    - Nombre: Nombre completo con icono y rol
+                                    - Email: Dirección de correo electrónico
+                                    - Especialidad: Especialidad médica
+                                    - Estado: Indicador visual activo/inactivo
+                                    - Acciones: Botones de operaciones CRUD
+                                -->
+                                <th class="ps-4 py-3 fw-semibold text-primary">ID</th>
+                                <th class="py-3 fw-semibold text-primary">Nombre</th>
+                                <th class="py-3 fw-semibold text-primary">Email</th>
+                                <th class="py-3 fw-semibold text-primary">Especialidad</th>
+                                <th class="py-3 fw-semibold text-primary">Estado</th>
+                                <th class="text-center py-3 fw-semibold text-primary" width="150">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!--
+                                LOOP PRINCIPAL: Iteración sobre cada doctor en el modelo
+                                DISEÑO POR FILA:
+                                    - align-middle: Centrado vertical del contenido
+                                    - Icono representativo para doctor
+                                    - Badges para estados
+                                    - Información contextual (rol)
+                            -->
+                            @foreach (var doctor in Model)
+                            {
+                                <tr class="align-middle">
+                                    <!-- COLUMNA ID: Formato #ID con estilo secundario -->
+                                    <td class="ps-4 fw-bold text-secondary">#@doctor.Doctor_id</td>
+
+                                    <!-- COLUMNA NOMBRE: Icono de doctor con nombre y rol -->
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <div class="bg-primary bg-opacity-10 rounded-circle p-2 me-3">
+                                                <i class="fas fa-user-md text-primary"></i>
+                                            </div>
+                                            <div>
+                                                <span class="fw-medium d-block">@doctor.Nombre</span>
+                                                <small class="text-muted">@doctor.Rol_nombre</small>
+                                            </div>
+                                        </div>
+                                    </td>
+
+                                    <!-- COLUMNA EMAIL: Dirección de correo directa -->
+                                    <td>@doctor.Email</td>
+
+                                    <!-- COLUMNA ESPECIALIDAD: Manejo de valores nulos o vacíos -->
+                                    <td>@(string.IsNullOrEmpty(doctor.Especialidad) ? "N/A" : doctor.Especialidad)</td>
+
+                                    <!-- COLUMNA ESTADO: Badge color-coded para estado activo/inactivo -->
+                                    <td>
+                                        @if (doctor.Activo)
+                                        {
+                                            <span class="badge bg-success">Activo</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-danger">Inactivo</span>
+                                        }
+                                    </td>
+
+                                    <!--
+                                        COLUMNA ACCIONES: Grupo de botones para operaciones CRUD
+                                        DISEÑO:
+                                            - btn-group: Agrupación horizontal de botones
+                                            - border-2: Bordes más definidos
+                                            - rounded-3: Bordes redondeados modernos
+                                        BOTONES:
+                                            - Edit: Formulario de edición (única acción disponible)
+                                    -->
+                                    <td class="text-center">
+                                        <div class="btn-group btn-group-sm" role="group">
+                                            <!-- Botón Editar: Acción de modificación -->
+                                            <a asp-action="Edit" asp-route-id="@doctor.Doctor_id"
+                                               class="btn btn-outline-primary border-2 rounded-3 px-3 py-2"
+                                               title="Editar Doctor">
+                                                <i class="fas fa-edit me-1"></i>Editar
+                                            </a>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <!--
+                    ESTADO VACÍO: Mensaje cuando no hay doctores registrados
+                    DISEÑO:
+                        - Centrado vertical y horizontal
+                        - Icono grande con opacidad reducida
+                        - Mensaje descriptivo y call-to-action
+                -->
+                <div class="text-center py-5">
+                    <div class="mb-4">
+                        <i class="fas fa-user-md fa-4x text-primary opacity-25"></i>
+                    </div>
+                    <h5 class="text-muted mb-3">No hay doctores registrados</h5>
+                    <p class="text-muted mb-4">Comience creando el primer doctor del sistema.</p>
+                    <a asp-action="Create" class="btn btn-primary btn-lg px-4">
+                        <i class="fas fa-plus-circle me-2"></i>Crear Primer Doctor
+                    </a>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<!--
+    SCRIPT: JavaScript para mejoras de UX
+    FUNCIONALIDAD: Auto-cierre de alertas después de 5 segundos
+    PROPÓSITO: Mejorar experiencia de usuario eliminando notificaciones automáticamente
+-->
+<script>
+    /*
+        AUTO-CIERRE DE ALERTAS: Elimina notificaciones después de tiempo determinado
+        TIEMPO: 5000ms (5 segundos) - Balance entre visibilidad y no intrusividad
+        TECNOLOGÍA: jQuery para compatibilidad con Bootstrap
+    */
+    setTimeout(function() {
+        $('.alert').alert('close');
+    }, 5000);
+</script>

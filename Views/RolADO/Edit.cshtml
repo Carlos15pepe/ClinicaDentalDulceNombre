@@ -1,0 +1,112 @@
+﻿@model ClinicaDentalDulceNombre.Models.Rol
+
+@{
+    /*
+        CONFIGURACIÓN: Vista para edición de roles existentes
+        PROPÓSITO: Permitir la modificación del nombre de roles registrados
+        CARACTERÍSTICA: Formulario simple con solo un campo (nombre del rol)
+    */
+    ViewData["Title"] = "Editar Rol";
+}
+
+<div class="container-fluid px-4">
+    <!--
+        HEADER: Encabezado con título y navegación
+        ELEMENTOS: Título descriptivo y botón para volver al listado
+    -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold text-primary mb-1">
+                <i class="fas fa-edit me-2"></i>@ViewData["Title"]
+            </h2>
+            <p class="text-muted">Actualice la información del rol seleccionado</p>
+        </div>
+        <a asp-action="Index" class="btn btn-outline-secondary">
+            <i class="fas fa-arrow-left me-2"></i>Volver al Listado
+        </a>
+    </div>
+
+    <!--
+        FORMULARIO PRINCIPAL: Contenedor del formulario de edición
+        DISEÑO: Layout más estrecho (col-xl-6) ya que solo tiene un campo
+    -->
+    <div class="row justify-content-center">
+        <div class="col-xl-6 col-lg-8 col-md-10">
+            <div class="card shadow-sm border-0">
+                <!--
+                    ENCABEZADO DE TARJETA: Color diferenciado para edición (warning)
+                -->
+                <div class="card-header bg-warning text-dark py-3">
+                    <h5 class="mb-0 fw-semibold">
+                        <i class="fas fa-user-tag me-2"></i>Editar Información del Rol
+                    </h5>
+                </div>
+
+                <div class="card-body p-4">
+                    <!--
+                        ALERTA INFORMATIVA: Muestra el ID del rol que se está editando
+                        PROPÓSITO: Contexto claro sobre qué registro se está modificando
+                    -->
+                    <div class="alert alert-info border-0 bg-light border-start border-primary border-4 mb-4">
+                        <div class="d-flex align-items-center">
+                            <i class="fas fa-info-circle text-primary me-3 fs-5"></i>
+                            <div>
+                                <strong class="text-primary">Editando Rol:</strong>
+                                <span class="fw-semibold">ID #@Model.Rol_id</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <form asp-action="Edit" method="post">
+                        @Html.AntiForgeryToken()
+                        <!--
+                            CAMPO OCULTO: Mantiene el ID del rol para la actualización
+                            IMPORTANCIA: Crucial para identificar qué registro actualizar
+                        -->
+                        <input type="hidden" asp-for="Rol_id" />
+
+                        <!--
+                            CAMPO ÚNICO: Nombre del rol
+                            CARACTERÍSTICAS: Campo requerido con validación y máximo de caracteres
+                        -->
+                        <div class="form-group mb-4">
+                            <label asp-for="Nombre" class="form-label fw-semibold text-primary mb-3">
+                                <i class="fas fa-tag me-2"></i>Nombre del Rol *
+                            </label>
+                            <div class="input-group input-group-lg">
+                                <span class="input-group-text bg-light">
+                                    <i class="fas fa-user-tag text-primary"></i>
+                                </span>
+                                <input asp-for="Nombre" class="form-control"
+                                       placeholder="Ingrese el nombre del rol"
+                                       required maxlength="50" />
+                            </div>
+                            <span asp-validation-for="Nombre" class="text-danger small mt-2 d-block"></span>
+                            <!--
+                                TEXTO DE AYUDA: Proporciona información adicional al usuario
+                            -->
+                            <div class="form-text text-muted mt-2">
+                                <i class="fas fa-info-circle me-1"></i>
+                                Actualice el nombre del rol según sea necesario.
+                            </div>
+                        </div>
+
+                        <!--
+                            BOTONES DE ACCIÓN: Cancelar y Actualizar
+                            DISEÑO: Botón de cancelar (secundario) y actualizar (warning)
+                            LAYOUT: Distribuidos en los extremos con borde superior separador
+                        -->
+                        <div class="d-flex justify-content-between align-items-center mt-5 pt-3 border-top">
+                            <a asp-action="Index" class="btn btn-outline-secondary px-4 py-2">
+                                <i class="fas fa-times me-2"></i>Cancelar
+                            </a>
+                            <button type="submit" class="btn btn-warning px-4 py-2 text-white">
+                                <i class="fas fa-save me-2"></i>Actualizar Rol
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

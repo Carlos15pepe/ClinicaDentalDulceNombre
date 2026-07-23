@@ -1,0 +1,331 @@
+﻿@{
+    /*
+        CONFIGURACIÓN: Vista para generación de reportes de citas en PDF
+        FUNCIONALIDADES: Reportes completos, por fechas y por estado
+        DATOS: Recibe lista de estados desde el controlador
+    */
+    ViewData["Title"] = "Generar Reportes de Citas";
+    var estados = ViewBag.Estados as List<string>;
+}
+
+<div class="container-fluid px-4">
+    <!--
+        HEADER: Encabezado con título y botón de navegación
+        NAVEGACIÓN: Retorno a la gestión principal de citas
+    -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold text-primary mb-1">
+                <i class="fas fa-file-pdf me-2"></i>@ViewData["Title"]
+            </h2>
+            <p class="text-muted">Genere reportes en PDF de las citas del sistema</p>
+        </div>
+        <a asp-action="Index" class="btn btn-outline-secondary">
+            <i class="fas fa-arrow-left me-2"></i>Volver a Citas
+        </a>
+    </div>
+
+    <!--
+        ALERTAS: Sistema de notificaciones para mensajes de error
+        DISEÑO: Alertas desplegables con iconos y botón de cierre
+    -->
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
+            <div class="d-flex align-items-center">
+                <i class="fas fa-exclamation-circle me-2 fs-5"></i>
+                <div class="flex-grow-1">
+                    <strong>Error!</strong> @TempData["ErrorMessage"]
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        </div>
+    }
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
+            <div class="d-flex align-items-center">
+                <i class="fas fa-check-circle me-2 fs-5"></i>
+                <div class="flex-grow-1">
+                    <strong>Éxito!</strong> @TempData["SuccessMessage"]
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        </div>
+    }
+
+    <!-- SECCIÓN DE ESTADÍSTICAS (MISMA LÓGICA QUE DIAGNÓSTICOS) -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-info text-white">
+                    <h6 class="mb-0">
+                        <i class="fas fa-chart-bar me-2"></i>Estadísticas de Citas
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="row text-center">
+                        <div class="col-md-3">
+                            <div class="border-end">
+                                <h4 class="text-primary fw-bold">@ViewBag.TotalCitas</h4>
+                                <small class="text-muted">Total Citas</small>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="border-end">
+                                <h4 class="text-warning fw-bold">@ViewBag.CitasProgramadas</h4>
+                                <small class="text-muted">Programadas</small>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="border-end">
+                                <h4 class="text-success fw-bold">@ViewBag.CitasCompletadas</h4>
+                                <small class="text-muted">Completadas</small>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <h4 class="text-danger fw-bold">@ViewBag.CitasCanceladas</h4>
+                            <small class="text-muted">Canceladas</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!--
+        SECCIÓN DE REPORTES: Tres tipos de reportes disponibles
+        DISPOSICIÓN: Tarjetas responsivas en grid de 3 columnas
+    -->
+    <div class="row">
+        <!--
+            REPORTE COMPLETO: Descarga de todas las citas sin filtros
+            DISEÑO: Tarjeta con header azul y botón de descarga directa
+        -->
+        <div class="col-md-6 col-lg-4 mb-4">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-header bg-primary text-white py-3">
+                    <h5 class="mb-0 fw-semibold">
+                        <i class="fas fa-file-alt me-2"></i>Reporte Completo
+                    </h5>
+                </div>
+                <div class="card-body d-flex flex-column">
+                    <p class="text-muted mb-4">
+                        Genere un reporte PDF con todas las citas registradas en el sistema.
+                    </p>
+                    <div class="mt-auto">
+                        <a asp-action="GenerarReporteCompleto" class="btn btn-primary w-100">
+                            <i class="fas fa-download me-2"></i>Descargar Reporte Completo
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!--
+            REPORTE POR FECHAS: Filtrado por rango de fechas
+            DISEÑO: Tarjeta con header verde y formulario de fechas
+            VALIDACIÓN: Fechas máximas establecidas para evitar futuros
+        -->
+        <div class="col-md-6 col-lg-4 mb-4">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-header bg-success text-white py-3">
+                    <h5 class="mb-0 fw-semibold">
+                        <i class="fas fa-calendar-alt me-2"></i>Reporte por Fechas
+                    </h5>
+                </div>
+                <div class="card-body d-flex flex-column">
+                    <form asp-action="GenerarReportePorFechas" method="post">
+                        <div class="form-group mb-3">
+                            <label class="form-label fw-semibold text-primary">Fecha Inicio</label>
+                            <input type="date" name="fechaInicio" class="form-control" required
+                                   max="@DateTime.Now.ToString("yyyy-MM-dd")" />
+                        </div>
+                        <div class="form-group mb-4">
+                            <label class="form-label fw-semibold text-primary">Fecha Fin</label>
+                            <input type="date" name="fechaFin" class="form-control" required
+                                   max="@DateTime.Now.ToString("yyyy-MM-dd")" />
+                        </div>
+                        <button type="submit" class="btn btn-success w-100">
+                            <i class="fas fa-download me-2"></i>Generar por Fechas
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!--
+            REPORTE POR ESTADO: Filtrado por estado de cita
+            DISEÑO: Tarjeta con header amarillo y dropdown de estados
+            DATOS: Estados cargados dinámicamente desde ViewBag
+        -->
+        <div class="col-md-6 col-lg-4 mb-4">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-header bg-warning text-dark py-3">
+                    <h5 class="mb-0 fw-semibold">
+                        <i class="fas fa-filter me-2"></i>Reporte por Estado
+                    </h5>
+                </div>
+                <div class="card-body d-flex flex-column">
+                    <form asp-action="GenerarReportePorEstado" method="post">
+                        <div class="form-group mb-4">
+                            <label class="form-label fw-semibold text-primary">Estado de Cita</label>
+                            <select name="estado" class="form-select" required>
+                                <option value="">Seleccione un estado</option>
+                                @if (estados != null)
+                                {
+                                    foreach (var estado in estados)
+                                    {
+                                        <option value="@estado">@estado</option>
+                                    }
+                                }
+                            </select>
+                        </div>
+                        <button type="submit" class="btn btn-warning text-white w-100">
+                            <i class="fas fa-download me-2"></i>Generar por Estado
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!--
+        INFORMACIÓN ADICIONAL: Características de los reportes
+        DISEÑO: Tarjeta informativa con iconos y descripciones
+    -->
+    <div class="card shadow-sm border-0 mt-4">
+        <div class="card-header bg-info text-white py-3">
+            <h5 class="mb-0 fw-semibold">
+                <i class="fas fa-info-circle me-2"></i>Información de los Reportes
+            </h5>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-4">
+                    <div class="d-flex align-items-center mb-3">
+                        <i class="fas fa-file-pdf text-danger fs-4 me-3"></i>
+                        <div>
+                            <h6 class="fw-bold mb-1">Formato PDF</h6>
+                            <p class="text-muted mb-0">Todos los reportes se generan en formato PDF</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="d-flex align-items-center mb-3">
+                        <i class="fas fa-table text-primary fs-4 me-3"></i>
+                        <div>
+                            <h6 class="fw-bold mb-1">Datos Completos</h6>
+                            <p class="text-muted mb-0">Incluye información detallada de cada cita</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="d-flex align-items-center mb-3">
+                        <i class="fas fa-download text-success fs-4 me-3"></i>
+                        <div>
+                            <h6 class="fw-bold mb-1">Descarga Inmediata</h6>
+                            <p class="text-muted mb-0">Los reportes se descargan automáticamente</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row mt-3">
+                <div class="col-md-6">
+                    <div class="d-flex align-items-center mb-3">
+                        <i class="fas fa-calendar-check text-info fs-4 me-3"></i>
+                        <div>
+                            <h6 class="fw-bold mb-1">Filtros Avanzados</h6>
+                            <p class="text-muted mb-0">Filtre por fechas o estado de cita</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="d-flex align-items-center mb-3">
+                        <i class="fas fa-chart-bar text-success fs-4 me-3"></i>
+                        <div>
+                            <h6 class="fw-bold mb-1">Análisis de Datos</h6>
+                            <p class="text-muted mb-0">Ideal para análisis y estadísticas</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Estadísticas Rápidas (MISMA LÓGICA QUE DIAGNÓSTICOS) -->
+    <div class="row mt-4">
+        <div class="col-md-3">
+            <div class="card bg-primary text-white shadow-sm">
+                <div class="card-body text-center">
+                    <i class="fas fa-calendar-check fs-1 mb-2"></i>
+                    <h4 class="fw-bold" id="totalCitas">@ViewBag.TotalCitas</h4>
+                    <p class="mb-0">Total Citas</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-warning text-white shadow-sm">
+                <div class="card-body text-center">
+                    <i class="fas fa-clock fs-1 mb-2"></i>
+                    <h4 class="fw-bold" id="citasProgramadas">@ViewBag.CitasProgramadas</h4>
+                    <p class="mb-0">Programadas</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-success text-white shadow-sm">
+                <div class="card-body text-center">
+                    <i class="fas fa-check-circle fs-1 mb-2"></i>
+                    <h4 class="fw-bold" id="citasCompletadas">@ViewBag.CitasCompletadas</h4>
+                    <p class="mb-0">Completadas</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-danger text-white shadow-sm">
+                <div class="card-body text-center">
+                    <i class="fas fa-times-circle fs-1 mb-2"></i>
+                    <h4 class="fw-bold" id="citasCanceladas">@ViewBag.CitasCanceladas</h4>
+                    <p class="mb-0">Canceladas</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        /*
+            SCRIPTS: Funcionalidades JavaScript para la vista de reportes
+            AUTO-CIERRE: Cierra alertas automáticamente después de 5 segundos
+            CONFIGURACIÓN FECHAS: Establece valores por defecto para rangos de fechas
+        */
+
+        // Cerrar alertas automáticamente
+        setTimeout(function() {
+            $('.alert').alert('close');
+        }, 5000);
+
+        // Establecer fechas por defecto (MISMA LÓGICA QUE DIAGNÓSTICOS)
+        document.addEventListener('DOMContentLoaded', function() {
+            const today = new Date().toISOString().split('T')[0];
+            const fechaFinInput = document.querySelector('input[name="fechaFin"]');
+            const fechaInicioInput = document.querySelector('input[name="fechaInicio"]');
+
+            if (fechaFinInput) {
+                fechaFinInput.value = today;
+                fechaFinInput.max = today;
+            }
+
+            if (fechaInicioInput) {
+                const oneMonthAgo = new Date();
+                oneMonthAgo.setMonth(oneMonthAgo.getMonth() - 1);
+                fechaInicioInput.value = oneMonthAgo.toISOString().split('T')[0];
+                fechaInicioInput.max = today;
+            }
+        });
+    </script>
+}

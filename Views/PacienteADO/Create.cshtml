@@ -1,0 +1,192 @@
+﻿@model ClinicaDentalDulceNombre.Models.Paciente
+
+@{
+    /*
+        CONFIGURACIÓN: Vista para creación de nuevos pacientes
+        PROPÓSITO: Registrar nuevos pacientes en el sistema
+        DATOS: Recibe lista de roles desde el controlador para dropdown
+    */
+    ViewData["Title"] = "Crear Nuevo Paciente";
+    var roles = ViewBag.Roles as List<dynamic>;
+}
+
+<div class="container-fluid px-4">
+    <!--
+        HEADER: Encabezado con título y navegación
+        ELEMENTOS: Título descriptivo y botón para volver al listado
+    -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold text-primary mb-1">
+                <i class="fas fa-plus-circle me-2"></i>@ViewData["Title"]
+            </h2>
+            <p class="text-muted">Complete la información para registrar un nuevo paciente</p>
+        </div>
+        <a asp-action="Index" class="btn btn-outline-secondary">
+            <i class="fas fa-arrow-left me-2"></i>Volver al Listado
+        </a>
+    </div>
+
+    <!--
+        FORMULARIO PRINCIPAL: Contenedor del formulario de creación
+    -->
+    <div class="row justify-content-center">
+        <div class="col-xl-8 col-lg-10">
+            <div class="card shadow-sm border-0">
+                <!--
+                    ENCABEZADO DE TARJETA: Color primario para creación
+                -->
+                <div class="card-header bg-primary text-white py-3">
+                    <h5 class="mb-0 fw-semibold">
+                        <i class="fas fa-user-injured me-2"></i>Información del Paciente
+                    </h5>
+                </div>
+
+                <div class="card-body p-4">
+                    <form asp-action="Create" method="post">
+                        @Html.AntiForgeryToken()
+
+                        <!--
+                            SECCIÓN 1: Información básica del paciente
+                            CAMPOS: Rol y Nombre completo (ambos requeridos)
+                        -->
+                        <div class="row">
+                            <!-- Campo: Rol - Dropdown para selección de rol -->
+                            <div class="col-md-6">
+                                <div class="form-group mb-4">
+                                    <label asp-for="Rol_id" class="form-label fw-semibold text-primary mb-3">
+                                        <i class="fas fa-user-tag me-2"></i>Rol *
+                                    </label>
+                                    <select asp-for="Rol_id" class="form-select form-select-lg" required>
+                                        <option value="">Seleccione un rol</option>
+                                        @if (roles != null)
+                                        {
+                                            foreach (var rol in roles)
+                                            {
+                                                <option value="@rol.id_rol">@rol.nombre_rol</option>
+                                            }
+                                        }
+                                    </select>
+                                    <span asp-validation-for="Rol_id" class="text-danger small mt-2 d-block"></span>
+                                </div>
+                            </div>
+
+                            <!-- Campo: Nombre - Input para nombre completo -->
+                            <div class="col-md-6">
+                                <div class="form-group mb-4">
+                                    <label asp-for="Nombre" class="form-label fw-semibold text-primary mb-3">
+                                        <i class="fas fa-user me-2"></i>Nombre Completo *
+                                    </label>
+                                    <div class="input-group input-group-lg">
+                                        <span class="input-group-text bg-light">
+                                            <i class="fas fa-user text-primary"></i>
+                                        </span>
+                                        <input asp-for="Nombre" class="form-control"
+                                               placeholder="Ingrese el nombre completo del paciente"
+                                               required maxlength="255" />
+                                    </div>
+                                    <span asp-validation-for="Nombre" class="text-danger small mt-2 d-block"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!--
+                            SECCIÓN 2: Información de contacto
+                            CAMPOS: Email (requerido) y Teléfono (opcional)
+                        -->
+                        <div class="row">
+                            <!-- Campo: Email - Input para correo electrónico -->
+                            <div class="col-md-6">
+                                <div class="form-group mb-4">
+                                    <label asp-for="Email" class="form-label fw-semibold text-primary mb-3">
+                                        <i class="fas fa-envelope me-2"></i>Email *
+                                    </label>
+                                    <div class="input-group input-group-lg">
+                                        <span class="input-group-text bg-light">
+                                            <i class="fas fa-envelope text-primary"></i>
+                                        </span>
+                                        <input asp-for="Email" type="email" class="form-control"
+                                               placeholder="ejemplo@correo.com"
+                                               required maxlength="255" />
+                                    </div>
+                                    <span asp-validation-for="Email" class="text-danger small mt-2 d-block"></span>
+                                </div>
+                            </div>
+
+                            <!-- Campo: Teléfono - Input para número telefónico (opcional) -->
+                            <div class="col-md-6">
+                                <div class="form-group mb-4">
+                                    <label asp-for="Telefono" class="form-label fw-semibold text-primary mb-3">
+                                        <i class="fas fa-phone me-2"></i>Teléfono
+                                    </label>
+                                    <div class="input-group input-group-lg">
+                                        <span class="input-group-text bg-light">
+                                            <i class="fas fa-phone text-primary"></i>
+                                        </span>
+                                        <input asp-for="Telefono" class="form-control"
+                                               placeholder="Ingrese el número de teléfono"
+                                               maxlength="20" />
+                                    </div>
+                                    <span asp-validation-for="Telefono" class="text-danger small mt-2 d-block"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!--
+                            SECCIÓN 3: Información adicional
+                            CAMPOS: Fecha de nacimiento (opcional)
+                            NOTA: En creación no se incluye campo de estado (siempre activo por defecto)
+                        -->
+                        <div class="row">
+                            <!-- Campo: Fecha de nacimiento - Selector de fecha -->
+                            <div class="col-md-6">
+                                <div class="form-group mb-4">
+                                    <label asp-for="Fecha_nacimiento" class="form-label fw-semibold text-primary mb-3">
+                                        <i class="fas fa-calendar me-2"></i>Fecha de Nacimiento
+                                    </label>
+                                    <div class="input-group input-group-lg">
+                                        <span class="input-group-text bg-light">
+                                            <i class="fas fa-calendar text-primary"></i>
+                                        </span>
+                                        <input asp-for="Fecha_nacimiento" type="date" class="form-control" />
+                                    </div>
+                                    <span asp-validation-for="Fecha_nacimiento" class="text-danger small mt-2 d-block"></span>
+                                </div>
+                            </div>
+                            <!--
+                                COLUMNA VACÍA: Espacio reservado para mantener el layout
+                                DIFERENCIA CON EDICIÓN: No incluye switch de estado en creación
+                            -->
+                        </div>
+
+                        <!--
+                            SECCIÓN 4: Dirección - Campo de texto multilínea (opcional)
+                        -->
+                        <div class="form-group mb-4">
+                            <label asp-for="Direccion" class="form-label fw-semibold text-primary mb-3">
+                                <i class="fas fa-map-marker-alt me-2"></i>Dirección
+                            </label>
+                            <textarea asp-for="Direccion" class="form-control" rows="3"
+                                      placeholder="Ingrese la dirección completa del paciente"
+                                      maxlength="500"></textarea>
+                            <span asp-validation-for="Direccion" class="text-danger small mt-2 d-block"></span>
+                        </div>
+
+                        <!--
+                            BOTONES DE ACCIÓN: Cancelar y Guardar
+                            DISEÑO: Botón de cancelar (secundario) y guardar (primario)
+                        -->
+                        <div class="d-flex justify-content-between align-items-center mt-5 pt-3 border-top">
+                            <a asp-action="Index" class="btn btn-outline-secondary px-4 py-2">
+                                <i class="fas fa-times me-2"></i>Cancelar
+                            </a>
+                            <button type="submit" class="btn btn-primary px-4 py-2">
+                                <i class="fas fa-save me-2"></i>Guardar Paciente
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

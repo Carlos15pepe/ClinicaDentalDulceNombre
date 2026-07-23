@@ -1,0 +1,266 @@
+﻿@{
+    ViewData["Title"] = "Centro de Ayuda - Clínica Dental Dulce Nombre";
+}
+
+<div class="container-fluid px-4">
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold text-primary mb-1">
+                <i class="fas fa-life-ring me-2"></i>Centro de Ayuda
+            </h2>
+            <p class="text-muted">Encuentra respuestas y soporte para el uso del sistema</p>
+        </div>
+    </div>
+
+    <!-- Búsqueda Rápida -->
+    <div class="row mb-5">
+        <div class="col-lg-10 mx-auto">
+            <div class="card shadow-sm border-0 bg-light">
+                <div class="card-body p-5 text-center">
+                    <h3 class="fw-bold text-primary mb-3">¿En qué podemos ayudarte?</h3>
+                    <p class="text-muted mb-4">Busca en nuestra base de conocimiento o contacta a nuestro equipo de soporte</p>
+
+                    <form asp-action="BuscarFAQ" method="post" class="mb-4">
+                        <div class="input-group input-group-lg shadow">
+                            <input type="text" name="terminoBusqueda" class="form-control border-primary"
+                                   placeholder="Ej: 'crear paciente', 'generar reporte', 'programar cita'..."
+                                   required>
+                            <button class="btn btn-primary px-4" type="submit">
+                                <i class="fas fa-search me-2"></i>Buscar Ayuda
+                            </button>
+                        </div>
+                    </form>
+
+                    <div class="row mt-4">
+                        <div class="col-md-6">
+                            <a asp-action="FAQ" class="btn btn-outline-primary w-100 py-3 mb-2">
+                                <i class="fas fa-question-circle me-2"></i>Ver Preguntas Frecuentes
+                            </a>
+                        </div>
+                        <div class="col-md-6">
+                            <a asp-action="Contacto" class="btn btn-outline-success w-100 py-3 mb-2">
+                                <i class="fas fa-headset me-2"></i>Contactar Soporte
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Accesos Rápidos -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-primary text-white py-3">
+                    <h5 class="mb-0 fw-semibold">
+                        <i class="fas fa-bolt me-2"></i>Accesos Rápidos por Módulo
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-4">
+                        <!-- Pacientes -->
+                        <div class="col-xl-3 col-md-4 col-sm-6">
+                            <div class="card h-100 border shadow-sm">
+                                <div class="card-body text-center p-4">
+                                    <div class="bg-primary bg-opacity-10 rounded-circle p-3 d-inline-flex mb-3">
+                                        <i class="fas fa-user-injured fa-2x text-primary"></i>
+                                    </div>
+                                    <h6 class="fw-bold text-primary mb-2">Pacientes</h6>
+                                    <p class="small text-muted mb-3">Gestión de información de pacientes</p>
+                                    <a asp-action="FAQ" asp-route-categoria="pacientes" class="btn btn-sm btn-outline-primary">
+                                        Ver Ayuda
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Doctores -->
+                        <div class="col-xl-3 col-md-4 col-sm-6">
+                            <div class="card h-100 border shadow-sm">
+                                <div class="card-body text-center p-4">
+                                    <div class="bg-info bg-opacity-10 rounded-circle p-3 d-inline-flex mb-3">
+                                        <i class="fas fa-user-md fa-2x text-info"></i>
+                                    </div>
+                                    <h6 class="fw-bold text-info mb-2">Doctores</h6>
+                                    <p class="small text-muted mb-3">Administración del equipo médico</p>
+                                    <a asp-action="FAQ" asp-route-categoria="doctores" class="btn btn-sm btn-outline-info">
+                                        Ver Ayuda
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Citas -->
+                        <div class="col-xl-3 col-md-4 col-sm-6">
+                            <div class="card h-100 border shadow-sm">
+                                <div class="card-body text-center p-4">
+                                    <div class="bg-success bg-opacity-10 rounded-circle p-3 d-inline-flex mb-3">
+                                        <i class="fas fa-calendar-check fa-2x text-success"></i>
+                                    </div>
+                                    <h6 class="fw-bold text-success mb-2">Citas</h6>
+                                    <p class="small text-muted mb-3">Programación y gestión de citas</p>
+                                    <a asp-action="FAQ" asp-route-categoria="citas" class="btn btn-sm btn-outline-success">
+                                        Ver Ayuda
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Diagnósticos -->
+                        <div class="col-xl-3 col-md-4 col-sm-6">
+                            <div class="card h-100 border shadow-sm">
+                                <div class="card-body text-center p-4">
+                                    <div class="bg-warning bg-opacity-10 rounded-circle p-3 d-inline-flex mb-3">
+                                        <i class="fas fa-stethoscope fa-2x text-warning"></i>
+                                    </div>
+                                    <h6 class="fw-bold text-warning mb-2">Diagnósticos</h6>
+                                    <p class="small text-muted mb-3">Registro y seguimiento de diagnósticos</p>
+                                    <a asp-action="FAQ" asp-route-categoria="diagnosticos" class="btn btn-sm btn-outline-warning">
+                                        Ver Ayuda
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Tratamientos -->
+                        <div class="col-xl-3 col-md-4 col-sm-6">
+                            <div class="card h-100 border shadow-sm">
+                                <div class="card-body text-center p-4">
+                                    <div class="bg-danger bg-opacity-10 rounded-circle p-3 d-inline-flex mb-3">
+                                        <i class="fas fa-pills fa-2x text-danger"></i>
+                                    </div>
+                                    <h6 class="fw-bold text-danger mb-2">Tratamientos</h6>
+                                    <p class="small text-muted mb-3">Catálogo y gestión de tratamientos</p>
+                                    <a asp-action="FAQ" asp-route-categoria="tratamientos" class="btn btn-sm btn-outline-danger">
+                                        Ver Ayuda
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Reportes -->
+                        <div class="col-xl-3 col-md-4 col-sm-6">
+                            <div class="card h-100 border shadow-sm">
+                                <div class="card-body text-center p-4">
+                                    <div class="bg-secondary bg-opacity-10 rounded-circle p-3 d-inline-flex mb-3">
+                                        <i class="fas fa-chart-bar fa-2x text-secondary"></i>
+                                    </div>
+                                    <h6 class="fw-bold text-secondary mb-2">Reportes</h6>
+                                    <p class="small text-muted mb-3">Generación de reportes y estadísticas</p>
+                                    <a asp-action="FAQ" asp-route-categoria="reportes" class="btn btn-sm btn-outline-secondary">
+                                        Ver Ayuda
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Bitácora -->
+                        <div class="col-xl-3 col-md-4 col-sm-6">
+                            <div class="card h-100 border shadow-sm">
+                                <div class="card-body text-center p-4">
+                                    <div class="bg-dark bg-opacity-10 rounded-circle p-3 d-inline-flex mb-3">
+                                        <i class="fas fa-clipboard-list fa-2x text-dark"></i>
+                                    </div>
+                                    <h6 class="fw-bold text-dark mb-2">Bitácora</h6>
+                                    <p class="small text-muted mb-3">Registro de actividades del sistema</p>
+                                    <a asp-action="FAQ" asp-route-categoria="bitacora" class="btn btn-sm btn-outline-dark">
+                                        Ver Ayuda
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- General -->
+                        <div class="col-xl-3 col-md-4 col-sm-6">
+                            <div class="card h-100 border shadow-sm">
+                                <div class="card-body text-center p-4">
+                                    <div class="bg-primary bg-opacity-10 rounded-circle p-3 d-inline-flex mb-3">
+                                        <i class="fas fa-cog fa-2x text-primary"></i>
+                                    </div>
+                                    <h6 class="fw-bold text-primary mb-2">General</h6>
+                                    <p class="small text-muted mb-3">Configuración y uso general del sistema</p>
+                                    <a asp-action="FAQ" asp-route-categoria="general" class="btn btn-sm btn-outline-primary">
+                                        Ver Ayuda
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Información de Contacto -->
+    <div class="row mt-5">
+        <div class="col-md-6">
+            <div class="card border-success shadow-sm h-100">
+                <div class="card-header bg-success text-white py-3">
+                    <h5 class="mb-0 fw-semibold">
+                        <i class="fas fa-clock me-2"></i>Soporte Rápido
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex align-items-center mb-3">
+                        <i class="fas fa-phone text-success me-3 fs-4"></i>
+                        <div>
+                            <h6 class="fw-bold mb-1">Teléfono de Soporte</h6>
+                            <p class="mb-0">(506) 8491-8966</p>
+                        </div>
+                    </div>
+                    <div class="d-flex align-items-center mb-3">
+                        <i class="fas fa-envelope text-success me-3 fs-4"></i>
+                        <div>
+                            <h6 class="fw-bold mb-1">Email de Soporte</h6>
+                            <p class="mb-0">rodriguezavilacarlos02@gmail.com</p>
+                        </div>
+                    </div>
+                    <div class="d-flex align-items-center mb-3">
+                        <i class="fas fa-clock text-success me-3 fs-4"></i>
+                        <div>
+                            <h6 class="fw-bold mb-1">Horario de Atención</h6>
+                            <p class="mb-0">Lunes a Viernes: 8:00 AM - 6:00 PM</p>
+                            <p class="mb-0">Sábados: 9:00 AM - 1:00 PM</p>
+                        </div>
+                    </div>
+                    <div class="d-flex align-items-center">
+                        <i class="fas fa-map-marker-alt text-success me-3 fs-4"></i>
+                        <div>
+                            <h6 class="fw-bold mb-1">Oficina Central</h6>
+                            <p class="mb-0">Candelaria de Naranjo</p>
+                            <p class="mb-0">Alajuela, Costa Rica</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card border-primary shadow-sm h-100">
+                <div class="card-header bg-primary text-white py-3">
+                    <h5 class="mb-0 fw-semibold">
+                        <i class="fas fa-info-circle me-2"></i>¿Necesitas Ayuda Inmediata?
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <p class="mb-4">Si no encuentras la respuesta que buscas o necesitas asistencia inmediata, nuestro equipo de soporte está listo para ayudarte.</p>
+                    <div class="text-center">
+                        <a asp-action="Contacto" class="btn btn-primary btn-lg">
+                            <i class="fas fa-headset me-2"></i>Contactar Soporte
+                        </a>
+                    </div>
+                    <div class="mt-4 pt-3 border-top">
+                        <h6 class="fw-bold text-primary mb-2">
+                            <i class="fas fa-shield-alt me-2"></i>Garantía de Respuesta
+                        </h6>
+                        <p class="small text-muted mb-0">
+                            <strong>95%</strong> de las consultas se responden en menos de 24 horas
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

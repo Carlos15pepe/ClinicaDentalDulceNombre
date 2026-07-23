@@ -1,0 +1,451 @@
+﻿@using ClinicaDentalDulceNombre.Models
+@model RegisterViewModel
+@{
+    ViewData["Title"] = "Registrarse";
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Clínica Dental Dulce Nombre</title>
+
+    <!--
+        IMPORTS DE DEPENDENCIAS EXTERNAS
+        Bootstrap 5.3.0: Framework CSS para diseño responsivo
+        Font Awesome 6.4.0: Librería de iconos para UI
+    -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        /*
+                    SISTEMA DE VARIABLES CSS
+                    Defino la paleta de colores corporativa para mantener consistencia
+                    en toda la aplicación web
+                */
+        :root {
+            --celeste-vibrante: #4ca6ff;
+            --celeste-oscuro: #3892eb;
+            --celeste-claro: #e3f2fd;
+        }
+
+        /*
+                    CONTENEDOR PRINCIPAL DE REGISTRO
+                    Uso viewport height completo para ocupar toda la pantalla
+                    Gradiente de fondo con colores de la marca
+                */
+        .register-container {
+            min-height: 100vh;
+            background: linear-gradient(135deg, var(--celeste-vibrante) 0%, var(--celeste-oscuro) 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        /*
+                    TARJETA DE REGISTRO
+                    Ancho máximo para formularios extensos
+                    Sombras y bordes redondeados para diseño moderno
+                */
+        .register-card {
+            width: 100%;
+            max-width: 800px;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        /*
+                    HEADER DE LA TARJETA
+                    Mismo gradiente que el fondo pero opaco
+                    Texto blanco para máximo contraste
+                */
+        .register-header {
+            background: linear-gradient(135deg, var(--celeste-vibrante) 0%, var(--celeste-oscuro) 100%);
+            color: white;
+            padding: 25px 20px;
+            text-align: center;
+        }
+
+        /*
+                    CUERPO DEL FORMULARIO
+                    Espaciado interno consistente
+                */
+        .register-body {
+            padding: 30px;
+        }
+
+        /*
+                    ESTILOS PARA EL LOGO
+                    Dimensiones proporcionales y bordes redondeados
+                */
+        .logo-register {
+            height: 70px;
+            width: auto;
+            margin-bottom: 15px;
+            border-radius: 10px;
+        }
+
+        /*
+                    TIPOGRAFÍA DE MARCA
+                    Jerarquía visual clara entre nombre y subtítulo
+                */
+        .brand-name {
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin: 0;
+        }
+
+        .brand-subtitle {
+            font-size: 0.9rem;
+            opacity: 0.9;
+            margin: 0;
+        }
+
+        /*
+                    ESTILOS DE FORMULARIO
+                    Campos con bordes y transiciones suaves
+                    Efecto focus con colores corporativos
+                */
+        .form-control {
+            border-radius: 8px;
+            padding: 12px 15px;
+            border: 2px solid #e9ecef;
+            transition: all 0.3s;
+        }
+
+            .form-control:focus {
+                border-color: var(--celeste-vibrante);
+                box-shadow: 0 0 0 0.2rem rgba(76, 166, 255, 0.25);
+            }
+
+        /*
+                    BOTÓN DE REGISTRO PRINCIPAL
+                    Gradiente corporativo y efectos hover
+                    Transiciones para mejor experiencia de usuario
+                */
+        .btn-register {
+            background: linear-gradient(135deg, var(--celeste-vibrante) 0%, var(--celeste-oscuro) 100%);
+            border: none;
+            color: white;
+            padding: 12px;
+            border-radius: 8px;
+            font-weight: 600;
+            width: 100%;
+            transition: all 0.3s;
+        }
+
+            .btn-register:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 5px 15px rgba(76, 166, 255, 0.4);
+                background: linear-gradient(135deg, var(--celeste-oscuro) 0%, var(--celeste-vibrante) 100%);
+            }
+
+        /*
+                    FOOTER DEL FORMULARIO
+                    Separación visual con borde superior
+                */
+        .register-footer {
+            text-align: center;
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid #e9ecef;
+        }
+
+        /*
+                    TÍTULOS DE SECCIÓN
+                    Color corporativo y separadores visuales
+                */
+        .section-title {
+            color: var(--celeste-vibrante);
+            font-weight: 600;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid var(--celeste-claro);
+        }
+
+        /*
+                    ALERTAS PERSONALIZADAS
+                    Sin bordes para diseño más moderno
+                */
+        .alert-custom {
+            border-radius: 8px;
+            border: none;
+        }
+
+        /*
+                    GRUPOS DE INPUT CON ICONOS
+                    Fondo coordinado con la paleta de colores
+                */
+        .input-group-text {
+            background-color: var(--celeste-claro);
+            border: 2px solid #e9ecef;
+            border-right: none;
+        }
+
+        /*
+                    EFECTO FOCUS COORDINADO
+                    Cuando el input tiene focus, el icono también cambia
+                */
+        .form-control:focus + .input-group-text {
+            border-color: var(--celeste-vibrante);
+        }
+
+        /*
+                    CLASE UTILITARIA PARA COLOR CELESTE
+                */
+        .text-celeste {
+            color: var(--celeste-vibrante) !important;
+        }
+
+        /*
+                    ESTILOS DE ENLACES
+                    Color corporativo y efecto hover
+                */
+        a {
+            color: var(--celeste-vibrante);
+            text-decoration: none;
+        }
+
+            a:hover {
+                color: var(--celeste-oscuro);
+            }
+    </style>
+</head>
+<body>
+    <!--
+        CONTENEDOR PRINCIPAL
+        Centrado vertical y horizontal con flexbox
+    -->
+    <div class="register-container">
+        <div class="register-card">
+            <!-- HEADER CON INFORMACIÓN DE LA CLÍNICA -->
+            <div class="register-header">
+                <img src="~/images/logo.jpg" alt="Clínica Dental Dulce Nombre" class="logo-register">
+                <h4 class="brand-name">Clínica Dental</h4>
+                <p class="brand-subtitle">Dulce Nombre - Registro de Paciente</p>
+            </div>
+
+            <div class="register-body">
+                <!--
+                    VALIDACIÓN DEL MODELO
+                    Muestra errores de validación del servidor
+                    Uso de ViewData.ModelState para ASP.NET Core MVC
+                -->
+                @if (!ViewData.ModelState.IsValid)
+                {
+                    <div class="alert alert-danger alert-custom">
+                        <h5><i class="fas fa-exclamation-triangle me-2"></i>Por favor, corrige los siguientes errores:</h5>
+                        <ul class="mb-0 mt-2">
+                            @foreach (var error in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+                            {
+                                <li>@error.ErrorMessage</li>
+                            }
+                        </ul>
+                    </div>
+                }
+
+                <!--
+                    FORMULARIO DE REGISTRO
+                    Método POST para seguridad
+                    Token antifalsificación para prevenir CSRF
+                    Atributos asp-action y asp-controller para enrutamiento
+                -->
+                <form method="post" asp-action="Register" asp-controller="Auth">
+                    @Html.AntiForgeryToken()
+
+                    <!--
+                        DISEÑO DE DOS COLUMNAS PARA FORMULARIO EXTENSO
+                        Uso del sistema grid de Bootstrap para layout responsivo
+                    -->
+                    <div class="row">
+                        <!-- COLUMNA IZQUIERDA: INFORMACIÓN PERSONAL -->
+                        <div class="col-md-6">
+                            <h6 class="section-title"><i class="fas fa-user me-2"></i>Información Personal</h6>
+
+                            <!-- CAMPO NOMBRE COMPLETO -->
+                            <div class="form-group mb-3">
+                                <label asp-for="Nombre" class="form-label fw-semibold" style="color: #333;">Nombre Completo *</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">
+                                        <i class="fas fa-user text-celeste"></i>
+                                    </span>
+                                    <input asp-for="Nombre" class="form-control" placeholder="Ingrese su nombre completo">
+                                </div>
+                                <span asp-validation-for="Nombre" class="text-danger small mt-1"></span>
+                            </div>
+
+                            <!-- CAMPO EMAIL -->
+                            <div class="form-group mb-3">
+                                <label asp-for="Email" class="form-label fw-semibold" style="color: #333;">Correo Electrónico *</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">
+                                        <i class="fas fa-envelope text-celeste"></i>
+                                    </span>
+                                    <input asp-for="Email" class="form-control" placeholder="ejemplo@correo.com">
+                                </div>
+                                <span asp-validation-for="Email" class="text-danger small mt-1"></span>
+                            </div>
+
+                            <!-- CAMPO TELÉFONO -->
+                            <div class="form-group mb-3">
+                                <label asp-for="Telefono" class="form-label fw-semibold" style="color: #333;">Teléfono *</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">
+                                        <i class="fas fa-phone text-celeste"></i>
+                                    </span>
+                                    <input asp-for="Telefono" class="form-control" placeholder="+1234567890">
+                                </div>
+                                <span asp-validation-for="Telefono" class="text-danger small mt-1"></span>
+                            </div>
+                        </div>
+
+                        <!-- COLUMNA DERECHA: SEGURIDAD -->
+                        <div class="col-md-6">
+                            <h6 class="section-title"><i class="fas fa-lock me-2"></i>Seguridad</h6>
+
+                            <!-- CAMPO CONTRASEÑA -->
+                            <div class="form-group mb-3">
+                                <label asp-for="Password" class="form-label fw-semibold" style="color: #333;">Contraseña *</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">
+                                        <i class="fas fa-lock text-celeste"></i>
+                                    </span>
+                                    <input asp-for="Password" type="password" class="form-control" placeholder="Mínimo 6 caracteres">
+                                </div>
+                                <span asp-validation-for="Password" class="text-danger small mt-1"></span>
+                            </div>
+
+                            <!-- CAMPO CONFIRMAR CONTRASEÑA -->
+                            <div class="form-group mb-3">
+                                <label asp-for="ConfirmPassword" class="form-label fw-semibold" style="color: #333;">Confirmar Contraseña *</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">
+                                        <i class="fas fa-lock text-celeste"></i>
+                                    </span>
+                                    <input asp-for="ConfirmPassword" type="password" class="form-control" placeholder="Confirme su contraseña">
+                                </div>
+                                <span asp-validation-for="ConfirmPassword" class="text-danger small mt-1"></span>
+                            </div>
+
+                            <!-- CAMPO FECHA DE NACIMIENTO -->
+                            <div class="form-group mb-3">
+                                <label asp-for="FechaNacimiento" class="form-label fw-semibold" style="color: #333;">Fecha de Nacimiento *</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">
+                                        <i class="fas fa-calendar text-celeste"></i>
+                                    </span>
+                                    <input asp-for="FechaNacimiento" type="date" class="form-control"
+                                           max="@DateTime.Now.AddYears(-18).ToString("yyyy-MM-dd")">
+                                </div>
+                                <span asp-validation-for="FechaNacimiento" class="text-danger small mt-1"></span>
+                                <small class="form-text text-muted">Debe ser mayor de 18 años</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- SECCIÓN DE DIRECCIÓN (ANCHO COMPLETO) -->
+                    <div class="row mt-2">
+                        <div class="col-12">
+                            <h6 class="section-title"><i class="fas fa-home me-2"></i>Información de Contacto</h6>
+
+                            <!-- CAMPO DIRECCIÓN (TEXTAREA) -->
+                            <div class="form-group mb-3">
+                                <label asp-for="Direccion" class="form-label fw-semibold" style="color: #333;">Dirección Completa</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">
+                                        <i class="fas fa-map-marker-alt text-celeste"></i>
+                                    </span>
+                                    <textarea asp-for="Direccion" class="form-control" rows="3" placeholder="Ingrese su dirección completa"></textarea>
+                                </div>
+                                <span asp-validation-for="Direccion" class="text-danger small mt-1"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- CHECKBOX TÉRMINOS Y CONDICIONES -->
+                    <div class="form-check mb-4 mt-3">
+                        <input class="form-check-input" type="checkbox" id="terminos" required>
+                        <label class="form-check-label" for="terminos" style="color: #333;">
+                            <i class="fas fa-check-circle me-2 text-success"></i>
+                            Acepto los <a href="#" class="text-celeste text-decoration-none">términos y condiciones</a> y la <a href="#" class="text-celeste text-decoration-none">política de privacidad</a>
+                        </label>
+                    </div>
+
+                    <!-- BOTÓN DE ENVÍO DEL FORMULARIO -->
+                    <button type="submit" class="btn-register mb-3">
+                        <i class="fas fa-user-plus me-2"></i>Crear Mi Cuenta
+                    </button>
+
+                    <!-- ENLACE PARA USUARIOS EXISTENTES -->
+                    <div class="register-footer">
+                        <p class="mb-0" style="color: #333;">
+                            ¿Ya tienes cuenta?
+                            <a href="@Url.Action("Login", "Auth")" class="text-celeste text-decoration-none fw-semibold">Inicia sesión aquí</a>
+                        </p>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- SCRIPT DE BOOTSTRAP (INCLUYE POPPER.JS) -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        /*
+            JAVASCRIPT PARA MEJORAR LA EXPERIENCIA DE USUARIO
+            Se ejecuta cuando el DOM está completamente cargado
+        */
+        document.addEventListener('DOMContentLoaded', function() {
+            // VALIDACIÓN DE EDAD MÍNIMA (18 AÑOS)
+            // Establece la fecha máxima como 18 años atrás desde hoy
+            const fechaNacimiento = document.getElementById('FechaNacimiento');
+            const maxDate = new Date();
+            maxDate.setFullYear(maxDate.getFullYear() - 18);
+            fechaNacimiento.max = maxDate.toISOString().split('T')[0];
+
+            // VALIDACIÓN CLIENTE-SIDE DE TÉRMINOS Y CONDICIONES
+            // Previene el envío del formulario si no se aceptan los términos
+            document.querySelector('form').addEventListener('submit', function(e) {
+                const terminos = document.getElementById('terminos');
+                if (!terminos.checked) {
+                    e.preventDefault();
+                    alert('Debe aceptar los términos y condiciones para registrarse.');
+                    terminos.focus();
+                }
+            });
+
+            // MEJORA DE UX: FOCUS AUTOMÁTICO
+            // Coloca el cursor en el primer campo al cargar la página
+            document.getElementById('Nombre')?.focus();
+
+            // EFECTOS VISUALES EN CAMPOS DE FORMULARIO
+            // Agrega y remueve sombras al focus/blur de los inputs
+            const inputs = document.querySelectorAll('.form-control');
+            inputs.forEach(input => {
+                input.addEventListener('focus', function() {
+                    this.parentElement.classList.add('shadow-sm');
+                });
+                input.addEventListener('blur', function() {
+                    this.parentElement.classList.remove('shadow-sm');
+                });
+            });
+        });
+    </script>
+
+    <!--
+        LIBRERÍAS DE VALIDACIÓN JQUERY
+        jQuery Validation: Validación cliente-side
+        Unobtrusive Validation: Integración con ASP.NET Core
+    -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery-validate/1.19.3/jquery.validate.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery-validation-unobtrusive/3.2.12/jquery.validate.unobtrusive.min.js"></script>
+</body>
+</html>

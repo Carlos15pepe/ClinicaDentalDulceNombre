@@ -1,0 +1,306 @@
+﻿@model ClinicaDentalDulceNombre.Models.Cita
+@using System.Security.Claims
+
+@{
+    /*
+        CONFIGURACIÓN: Vista para creación de nuevas citas
+        CAMBIOS PRINCIPALES:
+            1. Campo Paciente: Comportamiento diferente según rol
+            2. Campo Estado: Para pacientes es fijo "programada", para otros roles es dropdown
+        DATOS: Recibe listas y rol desde el controlador
+    */
+    ViewData["Title"] = "Crear Nueva Cita";
+    var pacientes = ViewBag.Pacientes as List<dynamic>;
+    var doctores = ViewBag.Doctores as List<dynamic>;
+    var estados = ViewBag.Estados as List<string>;
+    var userRole = ViewBag.UserRole as string ?? User.FindFirst(ClaimTypes.Role)?.Value;
+}
+
+<div class="container-fluid px-4">
+    <!--
+        HEADER: Encabezado con título y botón de navegación
+    -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold text-primary mb-1">
+                <i class="fas fa-plus-circle me-2"></i>@ViewData["Title"]
+            </h2>
+            <p class="text-muted">Complete la información para crear una nueva cita</p>
+        </div>
+        <a asp-action="Index" class="btn btn-outline-secondary">
+            <i class="fas fa-arrow-left me-2"></i>Volver al Listado
+        </a>
+    </div>
+
+    <!--
+        FORMULARIO: Contenedor principal del formulario de creación
+    -->
+    <div class="row justify-content-center">
+        <div class="col-xl-8 col-lg-10">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-primary text-white py-3">
+                    <h5 class="mb-0 fw-semibold">
+                        <i class="fas fa-calendar-plus me-2"></i>Información de la Cita
+                    </h5>
+                </div>
+
+                <div class="card-body p-4">
+                    <!--
+                        ALERTA INFORMATIVA PARA PACIENTES: Explica las restricciones
+                    -->
+                    @if (userRole == "Paciente")
+                    {
+                        <div class="alert alert-info border-0 bg-light border-start border-info border-4 mb-4">
+                            <div class="d-flex align-items-center">
+                                <i class="fas fa-info-circle text-info me-3 fs-5"></i>
+                                <div>
+                                    <strong class="text-info">Información para pacientes:</strong>
+                                    <ul class="mb-0 mt-2">
+                                        <li>Solo puede crear citas para usted mismo</li>
+                                        <li>El estado de la cita siempre será "Programada"</li>
+                                        <li>Para cancelar una cita, use la opción en la lista de citas</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    }
+
+                    <form asp-action="Create" method="post">
+                        @Html.AntiForgeryToken()
+
+                        <!--
+                            SECCIÓN 1: Selección de Paciente y Doctor
+                            COMPORTAMIENTO CONDICIONAL SEGÚN ROL
+                        -->
+                        <div class="row">
+                            <!--
+                                CAMPO PACIENTE: Comportamiento diferente para pacientes vs otros roles
+                                SOLUCIÓN 1: Pacientes ven solo su nombre, otros roles ven dropdown
+                            -->
+                            <div class="col-md-6">
+                                <div class="form-group mb-4">
+                                    <label class="form-label fw-semibold text-primary mb-3">
+                                        <i class="fas fa-user-injured me-2"></i>Paciente *
+                                    </label>
+
+                                    @if (userRole == "Paciente")
+                                    {
+                                        <!--
+                                            VISTA PACIENTE: Campo de solo lectura con su nombre
+                                            SEGURIDAD: Previene que pacientes seleccionen otros pacientes
+                                        -->
+                                        <div class="input-group input-group-lg">
+                                            <span class="input-group-text bg-light">
+                                                <i class="fas fa-user text-primary"></i>
+                                            </span>
+                                            @{
+                                                var pacienteActual = pacientes?.FirstOrDefault();
+                                                var nombrePaciente = pacienteActual?.nombre ?? User.FindFirst(ClaimTypes.Name)?.Value;
+                                            }
+                                            <input type="text" class="form-control"
+                                                   value="@nombrePaciente"
+                                                   readonly />
+                                            <!-- Campo oculto para mantener el ID del paciente -->
+                                            <input type="hidden" asp-for="Paciente_id" />
+                                        </div>
+                                        <small class="text-muted mt-1 d-block">
+                                            <i class="fas fa-info-circle me-1"></i>
+                                            Usted está creando una cita para sí mismo
+                                        </small>
+                                    }
+                                    else
+                                    {
+                                        <!--
+                                            VISTA DOCTOR/ADMINISTRADOR: Dropdown normal
+                                            COMPORTAMIENTO ORIGINAL: Selección de cualquier paciente
+                                        -->
+                                        <select asp-for="Paciente_id" class="form-select form-select-lg" required>
+                                            <option value="">Seleccione un paciente</option>
+                                            @if (pacientes != null)
+                                            {
+                                                foreach (var paciente in pacientes)
+                                                {
+                                                    <option value="@paciente.paciente_id">@paciente.nombre - @paciente.email</option>
+                                                }
+                                            }
+                                        </select>
+                                        <span asp-validation-for="Paciente_id" class="text-danger small mt-2 d-block"></span>
+                                    }
+                                </div>
+                            </div>
+
+                            <!-- Campo: Doctor - Siempre editable para todos los roles -->
+                            <div class="col-md-6">
+                                <div class="form-group mb-4">
+                                    <label asp-for="Doctor_id" class="form-label fw-semibold text-primary mb-3">
+                                        <i class="fas fa-user-md me-2"></i>Doctor *
+                                    </label>
+                                    <select asp-for="Doctor_id" class="form-select form-select-lg" required>
+                                        <option value="">Seleccione un doctor</option>
+                                        @if (doctores != null)
+                                        {
+                                            foreach (var doctor in doctores)
+                                            {
+                                                <option value="@doctor.doctor_id">@doctor.nombre - @doctor.especialidad</option>
+                                            }
+                                        }
+                                    </select>
+                                    <span asp-validation-for="Doctor_id" class="text-danger small mt-2 d-block"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!--
+                            SECCIÓN 2: Fecha/Hora y Estado
+                            CAMBIO CRÍTICO: Estado es fijo "programada" para pacientes
+                        -->
+                        <div class="row">
+                            <!-- Campo: Fecha y Hora - Siempre editable -->
+                            <div class="col-md-6">
+                                <div class="form-group mb-4">
+                                    <label asp-for="Fecha_hora" class="form-label fw-semibold text-primary mb-3">
+                                        <i class="fas fa-calendar-alt me-2"></i>Fecha y Hora *
+                                    </label>
+                                    <div class="input-group input-group-lg">
+                                        <span class="input-group-text bg-light">
+                                            <i class="fas fa-calendar text-primary"></i>
+                                        </span>
+                                        <input asp-for="Fecha_hora" type="datetime-local" class="form-control"
+                                               required />
+                                    </div>
+                                    <span asp-validation-for="Fecha_hora" class="text-danger small mt-2 d-block"></span>
+                                </div>
+                            </div>
+
+                            <!--
+                                CAMPO ESTADO: Comportamiento diferente para pacientes vs otros roles
+                                SOLUCIÓN 2: Para pacientes, estado fijo "programada", no editable
+                            -->
+                            <div class="col-md-6">
+                                <div class="form-group mb-4">
+                                    <label class="form-label fw-semibold text-primary mb-3">
+                                        <i class="fas fa-toggle-on me-2"></i>Estado *
+                                    </label>
+
+                                    @if (userRole == "Paciente")
+                                    {
+                                        <!--
+                                            VISTA PACIENTE: Estado fijo como "programada"
+                                            SEGURIDAD: Previene que pacientes modifiquen el estado
+                                            DISEÑO: Campo de solo lectura con badge informativo
+                                        -->
+                                        <div class="input-group input-group-lg">
+                                            <span class="input-group-text bg-light">
+                                                <i class="fas fa-info text-primary"></i>
+                                            </span>
+                                            <input type="text" class="form-control text-uppercase fw-bold"
+                                                   value="programada"
+                                                   readonly />
+                                            <!-- Campo oculto para mantener el estado -->
+                                            <input type="hidden" asp-for="Estado" value="programada" />
+                                        </div>
+                                        <div class="mt-2">
+                                            <span class="badge bg-warning text-dark">
+                                                <i class="fas fa-clock me-1"></i>Estado predefinido
+                                            </span>
+                                        </div>
+                                        <small class="text-muted mt-1 d-block">
+                                            <i class="fas fa-info-circle me-1"></i>
+                                            El estado solo puede ser modificado por el personal médico
+                                        </small>
+                                    }
+                                    else
+                                    {
+                                        <!--
+                                            VISTA DOCTOR/ADMINISTRADOR: Dropdown normal
+                                            COMPORTAMIENTO ORIGINAL: Selección de cualquier estado
+                                        -->
+                                        <select asp-for="Estado" class="form-select form-select-lg" required>
+                                            <option value="">Seleccione un estado</option>
+                                            @if (estados != null)
+                                            {
+                                                foreach (var estado in estados)
+                                                {
+                                                    <option value="@estado">@estado</option>
+                                                }
+                                            }
+                                        </select>
+                                        <span asp-validation-for="Estado" class="text-danger small mt-2 d-block"></span>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+
+                        <!--
+                            SECCIÓN 3: Motivo de la Consulta
+                            CARACTERÍSTICAS: Textarea editable para todos los roles
+                        -->
+                        <div class="form-group mb-4">
+                            <label asp-for="Motivo" class="form-label fw-semibold text-primary mb-3">
+                                <i class="fas fa-stethoscope me-2"></i>Motivo de la Consulta
+                            </label>
+                            <textarea asp-for="Motivo" class="form-control" rows="4"
+                                      placeholder="Describa el motivo de la consulta o síntomas del paciente"
+                                      maxlength="1000"></textarea>
+                            <span asp-validation-for="Motivo" class="text-danger small mt-2 d-block"></span>
+                        </div>
+
+                        <!--
+                            BOTONES DE ACCIÓN: Cancelar y Guardar
+                        -->
+                        <div class="d-flex justify-content-between align-items-center mt-5 pt-3 border-top">
+                            <a asp-action="Index" class="btn btn-outline-secondary px-4 py-2">
+                                <i class="fas fa-times me-2"></i>Cancelar
+                            </a>
+                            <button type="submit" class="btn btn-primary px-4 py-2">
+                                <i class="fas fa-save me-2"></i>Guardar Cita
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        /*
+            SCRIPTS: Inclusión de scripts de validación del lado del cliente
+        */
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+
+    <script>
+        /*
+            SEGURIDAD ADICIONAL: Validación en el cliente para pacientes
+            OBJETIVO: Prevenir manipulación de formulario por parte de pacientes
+        */
+        document.addEventListener('DOMContentLoaded', function() {
+            @if (userRole == "Paciente")
+            {
+                    <text>
+                    // Para pacientes, asegurarse de que el estado siempre sea "programada"
+                    const form = document.querySelector('form');
+                    form.addEventListener('submit', function(e) {
+                        const estadoInput = document.querySelector('input[name="Estado"]');
+                        if (estadoInput && estadoInput.value !== 'programada') {
+                            alert('Error de seguridad: El estado de la cita no puede ser modificado.');
+                            e.preventDefault();
+                            return false;
+                        }
+
+                        // Validar que el paciente no esté intentando cambiar el ID de paciente
+                        const pacienteIdInput = document.querySelector('input[name="Paciente_id"]');
+                        const pacienteIdActual = '@User.FindFirst(ClaimTypes.NameIdentifier)?.Value';
+                        if (pacienteIdInput && pacienteIdInput.value !== pacienteIdActual) {
+                            alert('Error de seguridad: No puede crear citas para otros pacientes.');
+                            e.preventDefault();
+                            return false;
+                        }
+                    });
+                    </text>
+            }
+        });
+    </script>
+}

@@ -1,0 +1,387 @@
+﻿@model ClinicaDentalDulceNombre.Models.Diagnostico
+
+@{
+    /*
+        VISTA: Create.cshtml - Formulario para creación de nuevos diagnósticos dentales
+        FUNCIONALIDAD: Permite a doctores registrar diagnósticos basados en citas completadas
+        MODELO: Diagnostico - Modelo fuertemente tipado para binding de datos
+        DEPENDENCIAS:
+            - Citas completadas para selección (ViewBag.CitasCompletadas)
+            - Tratamientos disponibles (ViewBag.Tratamientos)
+        VALIDACIONES: Cliente y servidor con manejo de archivos
+    */
+    ViewData["Title"] = "Crear Nuevo Diagnóstico";
+    var citasCompletadas = ViewBag.CitasCompletadas as List<dynamic>;
+    var tratamientos = ViewBag.Tratamientos as List<dynamic>;
+}
+
+<!--
+    CONTENEDOR PRINCIPAL: Layout fluid con sistema grid de Bootstrap
+    DISEÑO: Centrado responsivo con máximo ancho en pantallas grandes
+-->
+<div class="container-fluid px-4">
+
+    <!--
+        HEADER: Encabezado con título y navegación
+        DISPOSICIÓN: Flexbox para alineación entre título y botón de retorno
+        FUNCIONALIDAD: Breadcrumb visual para experiencia de usuario
+    -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold text-primary mb-1">
+                <i class="fas fa-plus-circle me-2"></i>@ViewData["Title"]
+            </h2>
+            <p class="text-muted">Complete la información para crear un nuevo diagnóstico</p>
+        </div>
+        <a asp-action="Index" class="btn btn-outline-secondary">
+            <i class="fas fa-arrow-left me-2"></i>Volver al Listado
+        </a>
+    </div>
+
+    <!--
+        FORMULARIO PRINCIPAL: Contenedor centrado con restricción de ancho
+        DISEÑO:
+            - col-xl-10: 10/12 columnas en extra large
+            - col-lg-12: 12/12 columnas en large
+        ESTRUCTURA: Card con header y body para agrupación visual
+    -->
+    <div class="row justify-content-center">
+        <div class="col-xl-10 col-lg-12">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-primary text-white py-3">
+                    <h5 class="mb-0 fw-semibold">
+                        <i class="fas fa-clipboard-list me-2"></i>Información del Diagnóstico
+                    </h5>
+                </div>
+
+                <!--
+                    CUERPO DEL FORMULARIO: Área de entrada de datos
+                    SEGURIDAD: Incluye token anti-CSRF y validación
+                    ENCODING: multipart/form-data para subida de archivos
+                -->
+                <div class="card-body p-4">
+                    <form asp-action="Create" method="post" enctype="multipart/form-data" id="diagnosticoForm">
+                        @Html.AntiForgeryToken()
+
+                        <!--
+                            CAMPOS OCULTOS: Almacenan IDs de paciente y doctor
+                            PROPÓSITO: Binding automático con el modelo sin mostrar al usuario
+                            POPULACIÓN: Automática mediante JavaScript al seleccionar cita
+                        -->
+                        <input type="hidden" asp-for="IdPaciente" id="idPaciente" />
+                        <input type="hidden" asp-for="IdDoctor" id="idDoctor" />
+
+                        <!--
+                            FILA 1: Selección de cita completada y tratamiento
+                            DISEÑO: Grid de 2 columnas en pantallas medium
+                            VALIDACIÓN: Cita requerida, tratamiento opcional
+                        -->
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group mb-4">
+                                    <label asp-for="IdCita" class="form-label fw-semibold text-primary mb-3">
+                                        <i class="fas fa-calendar-check me-2"></i>Cita Completada *
+                                    </label>
+                                    <select asp-for="IdCita" class="form-select form-select-lg" id="idCita" required>
+                                        <option value="">Seleccione una cita completada</option>
+                                        <!--
+                                            DATOS DINÁMICOS: Cargados desde ViewBag
+                                            ESTRUCTURA: Cada cita contiene ID, datos de paciente y doctor
+                                            ATRIBUTOS DATA: Almacenan IDs para populación automática
+                                        -->
+                                        @if (citasCompletadas != null)
+                                        {
+                                            foreach (var cita in citasCompletadas)
+                                            {
+                                                <option value="@cita.cita_id" data-paciente="@cita.paciente_id" data-doctor="@cita.doctor_id">
+                                                    @cita.paciente_nombre - @Convert.ToDateTime(cita.fecha_hora).ToString("dd/MM/yyyy HH:mm") - @cita.doctor_nombre
+                                                </option>
+                                            }
+                                        }
+                                    </select>
+                                    <span asp-validation-for="IdCita" class="text-danger small mt-2 d-block"></span>
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <div class="form-group mb-4">
+                                    <label asp-for="IdTratamiento" class="form-label fw-semibold text-primary mb-3">
+                                        <i class="fas fa-pills me-2"></i>Tratamiento Recomendado
+                                    </label>
+                                    <select asp-for="IdTratamiento" class="form-select form-select-lg" id="idTratamiento">
+                                        <option value="">Seleccione un tratamiento (opcional)</option>
+                                        <!--
+                                            LISTA DE TRATAMIENTOS: Cargada desde base de datos
+                                            USO: Para asociar diagnóstico con tratamiento específico
+                                        -->
+                                        @if (tratamientos != null)
+                                        {
+                                            foreach (var tratamiento in tratamientos)
+                                            {
+                                                <option value="@tratamiento.tratamiento_id">@tratamiento.nombre</option>
+                                            }
+                                        }
+                                    </select>
+                                    <span asp-validation-for="IdTratamiento" class="text-danger small mt-2 d-block"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!--
+                            INFORMACIÓN DE CONTEXTO: Paciente y Doctor (solo lectura)
+                            PROPÓSITO: Mostrar información contextual sin permitir modificación
+                            DISEÑO: Campos de solo lectura con fondo gris para indicar estado
+                        -->
+                        <div class="row mb-4">
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label class="form-label fw-semibold text-primary mb-3">
+                                        <i class="fas fa-user-injured me-2"></i>Paciente
+                                    </label>
+                                    <input type="text" class="form-control form-control-lg bg-light"
+                                           id="infoPaciente" readonly placeholder="Seleccione una cita para ver el paciente" />
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label class="form-label fw-semibold text-primary mb-3">
+                                        <i class="fas fa-user-md me-2"></i>Doctor
+                                    </label>
+                                    <input type="text" class="form-control form-control-lg bg-light"
+                                           id="infoDoctor" readonly placeholder="Seleccione una cita para ver el doctor" />
+                                </div>
+                            </div>
+                        </div>
+
+                        <!--
+                            COMENTARIO DEL DIAGNÓSTICO: Área de texto extensa
+                            VALIDACIÓN: Máximo 2000 caracteres con contador en tiempo real
+                            UX: Placeholder descriptivo y contador visible
+                        -->
+                        <div class="form-group mb-4">
+                            <label asp-for="Comentario" class="form-label fw-semibold text-primary mb-3">
+                                <i class="fas fa-comment-medical me-2"></i>Comentario del Diagnóstico
+                            </label>
+                            <textarea asp-for="Comentario" class="form-control" rows="5" id="comentario"
+                                      placeholder="Describa el diagnóstico, observaciones y recomendaciones para el paciente"
+                                      maxlength="2000"></textarea>
+                            <span asp-validation-for="Comentario" class="text-danger small mt-2 d-block"></span>
+                            <small class="text-muted"><span id="contadorCaracteres">0</span>/2000 caracteres</small>
+                        </div>
+
+                        <!--
+                            FILA 3: Costo estimado y carga de imagen
+                            DISEÑO: Input groups con iconos para mejor UX
+                            VALIDACIONES:
+                                - Costo: numérico con decimales, rangos definidos
+                                - Imagen: tipos y tamaño máximo restringidos
+                        -->
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group mb-4">
+                                    <label asp-for="Costo" class="form-label fw-semibold text-primary mb-3">
+                                        <i class="fas fa-dollar-sign me-2"></i>Costo Estimado
+                                    </label>
+                                    <div class="input-group input-group-lg">
+                                        <span class="input-group-text bg-light">
+                                            <i class="fas fa-money-bill-wave text-primary"></i>
+                                        </span>
+                                        <input asp-for="Costo" type="number" step="0.01" class="form-control" id="costo"
+                                               placeholder="0.00" min="0" max="999999.99" />
+                                    </div>
+                                    <span asp-validation-for="Costo" class="text-danger small mt-2 d-block"></span>
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <div class="form-group mb-4">
+                                    <label asp-for="ArchivoImagen" class="form-label fw-semibold text-primary mb-3">
+                                        <i class="fas fa-image me-2"></i>Imagen del Diagnóstico
+                                    </label>
+                                    <div class="input-group input-group-lg">
+                                        <span class="input-group-text bg-light">
+                                            <i class="fas fa-upload text-primary"></i>
+                                        </span>
+                                        <input asp-for="ArchivoImagen" type="file" class="form-control" id="archivoImagen"
+                                               accept=".jpg,.jpeg,.png,.gif,.bmp" />
+                                    </div>
+                                    <span asp-validation-for="ArchivoImagen" class="text-danger small mt-2 d-block"></span>
+                                    <small class="text-muted">Formatos permitidos: JPG, PNG, GIF, BMP. Tamaño máximo: 5MB</small>
+                                    <!-- VISTA PREVIA: Contenedor dinámico para previsualización de imagen -->
+                                    <div id="vistaPreviaImagen" class="mt-2" style="display: none;">
+                                        <img id="preview" class="img-fluid rounded" style="max-height: 200px;" />
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!--
+                            BOTONES DE ACCIÓN: Navegación y envío de formulario
+                            DISPOSICIÓN: Flexbox para alineación horizontal
+                            SEPARACIÓN: Border top para división visual
+                        -->
+                        <div class="d-flex justify-content-between align-items-center mt-5 pt-3 border-top">
+                            <a asp-action="Index" class="btn btn-outline-secondary px-4 py-2">
+                                <i class="fas fa-times me-2"></i>Cancelar
+                            </a>
+                            <button type="submit" class="btn btn-primary px-4 py-2" id="btnGuardar">
+                                <i class="fas fa-save me-2"></i>Guardar Diagnóstico
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!--
+    SECCIÓN SCRIPTS: JavaScript para interactividad y validaciones en cliente
+    DEPENDENCIAS:
+        - _ValidationScriptsPartial: Validación jQuery Unobtrusive
+        - FileReader API: Para vista previa de imágenes
+        - DOM Manipulation: Para actualización dinámica de campos
+-->
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+
+    <script>
+        /*
+            INITIALIZATION: Configuración inicial cuando el DOM está completamente cargado
+            OBJETIVO: Preparar todos los event listeners y estados iniciales
+        */
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log("Inicializando formulario de creación de diagnóstico...");
+
+            // REFERENCIAS A ELEMENTOS DEL DOM
+            const citaSelect = document.getElementById('idCita');
+            const pacienteInput = document.getElementById('idPaciente');
+            const doctorInput = document.getElementById('idDoctor');
+            const infoPaciente = document.getElementById('infoPaciente');
+            const infoDoctor = document.getElementById('infoDoctor');
+            const archivoImagen = document.getElementById('archivoImagen');
+            const vistaPreviaImagen = document.getElementById('vistaPreviaImagen');
+            const preview = document.getElementById('preview');
+            const comentario = document.getElementById('comentario');
+            const contadorCaracteres = document.getElementById('contadorCaracteres');
+            const btnGuardar = document.getElementById('btnGuardar');
+
+            /*
+                CONTADOR DE CARACTERES: Monitoreo en tiempo real del textarea
+                UX: Proporciona feedback inmediato sobre longitud del texto
+            */
+            comentario.addEventListener('input', function() {
+                contadorCaracteres.textContent = this.value.length;
+            });
+
+            // Inicializar contador con valor actual
+            contadorCaracteres.textContent = comentario.value.length;
+
+            /*
+                MANEJO DE CAMBIO DE CITA: Event listener para selección de cita
+                FUNCIONALIDAD:
+                    - Obtiene datos de paciente y doctor desde atributos data
+                    - Pobla campos ocultos y de visualización
+                    - Logging para debugging
+            */
+            citaSelect.addEventListener('change', function() {
+                console.log("Cita seleccionada:", this.value);
+                const selectedOption = this.options[this.selectedIndex];
+
+                if (selectedOption.value) {
+                    // EXTRACCIÓN DE DATOS DE LOS ATRIBUTOS DATA
+                    const pacienteId = selectedOption.getAttribute('data-paciente');
+                    const doctorId = selectedOption.getAttribute('data-doctor');
+                    const textoCompleto = selectedOption.text;
+                    const partes = textoCompleto.split(' - ');
+
+                    const pacienteNombre = partes[0];
+                    const doctorNombre = partes.length > 2 ? partes[2] : '';
+
+                    console.log("Datos obtenidos:", { pacienteId, doctorId, pacienteNombre, doctorNombre });
+
+                    // ACTUALIZACIÓN DE CAMPOS OCULTOS Y VISIBLES
+                    pacienteInput.value = pacienteId || '';
+                    doctorInput.value = doctorId || '';
+                    infoPaciente.value = pacienteNombre || '';
+                    infoDoctor.value = doctorNombre || '';
+                } else {
+                    // LIMPIEZA DE CAMPOS SI NO HAY SELECCIÓN
+                    pacienteInput.value = '';
+                    doctorInput.value = '';
+                    infoPaciente.value = '';
+                    infoDoctor.value = '';
+                }
+            });
+
+            /*
+                VISTA PREVIA DE IMAGEN: Manejo de subida de archivos
+                VALIDACIONES:
+                    - Tamaño máximo: 5MB
+                    - Formatos permitidos: JPG, PNG, GIF, BMP
+                TECNOLOGÍA: FileReader API para preview sin subir al servidor
+            */
+            archivoImagen.addEventListener('change', function(e) {
+                console.log("Archivo seleccionado:", e.target.files[0]);
+                const file = e.target.files[0];
+
+                if (file) {
+                    // VALIDACIÓN DE TAMAÑO (5MB)
+                    if (file.size > 5 * 1024 * 1024) {
+                        alert('El archivo es demasiado grande. El tamaño máximo permitido es 5MB.');
+                        e.target.value = '';
+                        vistaPreviaImagen.style.display = 'none';
+                        return;
+                    }
+
+                    // VALIDACIÓN DE TIPO DE ARCHIVO
+                    const extensionesPermitidas = ['.jpg', '.jpeg', '.png', '.gif', '.bmp'];
+                    const extension = file.name.toLowerCase().substring(file.name.lastIndexOf('.'));
+                    if (!extensionesPermitidas.includes(extension)) {
+                        alert('Tipo de archivo no permitido. Use JPG, PNG, GIF o BMP.');
+                        e.target.value = '';
+                        vistaPreviaImagen.style.display = 'none';
+                        return;
+                    }
+
+                    // MOSTRAR VISTA PREVIA CON FileReader
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        preview.src = e.target.result;
+                        vistaPreviaImagen.style.display = 'block';
+                    }
+                    reader.readAsDataURL(file);
+                } else {
+                    vistaPreviaImagen.style.display = 'none';
+                }
+            });
+
+            /*
+                VALIDACIÓN ANTES DE ENVIAR: Verificación adicional en cliente
+                OBJETIVO: Prevenir envío de formularios incompletos
+                COMPROBACIONES:
+                    - Cita seleccionada
+                    - IDs de paciente y doctor obtenidos correctamente
+            */
+            btnGuardar.addEventListener('click', function(e) {
+                console.log("Validando formulario...");
+
+                if (!citaSelect.value) {
+                    alert('Por favor, seleccione una cita completada.');
+                    e.preventDefault();
+                    return;
+                }
+
+                if (!pacienteInput.value || !doctorInput.value) {
+                    alert('Error: No se pudo obtener la información del paciente o doctor. Por favor, seleccione otra cita.');
+                    e.preventDefault();
+                    return;
+                }
+
+                console.log("Formulario válido, enviando...");
+            });
+        });
+    </script>
+}
