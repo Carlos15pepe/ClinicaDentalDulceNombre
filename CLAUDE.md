@@ -1,0 +1,39 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Overview
+
+ASP.NET Core 8 MVC web app (single project, no test project) for managing a dental clinic: patients, doctors, appointments (citas), diagnoses, treatments, roles, an audit log (bitácora), help/FAQ, and version info. All UI text, identifiers, and comments are in Spanish; keep new code consistent with that.
+
+## Commands
+
+```bash
+dotnet restore
+dotnet build
+dotnet run                 # http://localhost:5237 and https://localhost:7237 (hardcoded in Program.cs via UseUrls)
+```
+
+There are no automated tests or linters configured.
+
+## Database
+
+- SQL Server, connection string `DefaultConnection` in `appsettings.json` (points at a local `SQLEXPRESS` instance, database `bdClinicaDental`, Windows auth).
+- **The schema and stored procedures are not in this repo.** Most data access calls stored procedures (`sp_listar_pacientes`, `sp_obtener_paciente_por_id`, etc.) that live only in the database. When adding/changing repository methods, the corresponding SP must exist/be changed in SQL Server too — ask the user rather than guessing SP signatures.
+- EF Core SqlServer is referenced in the csproj but **not used**; there is no DbContext or migrations. All data access is raw ADO.NET (`Microsoft.Data.SqlClient`).
+
+## Architecture
+
+- **Controllers** (`Controllers/*ADOController.cs`) take a concrete repository via constructor DI and render Razor views under `Views/<ControllerName>/`. Status messages go through `TempData["SuccessMessage"]` / `TempData["ErrorMessage"]` (Auth uses `TempData["Error"]`/`["Info"]`). Dropdown data is passed via `ViewBag` and must be reloaded on POST failure paths.
+- **Repositories** (`Data/*ADORepository.cs`) are plain classes (no interfaces) registered as scoped in `Program.cs`. Each one reads the connection string from `IConfiguration`, opens a `SqlConnection` per method, and maps `SqlDataReader` columns (snake_case) to model properties (`Paciente_id`, `Fecha_nacimiento`, ...) by hand. A new repository must be registered in `Program.cs`.
+- **Audit log**: repositories write to the `BitacoraMovimientos` table themselves after inserts/updates via a private `RegistrarBitacora(operacion, tabla, idRegistro, detalle)` helper duplicated in each repository. Follow this pattern for new write operations.
+- **Duplicate controllers**: `CitaADOController` (role-aware, the main one) and `CitasController` (older basic CRUD) both use `CitaADORepository` and have separate view folders.
+- **PDF reports**: `Data/PdfGeneratorService.cs` (iTextSharp.LGPLv2.Core) generates reports; controllers expose `Reportes` views and actions returning PDF files.
+- **Diagnosis images** are uploaded by `DiagnosticoADOController` to `wwwroot/images/diagnosticos/` with GUID filenames; the stored path is `/images/diagnosticos/<guid>.<ext>`.
+
+## Authentication & roles
+
+- Cookie authentication (`/Auth/Login`, 8h sliding) plus session. `AuthController` does its own SQL directly (it does not use `AuthRepository`/`IAuthRepository`, which are not registered in DI) and hashes passwords with ASP.NET Identity's `PasswordHasher<string>`. `Models/PasswordHasher.cs` (namespace `ClinicaDentalDulceNombre.Helpers`) only supplies token/random-password helpers.
+- Claims set on login: `NameIdentifier` (user id), `Name`, `Email`, `Role`. Roles are `Administrador`, `Doctor`, `Paciente`.
+- Role-based behavior is implemented manually inside actions (`User.FindFirst(ClaimTypes.Role)` checks) and in views (`User.IsInRole(...)`), not via `[Authorize(Roles=...)]`. E.g. in `CitaADOController`, patients only see/create their own appointments, doctors toggle between "mis citas" and management view, admins see everything. Only some controllers carry `[Authorize]`.
+- Email: `IEmailService` is bound to `DevelopmentEmailService` (does not send; it logs the password-reset link to the console and writes it to a temp file); `EmailService` is the SMTP implementation using the `EmailSettings` config section.
