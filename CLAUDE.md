@@ -19,7 +19,8 @@ There are no automated tests or linters configured.
 ## Database
 
 - SQL Server, connection string `DefaultConnection` in `appsettings.json` (points at a local `SQLEXPRESS` instance, database `bdClinicaDental`, Windows auth).
-- **The schema and stored procedures are not in this repo.** Most data access calls stored procedures (`sp_listar_pacientes`, `sp_obtener_paciente_por_id`, etc.) that live only in the database. When adding/changing repository methods, the corresponding SP must exist/be changed in SQL Server too — ask the user rather than guessing SP signatures.
+- `Database/esquema_inicial.sql` is an SSMS-generated script of the full schema: 12 tables plus every stored procedure the code calls (`sp_listar_pacientes`, `sp_obtener_paciente_por_id`, etc.). It starts with `USE [bdClinicaDental]` (no `CREATE DATABASE`) and contains no seed data. It is encoded in Windows-1252, not UTF-8 — preserve that encoding when editing so accented characters don't break.
+- Most data access goes through these stored procedures. When adding or changing a repository method, update the matching SP in this script too, and remember the change must also be applied to the live SQL Server database.
 - EF Core SqlServer is referenced in the csproj but **not used**; there is no DbContext or migrations. All data access is raw ADO.NET (`Microsoft.Data.SqlClient`).
 
 ## Architecture
