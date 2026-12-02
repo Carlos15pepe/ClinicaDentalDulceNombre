@@ -99,6 +99,21 @@
         }
 
         /*
+            PROPIEDAD CALCULADA: CedulaFormateada
+            LÓGICA: Solo aplica para pacientes; formato X-XXXX-XXXX
+            VALOR POR DEFECTO: "No registrada" si el paciente no tiene cédula
+        */
+        public string CedulaFormateada
+        {
+            get
+            {
+                return EsPaciente && !string.IsNullOrEmpty(Paciente?.Cedula)
+                    ? Paciente.CedulaFormateada
+                    : "No registrada";
+            }
+        }
+
+        /*
             PROPIEDAD CALCULADA: FechaNacimientoFormateada
             LÓGICA: Convierte DateTime a string con formato día/mes/año
             VALOR POR DEFECTO: "No especificada" si la fecha es nula

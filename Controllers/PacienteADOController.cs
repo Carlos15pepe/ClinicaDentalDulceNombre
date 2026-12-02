@@ -45,10 +45,15 @@ namespace ClinicaDentalDulceNombre.Controllers
             {
                 if (ModelState.IsValid)
                 {
-                    // Insertamos en la base de datos
-                    _repo.Insert(paciente);
-                    TempData["SuccessMessage"] = "Paciente creado exitosamente";
-                    return RedirectToAction(nameof(Index));
+                    // Insertamos en la base de datos y revisamos la respuesta del SP
+                    var resultado = _repo.Insert(paciente);
+                    if (resultado == ResultadoPaciente.Exito)
+                    {
+                        TempData["SuccessMessage"] = "Paciente creado exitosamente";
+                        return RedirectToAction(nameof(Index));
+                    }
+
+                    AgregarErrorDeResultado(resultado, "Error al crear el paciente. Intente nuevamente.");
                 }
                 else
                 {
@@ -89,10 +94,15 @@ namespace ClinicaDentalDulceNombre.Controllers
             {
                 if (ModelState.IsValid)
                 {
-                    // Actualizamos en la base de datos
-                    _repo.Update(paciente);
-                    TempData["SuccessMessage"] = "Paciente actualizado exitosamente";
-                    return RedirectToAction(nameof(Index));
+                    // Actualizamos en la base de datos y revisamos la respuesta del SP
+                    var resultado = _repo.Update(paciente);
+                    if (resultado == ResultadoPaciente.Exito)
+                    {
+                        TempData["SuccessMessage"] = "Paciente actualizado exitosamente";
+                        return RedirectToAction(nameof(Index));
+                    }
+
+                    AgregarErrorDeResultado(resultado, "Error al actualizar el paciente. Intente nuevamente.");
                 }
                 else
                 {
@@ -106,6 +116,27 @@ namespace ClinicaDentalDulceNombre.Controllers
 
             ViewBag.Roles = _repo.GetRoles();
             return View(paciente);
+        }
+
+        // Traduce el código de respuesta del SP a un error visible en el formulario
+        // (los errores de campo se muestran junto al campo; los generales en el resumen de validación)
+        private void AgregarErrorDeResultado(ResultadoPaciente resultado, string mensajeGenerico)
+        {
+            switch (resultado)
+            {
+                case ResultadoPaciente.CedulaDuplicada:
+                    ModelState.AddModelError(nameof(Paciente.Cedula), "Ya existe un paciente registrado con esa cédula.");
+                    break;
+                case ResultadoPaciente.EmailDuplicado:
+                    ModelState.AddModelError(nameof(Paciente.Email), "Ya existe un paciente registrado con ese email.");
+                    break;
+                case ResultadoPaciente.NoEncontrado:
+                    ModelState.AddModelError(string.Empty, "El paciente no existe o fue eliminado.");
+                    break;
+                default:
+                    ModelState.AddModelError(string.Empty, mensajeGenerico);
+                    break;
+            }
         }
     }
 }

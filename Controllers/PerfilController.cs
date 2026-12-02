@@ -167,6 +167,7 @@ namespace ClinicaDentalDulceNombre.Controllers
                                 Direccion = reader["direccion"]?.ToString(),
                                 Fecha_nacimiento = reader["fecha_nacimiento"] == DBNull.Value ? null : (DateTime?)reader["fecha_nacimiento"],
                                 Activo = Convert.ToBoolean(reader["activo"]),
+                                Cedula = reader["cedula"] as string,
                                 Rol_nombre = reader["rol_nombre"].ToString()
                             };
                         }

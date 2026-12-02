@@ -1,10 +1,21 @@
-﻿using ClinicaDentalDulceNombre.Models;
+﻿using ClinicaDentalDulceNombre.Helpers;
+using ClinicaDentalDulceNombre.Models;
 using Microsoft.Data.SqlClient;
 using System.Data;
 using System.Diagnostics;
 
 namespace ClinicaDentalDulceNombre.Data
 {
+    // Códigos de respuesta de sp_guardar_paciente / sp_actualizar_paciente
+    public enum ResultadoPaciente
+    {
+        Exito = 1,
+        EmailDuplicado = 0,
+        Error = -1,
+        NoEncontrado = -2,
+        CedulaDuplicada = -3
+    }
+
     /*
         REPOSITORIO: PacienteADORepository
         DESCRIPCIÓN: Maneja todas las operaciones relacionadas con la gestión de pacientes
@@ -55,6 +66,7 @@ namespace ClinicaDentalDulceNombre.Data
                                 Fecha_nacimiento = reader["fecha_nacimiento"] != DBNull.Value ? Convert.ToDateTime(reader["fecha_nacimiento"]) : null,
                                 Direccion = reader["direccion"].ToString(),
                                 Activo = Convert.ToBoolean(reader["activo"]),
+                                Cedula = reader["cedula"] as string,
                                 Rol_nombre = reader["rol_nombre"].ToString()
                             });
                         }
@@ -100,6 +112,7 @@ namespace ClinicaDentalDulceNombre.Data
                                 Fecha_nacimiento = reader["fecha_nacimiento"] != DBNull.Value ? Convert.ToDateTime(reader["fecha_nacimiento"]) : null,
                                 Direccion = reader["direccion"].ToString(),
                                 Activo = Convert.ToBoolean(reader["activo"]),
+                                Cedula = reader["cedula"] as string,
                                 Rol_nombre = reader["rol_nombre"].ToString()
                             };
                         }
@@ -119,11 +132,15 @@ namespace ClinicaDentalDulceNombre.Data
             DESCRIPCIÓN: Crea un nuevo paciente en el sistema
             AUDITORÍA: Registra automáticamente en bitácora después de crear
             VALIDACIÓN: Usa stored procedure con parámetro de salida para confirmación
+            RETORNO: Código del SP (éxito, email duplicado, cédula duplicada o error)
         */
-        public int Insert(Paciente paciente)
+        public ResultadoPaciente Insert(Paciente paciente)
         {
             try
             {
+                // La cédula se guarda solo con dígitos
+                paciente.Cedula = CedulaHelper.Normalizar(paciente.Cedula);
+
                 using (SqlConnection conn = new SqlConnection(_connectionString))
                 using (SqlCommand cmd = new SqlCommand("sp_guardar_paciente", conn))
                 {
@@ -134,6 +151,7 @@ namespace ClinicaDentalDulceNombre.Data
                     cmd.Parameters.AddWithValue("@p_telefono", paciente.Telefono ?? (object)DBNull.Value);
                     cmd.Parameters.AddWithValue("@p_fecha_nacimiento", paciente.Fecha_nacimiento ?? (object)DBNull.Value);
                     cmd.Parameters.AddWithValue("@p_direccion", paciente.Direccion ?? (object)DBNull.Value);
+                    cmd.Parameters.AddWithValue("@p_cedula", paciente.Cedula ?? (object)DBNull.Value);
 
                     SqlParameter pRespuesta = new SqlParameter("@p_respuesta", SqlDbType.Int)
                     {
@@ -158,11 +176,11 @@ namespace ClinicaDentalDulceNombre.Data
 
                     if (respuesta == 1 && newId > 0)
                     {
-                        string detalle = $"Insertó paciente: ID={newId}, Nombre={paciente.Nombre}";
+                        string detalle = $"Insertó paciente: ID={newId}, Nombre={paciente.Nombre}, Cédula={paciente.Cedula ?? "N/A"}";
                         RegistrarBitacora("INSERT", "Pacientes", newId, detalle);
                     }
 
-                    return newId;
+                    return (ResultadoPaciente)respuesta;
                 }
             }
             catch (Exception ex)
@@ -177,11 +195,14 @@ namespace ClinicaDentalDulceNombre.Data
             DESCRIPCIÓN: Actualiza un paciente existente en el sistema
             AUDITORÍA: Registra automáticamente en bitácora después de actualizar
             FUNCIONALIDAD: Permite cambiar rol, datos personales y estado activo/inactivo
+            RETORNO: Código del SP (éxito, no encontrado, email o cédula duplicada, error)
         */
-        public bool Update(Paciente paciente)
+        public ResultadoPaciente Update(Paciente paciente)
         {
             try
             {
+                paciente.Cedula = CedulaHelper.Normalizar(paciente.Cedula);
+
                 using (SqlConnection conn = new SqlConnection(_connectionString))
                 using (SqlCommand cmd = new SqlCommand("sp_actualizar_paciente", conn))
                 {
@@ -194,6 +215,7 @@ namespace ClinicaDentalDulceNombre.Data
                     cmd.Parameters.AddWithValue("@p_fecha_nacimiento", paciente.Fecha_nacimiento ?? (object)DBNull.Value);
                     cmd.Parameters.AddWithValue("@p_direccion", paciente.Direccion ?? (object)DBNull.Value);
                     cmd.Parameters.AddWithValue("@p_activo", paciente.Activo);
+                    cmd.Parameters.AddWithValue("@p_cedula", paciente.Cedula ?? (object)DBNull.Value);
 
                     SqlParameter pRespuesta = new SqlParameter("@p_respuesta", SqlDbType.Int)
                     {
@@ -208,11 +230,10 @@ namespace ClinicaDentalDulceNombre.Data
 
                     if (respuesta == 1)
                     {
-                        string detalle = $"Actualizó paciente: ID={paciente.Paciente_id}, Nombre={paciente.Nombre}";
+                        string detalle = $"Actualizó paciente: ID={paciente.Paciente_id}, Nombre={paciente.Nombre}, Cédula={paciente.Cedula ?? "N/A"}";
                         RegistrarBitacora("UPDATE", "Pacientes", paciente.Paciente_id, detalle);
-                        return true;
                     }
-                    return false;
+                    return (ResultadoPaciente)respuesta;
                 }
             }
             catch (Exception ex)

@@ -59,6 +59,10 @@
 
                     <form asp-action="Edit" method="post">
                         @Html.AntiForgeryToken()
+                        @if (ViewData.ModelState[string.Empty]?.Errors.Count > 0)
+                        {
+                            <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+                        }
                         <!--
                             CAMPO OCULTO: Mantiene el ID del paciente para la actualización
                             IMPORTANCIA: Crucial para identificar qué registro actualizar
@@ -193,6 +197,30 @@
                         </div>
 
                         <!--
+                            SECCIÓN 3B: Identificación
+                            CAMPOS: Cédula física (opcional, única, formato X-XXXX-XXXX)
+                        -->
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group mb-4">
+                                    <label asp-for="Cedula" class="form-label fw-semibold text-primary mb-3">
+                                        <i class="fas fa-id-card me-2"></i>Cédula
+                                    </label>
+                                    <div class="input-group input-group-lg">
+                                        <span class="input-group-text bg-light">
+                                            <i class="fas fa-id-card text-primary"></i>
+                                        </span>
+                                        <input asp-for="Cedula" class="form-control" data-cedula-mask
+                                               placeholder="1-0234-0567" inputmode="numeric"
+                                               autocomplete="off" maxlength="12" />
+                                    </div>
+                                    <small class="text-muted">Opcional. Cédula física de 9 dígitos.</small>
+                                    <span asp-validation-for="Cedula" class="text-danger small mt-2 d-block"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!--
                             SECCIÓN 4: Dirección - Campo de texto multilínea
                         -->
                         <div class="form-group mb-4">
@@ -223,3 +251,8 @@
         </div>
     </div>
 </div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/cedula-mask.js" asp-append-version="true"></script>
+}

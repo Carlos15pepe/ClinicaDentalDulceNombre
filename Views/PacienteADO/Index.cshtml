@@ -59,7 +59,7 @@
         <div class="card-body p-0">
             <!--
                 TABLA DE PACIENTES: Muestra lista de pacientes o estado vacío
-                ESTRUCTURA: Tabla responsive con columnas ID, Nombre, Email, Teléfono, Estado, Acciones
+                ESTRUCTURA: Tabla responsive con columnas ID, Nombre, Cédula, Email, Teléfono, Estado, Acciones
             -->
             @if (Model.Any())
             {
@@ -69,6 +69,7 @@
                             <tr>
                                 <th class="ps-4 py-3 fw-semibold text-primary">ID</th>
                                 <th class="py-3 fw-semibold text-primary">Nombre</th>
+                                <th class="py-3 fw-semibold text-primary">Cédula</th>
                                 <th class="py-3 fw-semibold text-primary">Email</th>
                                 <th class="py-3 fw-semibold text-primary">Teléfono</th>
                                 <th class="py-3 fw-semibold text-primary">Estado</th>
@@ -95,6 +96,7 @@
                                             </div>
                                         </div>
                                     </td>
+                                    <td class="text-nowrap">@(string.IsNullOrEmpty(paciente.Cedula) ? "N/A" : paciente.CedulaFormateada)</td>
                                     <td>@paciente.Email</td>
                                     <td>@(string.IsNullOrEmpty(paciente.Telefono) ? "N/A" : paciente.Telefono)</td>
                                     <td>
