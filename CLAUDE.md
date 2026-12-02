@@ -11,16 +11,23 @@ ASP.NET Core 8 MVC web app (single project, no test project) for managing a dent
 ```bash
 dotnet restore
 dotnet build
-dotnet run                 # http://localhost:5237 and https://localhost:7237 (hardcoded in Program.cs via UseUrls)
+dotnet run                 # http://localhost:5237 and https://localhost:7237 (hardcoded in Program.cs via UseUrls; HTTP redirects to HTTPS)
+dotnet test ClinicaDentalDulceNombre.Tests                                                   # xUnit tests
+dotnet test ClinicaDentalDulceNombre.Tests --filter "FullyQualifiedName~CedulaHelperTests"   # single class
 ```
 
-There are no automated tests or linters configured.
+- The xUnit project `ClinicaDentalDulceNombre.Tests/` lives *inside* the web project folder, so `ClinicaDentalDulceNombre.csproj` explicitly removes `ClinicaDentalDulceNombre.Tests\**` from its items. Keep that exclusion if the folder moves or new test projects are added.
+- If the app is running (from `dotnet run` or Visual Studio), building fails with MSB3021/MSB3027 because `bin\Debug\net8.0\ClinicaDentalDulceNombre.exe`/`.dll` are locked; these are not compile errors. Build to another folder instead (`-p:OutDir=<other dir>`) or stop the app.
+- No linters are configured.
 
 ## Database
 
 - SQL Server, connection string `DefaultConnection` in `appsettings.json` (points at a local `SQLEXPRESS` instance, database `bdClinicaDental`, Windows auth).
 - `Database/esquema_inicial.sql` is an SSMS-generated script of the full schema: 12 tables plus every stored procedure the code calls (`sp_listar_pacientes`, `sp_obtener_paciente_por_id`, etc.). It starts with `USE [bdClinicaDental]` (no `CREATE DATABASE`) and contains no seed data. It is encoded in Windows-1252, not UTF-8 — preserve that encoding when editing so accented characters don't break.
-- Most data access goes through these stored procedures. When adding or changing a repository method, update the matching SP in this script too, and remember the change must also be applied to the live SQL Server database.
+- Schema changes after the baseline go in numbered, re-runnable scripts under `Database/migraciones/` (e.g. `001_agregar_cedula_pacientes.sql`), same Windows-1252 encoding. The user runs them manually in SSMS — never execute SQL against the database. Deploy order: SQL first, then code (new SP parameters get `= NULL` defaults so old callers keep working).
+- Most data access goes through these stored procedures. When adding or changing a repository method, add a migration that alters the matching SP.
+- SP write operations return an `@p_respuesta` OUTPUT code. For patients: `1` ok, `0` duplicate email, `-1` error, `-2` not found, `-3` duplicate cédula (mapped to `ResultadoPaciente` in `PacienteADORepository.cs`).
+- Patient cédula: Costa Rican cédula física, stored as 9 digits without dashes, displayed `X-XXXX-XXXX`. Normalize/validate/format via `Helpers/CedulaHelper.cs`; `wwwroot/js/cedula-mask.js` formats any `<input data-cedula-mask>`. Optional in admin forms, required in `Auth/Register`.
 - EF Core SqlServer is referenced in the csproj but **not used**; there is no DbContext or migrations. All data access is raw ADO.NET (`Microsoft.Data.SqlClient`).
 
 ## Architecture
