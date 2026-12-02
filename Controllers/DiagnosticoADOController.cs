@@ -395,35 +395,6 @@ namespace ClinicaDentalDulceNombre.Controllers
             }
         }
 
-        // Endpoint para debug - usado durante el desarrollo
-        [HttpPost]
-        public IActionResult DebugCita(int idCita)
-        {
-            try
-            {
-                var cita = _repo.GetCitaById(idCita);
-                if (cita != null)
-                {
-                    return Json(new
-                    {
-                        success = true,
-                        pacienteId = cita.paciente_id,
-                        doctorId = cita.doctor_id,
-                        pacienteNombre = cita.paciente_nombre,
-                        doctorNombre = cita.doctor_nombre
-                    });
-                }
-                else
-                {
-                    return Json(new { success = false, message = "Cita no encontrada" });
-                }
-            }
-            catch (Exception ex)
-            {
-                return Json(new { success = false, message = ex.Message });
-            }
-        }
-
         // Verifica si ya existe diagnóstico para una cita
         // Usado por JavaScript para prevenir duplicados
         [HttpPost]
