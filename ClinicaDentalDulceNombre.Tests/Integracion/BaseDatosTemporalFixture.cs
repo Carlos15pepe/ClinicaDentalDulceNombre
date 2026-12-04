@@ -45,28 +45,12 @@ namespace ClinicaDentalDulceNombre.Tests.Integracion
             var aplicados = new List<string>();
             try
             {
-                var raiz = BuscarRaizDelProyecto();
-                var scripts = new List<string> { Path.Combine(raiz, "Database", "esquema_inicial.sql") };
-                scripts.AddRange(Directory.GetFiles(Path.Combine(raiz, "Database", "migraciones"), "*.sql")
-                    .OrderBy(f => Path.GetFileName(f), StringComparer.Ordinal));
+                var scripts = new List<string> { Path.Combine(RutaDatabase, "esquema_inicial.sql") };
+                scripts.AddRange(RutasMigraciones());
 
-                using var conexion = new SqlConnection(CadenaConexion);
-                conexion.Open();
                 foreach (var ruta in scripts)
                 {
-                    var script = ScriptSql.ApuntarABaseTemporal(ScriptSql.LeerWindows1252(ruta), NombreBase);
-                    foreach (var lote in ScriptSql.DividirEnLotes(script))
-                    {
-                        try
-                        {
-                            Ejecutar(conexion, lote);
-                        }
-                        catch (SqlException ex)
-                        {
-                            throw new InvalidOperationException(
-                                $"Falló {Path.GetFileName(ruta)} en la base temporal: {ex.Message}\n--- Lote ---\n{Recortar(lote)}", ex);
-                        }
-                    }
+                    AplicarScript(ruta);
                     aplicados.Add(Path.GetFileName(ruta));
                 }
             }
@@ -76,6 +60,34 @@ namespace ClinicaDentalDulceNombre.Tests.Integracion
                 throw;
             }
             ScriptsAplicados = aplicados;
+        }
+
+        // Carpeta Database/ del proyecto web
+        public static string RutaDatabase => Path.Combine(BuscarRaizDelProyecto(), "Database");
+
+        // Database/migraciones/*.sql en orden de nombre
+        public static IReadOnlyList<string> RutasMigraciones() =>
+            Directory.GetFiles(Path.Combine(RutaDatabase, "migraciones"), "*.sql")
+                .OrderBy(f => Path.GetFileName(f), StringComparer.Ordinal)
+                .ToList();
+
+        // Ejecuta un script de Database/ en la base temporal (también sirve para probar que es repetible)
+        public void AplicarScript(string ruta)
+        {
+            var script = ScriptSql.ApuntarABaseTemporal(ScriptSql.LeerWindows1252(ruta), NombreBase);
+            using var conexion = AbrirConexion();
+            foreach (var lote in ScriptSql.DividirEnLotes(script))
+            {
+                try
+                {
+                    Ejecutar(conexion, lote);
+                }
+                catch (SqlException ex)
+                {
+                    throw new InvalidOperationException(
+                        $"Falló {Path.GetFileName(ruta)} en la base temporal: {ex.Message}\n--- Lote ---\n{Recortar(lote)}", ex);
+                }
+            }
         }
 
         public SqlConnection AbrirConexion()
@@ -199,6 +211,15 @@ namespace ClinicaDentalDulceNombre.Tests.Integracion
     public sealed class HechoIntegracionAttribute : FactAttribute
     {
         public HechoIntegracionAttribute()
+        {
+            if (BaseDatosTemporalFixture.MotivoOmision is { } motivo) Skip = motivo;
+        }
+    }
+
+    // [Theory] con la misma regla de omisión que HechoIntegracion
+    public sealed class TeoriaIntegracionAttribute : TheoryAttribute
+    {
+        public TeoriaIntegracionAttribute()
         {
             if (BaseDatosTemporalFixture.MotivoOmision is { } motivo) Skip = motivo;
         }
