@@ -1,6 +1,8 @@
 ﻿using ClinicaDentalDulceNombre.Data;
 using ClinicaDentalDulceNombre.Models;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
+using ClinicaDentalDulceNombre.Helpers;
 using System.Diagnostics;
 using Microsoft.AspNetCore.Hosting;
 
@@ -10,6 +12,8 @@ namespace ClinicaDentalDulceNombre.Controllers
     //   Versión inicial con CRUD básico
     //  Agregado manejo de imágenes y reportes PDF
     // 
+    // Solo personal de la clínica (Doctor/Administrador); un Paciente recibe Acceso denegado
+    [Authorize(Roles = Roles.Personal)]
     public class DiagnosticoADOController : Controller
     {
         private readonly DiagnosticoADORepository _repo;

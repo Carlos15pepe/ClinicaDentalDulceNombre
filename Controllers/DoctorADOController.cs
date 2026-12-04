@@ -1,6 +1,8 @@
 ﻿using ClinicaDentalDulceNombre.Data;
 using ClinicaDentalDulceNombre.Models;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
+using ClinicaDentalDulceNombre.Helpers;
 
 namespace ClinicaDentalDulceNombre.Controllers
 {
@@ -8,6 +10,8 @@ namespace ClinicaDentalDulceNombre.Controllers
     //   Versión inicial con CRUD básico
     //  Gestión completa del personal médico
     // 
+    // Solo personal de la clínica (Doctor/Administrador); un Paciente recibe Acceso denegado
+    [Authorize(Roles = Roles.Personal)]
     public class DoctorADOController : Controller
     {
         private readonly DoctorADORepository _repo;

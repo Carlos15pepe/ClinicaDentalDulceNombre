@@ -1,25 +1,34 @@
-using System.Diagnostics;
+Ôªøusing System.Diagnostics;
 using ClinicaDentalDulceNombre.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ClinicaDentalDulceNombre.Controllers
 {
-    // Controlador principal de la aplicaciÛn 
-    // AquÌ manejamos las p·ginas que todos ven al entrar
+    // Controlador principal de la aplicaci√≥n
+    // Aqu√≠ manejamos las p√°ginas que todos ven al entrar.
+    // Las acciones existentes son p√∫blicas ([AllowAnonymous]); una acci√≥n nueva
+    // queda protegida por defecto gracias al [Authorize] del controlador.
+    [Authorize]
     public class HomeController : Controller
     {
         // Nuestro sistema de registro - como un diario donde anotamos lo importante
         private readonly ILogger<HomeController> _logger;
 
+        // Entorno web: nos da la ruta real de wwwroot sin depender del directorio actual
+        private readonly IWebHostEnvironment _env;
+
         // Al crear el controlador, recibimos el logger listo para usar
         // Es como tener un asistente que toma notas de todo lo que pasa
-        public HomeController(ILogger<HomeController> logger)
+        public HomeController(ILogger<HomeController> logger, IWebHostEnvironment env)
         {
             _logger = logger;
+            _env = env;
         }
 
-        // P·gina de inicio - lo primero que ven los usuarios al llegar
-        // Es como el recibidor de nuestra clÌnica virtual
+        // P√°gina de inicio - lo primero que ven los usuarios al llegar
+        // Es como el recibidor de nuestra cl√≠nica virtual
+        [AllowAnonymous]
         public IActionResult Index()
         {
             return View();
@@ -27,18 +36,20 @@ namespace ClinicaDentalDulceNombre.Controllers
 
         // Permite descargar el manual de usuario en PDF
         // Los usuarios pueden llevarse las instrucciones del sistema
+        [AllowAnonymous]
         public IActionResult DescargarManual()
         {
             try
             {
-                // Buscamos el archivo en nuestra carpeta de documentos
-                string filePath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "documentos", "ManualdeUsuarioClinicaDentalDulceNombre.pdf");
+                // Buscamos el archivo en wwwroot/documentos (WebRootPath funciona
+                // aunque la app se ejecute desde otra carpeta, p. ej. IIS o un servicio)
+                string filePath = Path.Combine(_env.WebRootPath, "documentos", "ManualdeUsuarioClinicaDentalDulceNombre.pdf");
 
                 // Verificamos que el archivo realmente exista
                 if (!System.IO.File.Exists(filePath))
                 {
                     _logger.LogError($"Archivo de manual no encontrado: {filePath}");
-                    TempData["ErrorDescarga"] = "El manual no est· disponible en este momento.";
+                    TempData["ErrorDescarga"] = "El manual no est√° disponible en este momento.";
                     return RedirectToAction("Index");
                 }
 
@@ -58,14 +69,25 @@ namespace ClinicaDentalDulceNombre.Controllers
             }
         }
 
-        // P·gina de polÌticas de privacidad - aquÌ explicamos cÛmo cuidamos los datos
+        // P√°gina de pol√≠ticas de privacidad - aqu√≠ explicamos c√≥mo cuidamos los datos
+        [AllowAnonymous]
         public IActionResult Privacy()
         {
             return View();
         }
 
-        // P·gina que muestra cuando ocurre un error inesperado
-        // En lugar de detalles tÈcnicos, damos una experiencia tranquila al usuario
+        // P√°gina a la que redirige la cookie de autenticaci√≥n (AccessDeniedPath)
+        // cuando un usuario con sesi√≥n intenta entrar a una secci√≥n de otro rol
+        [AllowAnonymous]
+        public IActionResult AccessDenied()
+        {
+            Response.StatusCode = StatusCodes.Status403Forbidden;
+            return View();
+        }
+
+        // P√°gina que muestra cuando ocurre un error inesperado
+        // En lugar de detalles t√©cnicos, damos una experiencia tranquila al usuario
+        [AllowAnonymous]
         [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
         public IActionResult Error()
         {

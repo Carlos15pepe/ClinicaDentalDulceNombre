@@ -1,6 +1,8 @@
 ﻿using ClinicaDentalDulceNombre.Data;
 using ClinicaDentalDulceNombre.Models;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
+using ClinicaDentalDulceNombre.Helpers;
 using System.Diagnostics;
 
 namespace ClinicaDentalDulceNombre.Controllers
@@ -8,6 +10,8 @@ namespace ClinicaDentalDulceNombre.Controllers
     // Controlador para la bitácora del sistema - Creado por Carlos Rodriguez
     //  Versión inicial con visualización básica 
     //  Agregado filtrado y reportes PDF 
+    // Solo personal de la clínica (Doctor/Administrador); un Paciente recibe Acceso denegado
+    [Authorize(Roles = Roles.Personal)]
     public class BitacoraADOController : Controller
     {
         private readonly BitacoraADORepository _repo;

@@ -1,0 +1,31 @@
+@{
+    ViewData["Title"] = "Acceso denegado";
+}
+
+<!--
+    PÁGINA DE ACCESO DENEGADO
+    Se muestra cuando un usuario con sesión intenta entrar a una sección
+    reservada para otro rol (AccessDeniedPath en Program.cs)
+-->
+<div class="container mt-5">
+    <div class="row">
+        <div class="col-md-8 col-lg-6 mx-auto text-center">
+            <div class="card border-danger shadow-sm">
+                <div class="card-body p-5">
+                    <i class="fas fa-lock fa-4x text-danger mb-4"></i>
+                    <h2 class="text-danger mb-3">Acceso denegado</h2>
+                    <p class="lead text-dark">No tiene permiso para acceder a esta sección.</p>
+                    <p class="text-muted mb-4">
+                        Si cree que se trata de un error, contacte al administrador de la clínica.
+                    </p>
+                    <a class="btn btn-primary me-2" asp-controller="Home" asp-action="Index">
+                        <i class="fas fa-home me-2"></i>Volver al inicio
+                    </a>
+                    <a class="btn btn-outline-secondary" asp-controller="AyudaADO" asp-action="Contacto">
+                        <i class="fas fa-life-ring me-2"></i>Contactar soporte
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

@@ -3,6 +3,7 @@ using ClinicaDentalDulceNombre.Models;
 using ClinicaDentalDulceNombre.Services;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.SqlClient;
@@ -13,7 +14,10 @@ using System.Security.Claims;
 namespace ClinicaDentalDulceNombre.Controllers
 {
     // Controlador de autenticación - maneja login, registro y recuperación de contraseña
-    // Creado por Carlos Rodriguez 
+    // Creado por Carlos Rodriguez
+    // Login, registro y recuperación de contraseña son públicos ([AllowAnonymous] por acción).
+    // Logout exige sesión. No usar [AllowAnonymous] a nivel de clase: anularía el [Authorize].
+    [Authorize]
     public class AuthController : Controller
     {
         private readonly IConfiguration _configuration;
@@ -29,6 +33,7 @@ namespace ClinicaDentalDulceNombre.Controllers
         }
 
         // Página de login - si ya está logueado, lo redirigimos al home
+        [AllowAnonymous]
         public IActionResult Login()
         {
             try
@@ -50,9 +55,12 @@ namespace ClinicaDentalDulceNombre.Controllers
 
         // Procesa el formulario de login
         // El ValidateAntiForgeryToken protege contra ataques CSRF
+        // returnUrl llega en la query (?ReturnUrl=...) cuando el usuario fue redirigido
+        // al login desde una página protegida; el formulario se envía a la misma URL.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Login(string email, string password, bool rememberMe = false)
+        [AllowAnonymous]
+        public async Task<IActionResult> Login(string email, string password, bool rememberMe = false, string? returnUrl = null)
         {
             try
             {
@@ -95,6 +103,11 @@ namespace ClinicaDentalDulceNombre.Controllers
                     _logger.LogInformation($"Usuario {email} autenticado exitosamente como {user.Tipo}");
 
                     TempData["Success"] = $"Bienvenido, {user.Nombre}! Has iniciado sesión como {user.Tipo}.";
+
+                    if (EsReturnUrlValido(returnUrl))
+                    {
+                        return LocalRedirect(returnUrl!);
+                    }
                     return RedirectToAction("Index", "Home");
                 }
                 else if (user != null && !user.Activo)
@@ -117,6 +130,7 @@ namespace ClinicaDentalDulceNombre.Controllers
         }
 
         // Formulario de registro para nuevos pacientes
+        [AllowAnonymous]
         public IActionResult Register()
         {
             return View();
@@ -125,6 +139,7 @@ namespace ClinicaDentalDulceNombre.Controllers
         // Procesa el registro de nuevos pacientes
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [AllowAnonymous]
         public async Task<IActionResult> Register(ClinicaDentalDulceNombre.Models.RegisterViewModel model)
         {
             try
@@ -256,6 +271,7 @@ namespace ClinicaDentalDulceNombre.Controllers
         }
 
         // Formulario para recuperar contraseña
+        [AllowAnonymous]
         public IActionResult ForgotPassword()
         {
             return View();
@@ -264,6 +280,7 @@ namespace ClinicaDentalDulceNombre.Controllers
         // Inicia el proceso de recuperación de contraseña
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [AllowAnonymous]
         public async Task<IActionResult> ForgotPassword(string email)
         {
             try
@@ -309,6 +326,7 @@ namespace ClinicaDentalDulceNombre.Controllers
         }
 
         // Muestra el formulario para resetear contraseña
+        [AllowAnonymous]
         public IActionResult ResetPassword(string token, string email)
         {
             try
@@ -338,6 +356,7 @@ namespace ClinicaDentalDulceNombre.Controllers
         // Procesa el reseteo de contraseña
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [AllowAnonymous]
         public async Task<IActionResult> ResetPassword(ResetPasswordModel model)
         {
             try
@@ -385,6 +404,18 @@ namespace ClinicaDentalDulceNombre.Controllers
         }
 
         // ========== MÉTODOS PRIVADOS ==========
+
+        // Decide si después del login se puede volver a returnUrl:
+        // - Solo URLs locales (Url.IsLocalUrl), para evitar redirecciones abiertas a otros sitios.
+        // - Nunca a rutas de /Auth/: si la sesión expiró y el usuario pulsó "Cerrar sesión",
+        //   llega ReturnUrl=/Auth/Logout, que por GET da 404; volver a Login/Register tampoco sirve.
+        private bool EsReturnUrlValido(string? returnUrl)
+        {
+            return !string.IsNullOrEmpty(returnUrl)
+                && Url.IsLocalUrl(returnUrl)
+                // TrimStart('~'): IsLocalUrl también acepta la forma "~/Auth/..."
+                && !returnUrl.TrimStart('~').StartsWith("/Auth/", StringComparison.OrdinalIgnoreCase);
+        }
 
         // Verifica las credenciales del usuario contra la base de datos
         private async Task<UserInfo> AuthenticateUser(string email, string password)

@@ -201,43 +201,5 @@ namespace ClinicaDentalDulceNombre.Controllers
                 Calificacion = 4.8
             };
         }
-
-        // Herramienta de debug - útil durante el desarrollo
-        // Muestra toda la información del usuario autenticado
-        [HttpGet]
-        [Route("/debug-user-info")]
-        public IActionResult DebugUserInfo()
-        {
-            var debugInfo = new
-            {
-                UserIdentity = new
-                {
-                    IsAuthenticated = User.Identity.IsAuthenticated,
-                    Name = User.Identity.Name,
-                    AuthenticationType = User.Identity.AuthenticationType
-                },
-                Claims = User.Claims.Select(c => new { Type = c.Type, Value = c.Value }).ToList(),
-                SpecificClaims = new
-                {
-                    EmailClaim = User.FindFirstValue(ClaimTypes.Email),
-                    NameIdentifier = User.FindFirstValue(ClaimTypes.NameIdentifier),
-                    Role = User.FindFirstValue(ClaimTypes.Role)
-                }
-            };
-
-            return Json(debugInfo);
-        }
-
-        // Formulario para editar perfil - por implementar
-        public IActionResult Editar()
-        {
-            return View();
-        }
-
-        // Formulario para cambiar contraseña - por implementar
-        public IActionResult CambiarPassword()
-        {
-            return View();
-        }
     }
 }

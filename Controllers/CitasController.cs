@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
+using ClinicaDentalDulceNombre.Helpers;
 using ClinicaDentalDulceNombre.Data;
 using ClinicaDentalDulceNombre.Models;
 
@@ -7,7 +8,8 @@ namespace ClinicaDentalDulceNombre.Controllers
 {
     // Controlador secundario para gestión de citas - Creado por Carlos Rodriguez
     //  Versión inicial con CRUD básico 
-    [Authorize] // Solo usuarios logueados pueden usar estas funciones
+    // Solo personal de la clínica (Doctor/Administrador); un Paciente recibe Acceso denegado
+    [Authorize(Roles = Roles.Personal)]
     public class CitasController : Controller
     {
         private readonly CitaADORepository _repo;

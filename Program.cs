@@ -2,6 +2,7 @@
 using ClinicaDentalDulceNombre.Models;
 using ClinicaDentalDulceNombre.Services;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authorization;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -51,7 +52,14 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         options.SlidingExpiration = true;
     });
 
-builder.Services.AddAuthorization();
+// Política global: toda acción requiere sesión iniciada salvo las marcadas con [AllowAnonymous].
+// Así un controlador nuevo queda protegido aunque se olvide el atributo [Authorize].
+builder.Services.AddAuthorization(options =>
+{
+    options.FallbackPolicy = new AuthorizationPolicyBuilder()
+        .RequireAuthenticatedUser()
+        .Build();
+});
 
 // Configurar sesión
 builder.Services.AddSession(options =>
@@ -83,8 +91,8 @@ app.UseHttpsRedirection();
 app.UseStaticFiles();
 app.UseRouting();
 app.UseAuthentication();
-app.UseAuthorization();
 app.UseSession();
+app.UseAuthorization();
 
 app.MapControllerRoute(
     name: "default",
