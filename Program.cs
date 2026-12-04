@@ -26,6 +26,7 @@ builder.Services.AddScoped<PacienteADORepository>();
 builder.Services.AddScoped<DoctorADORepository>();
 builder.Services.AddScoped<CitaADORepository>();
 builder.Services.AddScoped<DiagnosticoADORepository>();
+builder.Services.AddScoped<OdontogramaADORepository>();
 builder.Services.AddScoped<PdfGeneratorService>();
 builder.Services.AddScoped<BitacoraADORepository>();
 builder.Services.AddScoped<AyudaADORepository>();

@@ -9,8 +9,13 @@ namespace ClinicaDentalDulceNombre.Tests.Integracion
     public class Migracion004OdontogramaTests
     {
         private readonly BaseDatosTemporalFixture _bd;
+        private readonly DatosPrueba _datos;
 
-        public Migracion004OdontogramaTests(BaseDatosTemporalFixture bd) => _bd = bd;
+        public Migracion004OdontogramaTests(BaseDatosTemporalFixture bd)
+        {
+            _bd = bd;
+            _datos = new DatosPrueba(bd);
+        }
 
         // ---------- datos de prueba ----------
 
@@ -25,52 +30,11 @@ namespace ClinicaDentalDulceNombre.Tests.Integracion
                 .Select(p => new Marca(byte.Parse(p[0]), p[1].Length == 0 ? null : p[1], p[2], p[3]))
                 .ToList();
 
-        private int Escalar(string sql, params (string Nombre, object? Valor)[] parametros)
-        {
-            using var conexion = _bd.AbrirConexion();
-            using var cmd = new SqlCommand(sql, conexion);
-            foreach (var (nombre, valor) in parametros) cmd.Parameters.AddWithValue(nombre, valor ?? DBNull.Value);
-            return Convert.ToInt32(cmd.ExecuteScalar());
-        }
+        private int CrearPaciente() => _datos.CrearPaciente();
 
-        private int CrearPaciente()
-        {
-            var sufijo = Guid.NewGuid().ToString("N")[..12];
-            var idRol = Escalar(
-                "IF NOT EXISTS (SELECT 1 FROM dbo.Roles WHERE nombre_rol = 'Paciente') " +
-                "INSERT INTO dbo.Roles (nombre_rol) VALUES ('Paciente'); " +
-                "SELECT id_rol FROM dbo.Roles WHERE nombre_rol = 'Paciente'");
-            return Escalar(
-                "INSERT INTO dbo.Pacientes (id_rol, nombre, email, activo) OUTPUT inserted.id_paciente " +
-                "VALUES (@rol, 'Paciente odontograma', @email, 1)",
-                ("@rol", idRol), ("@email", $"odo.{sufijo}@prueba.local"));
-        }
+        private int CrearDiagnostico(int idPaciente, DateTime fechaCita) => _datos.CrearDiagnostico(idPaciente, fechaCita);
 
-        // Crea doctor, tratamiento, cita completada y diagnóstico; devuelve el id del diagnóstico
-        private int CrearDiagnostico(int idPaciente, DateTime fechaCita)
-        {
-            var sufijo = Guid.NewGuid().ToString("N")[..12];
-            var idRol = Escalar(
-                "IF NOT EXISTS (SELECT 1 FROM dbo.Roles WHERE nombre_rol = 'Doctor') " +
-                "INSERT INTO dbo.Roles (nombre_rol) VALUES ('Doctor'); " +
-                "SELECT id_rol FROM dbo.Roles WHERE nombre_rol = 'Doctor'");
-            var idDoctor = Escalar(
-                "INSERT INTO dbo.Doctores (id_rol, nombre, email, activo) OUTPUT inserted.id_doctor " +
-                "VALUES (@rol, 'Doctor odontograma', @email, 1)",
-                ("@rol", idRol), ("@email", $"doc.{sufijo}@prueba.local"));
-            var idTratamiento = Escalar(
-                "INSERT INTO dbo.Tratamientos (nombre_tratamiento) OUTPUT inserted.id_tratamiento VALUES ('Revisión')");
-            var idCita = Escalar(
-                "INSERT INTO dbo.Citas (id_paciente, id_doctor, fecha_hora, motivo, estado) OUTPUT inserted.id_cita " +
-                "VALUES (@p, @d, @f, 'Control', 'completada')",
-                ("@p", idPaciente), ("@d", idDoctor), ("@f", fechaCita));
-            return Escalar(
-                "INSERT INTO dbo.Diagnosticos (id_cita, id_paciente, id_doctor, id_tratamiento, fecha_diagnostico) " +
-                "OUTPUT inserted.id_diagnostico VALUES (@c, @p, @d, @t, GETDATE())",
-                ("@c", idCita), ("@p", idPaciente), ("@d", idDoctor), ("@t", idTratamiento));
-        }
-
-        private int CrearDiagnostico() => CrearDiagnostico(CrearPaciente(), new DateTime(2026, 11, 20, 9, 0, 0));
+        private int CrearDiagnostico() => _datos.CrearDiagnostico();
 
         private ResultadoGuardar Guardar(int idDiagnostico, string denticion, IEnumerable<Marca> marcas, string? observaciones = null)
         {
@@ -142,9 +106,7 @@ namespace ClinicaDentalDulceNombre.Tests.Integracion
             return filas;
         }
 
-        private void EnvejecerOdontograma(int idOdontograma, int minutos) =>
-            _bd.EjecutarEscalar(
-                $"UPDATE dbo.Odontogramas SET fecha_registro = DATEADD(MINUTE, -{minutos}, GETDATE()) WHERE id_odontograma = {idOdontograma}");
+        private void EnvejecerOdontograma(int idOdontograma, int minutos) => _datos.EnvejecerOdontograma(idOdontograma, minutos);
 
         // ---------- catálogos ----------
 
