@@ -511,24 +511,12 @@ namespace ClinicaDentalDulceNombre.Controllers
                                     return null;
                                 }
                             }
-                            catch (FormatException ex)
+                            catch (FormatException)
                             {
-                                _logger.LogError(ex, "Hash corrupto - no es un Base64 válido");
-
-                                // Solo para desarrollo - autenticación con texto plano
-                                if (storedHash == password)
-                                {
-                                    _logger.LogWarning("Autenticación con texto plano (SOLO DESARROLLO)");
-                                    return new UserInfo
-                                    {
-                                        Id = Convert.ToInt32(id),
-                                        Nombre = nombre,
-                                        Email = email,
-                                        Tipo = tipo,
-                                        Activo = Convert.ToBoolean(activo)
-                                    };
-                                }
-
+                                // password_hash no es un hash de Identity (p. ej. una contraseña guardada
+                                // en texto plano). Nunca se compara en texto plano: el usuario debe
+                                // recuperar el acceso con "Olvidé mi contraseña", que guarda un hash válido.
+                                _logger.LogWarning("password_hash con formato inválido para el usuario {Tipo} {Id}; se rechaza el inicio de sesión", tipo, id);
                                 return null;
                             }
                         }
