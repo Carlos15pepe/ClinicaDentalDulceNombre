@@ -121,6 +121,24 @@ namespace ClinicaDentalDulceNombre.Helpers
             _ => denticion
         };
 
+        // ---------- dentición sugerida ----------
+
+        // Para un odontograma nuevo sin uno anterior que precargar: según la edad del paciente
+        // en la fecha de la cita. Menos de 6 años: temporal; de 6 a 12: mixta; si no, permanente.
+        // Es solo el valor inicial del formulario; el doctor lo puede cambiar.
+        public static string DenticionSugerida(DateTime? fechaNacimiento, DateTime fecha)
+        {
+            if (fechaNacimiento is not { } nacimiento || nacimiento > fecha)
+                return OdontogramaDenticion.Permanente;
+
+            var edad = fecha.Year - nacimiento.Year;
+            if (nacimiento.Date > fecha.Date.AddYears(-edad)) edad--;
+
+            return edad < 6 ? OdontogramaDenticion.Temporal
+                : edad < 13 ? OdontogramaDenticion.Mixta
+                : OdontogramaDenticion.Permanente;
+        }
+
         // ---------- plazo de edición ----------
 
         // Mismo criterio que el procedimiento: editable mientras ahora < fecha_registro + 24 h.

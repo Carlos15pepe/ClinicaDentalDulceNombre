@@ -99,3 +99,19 @@
         print-color-adjust: exact;
     }
 }
+
+/* Editor (Views/OdontogramaADO/Editar.cshtml + wwwroot/js/odontograma.js) */
+.odontograma-editor .odo-cara {
+    cursor: pointer;
+}
+
+.odontograma-editor .odo-cara:hover {
+    stroke: #fd7e14;
+    stroke-width: 2;
+}
+
+.odontograma-editor .odo-cara:focus {
+    outline: none;
+    stroke: #fd7e14;
+    stroke-width: 3;
+}

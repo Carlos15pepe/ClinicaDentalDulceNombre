@@ -142,6 +142,25 @@ namespace ClinicaDentalDulceNombre.Tests
             Assert.Equal(derecha, OdontogramaHelper.MesialALaDerecha(diente));
         }
 
+        // ---------- dentición sugerida ----------
+
+        [Theory]
+        [InlineData("2023-11-21", "T")]   // 2 años
+        [InlineData("2020-11-21", "T")]   // 5 años (cumple 6 al día siguiente)
+        [InlineData("2020-11-20", "M")]   // cumple 6 el día de la cita
+        [InlineData("2014-11-21", "M")]   // 11 años
+        [InlineData("2013-11-21", "M")]   // 12 años
+        [InlineData("2013-11-20", "P")]   // cumple 13
+        [InlineData("1990-01-01", "P")]
+        [InlineData("2027-01-01", "P")]   // fecha de nacimiento posterior a la cita: dato inválido
+        [InlineData(null, "P")]           // sin fecha de nacimiento
+        public void DenticionSugerida_SegunLaEdadEnLaFechaDeLaCita(string? nacimiento, string esperada)
+        {
+            var fecha = nacimiento is null ? (DateTime?)null : DateTime.Parse(nacimiento, System.Globalization.CultureInfo.InvariantCulture);
+
+            Assert.Equal(esperada, OdontogramaHelper.DenticionSugerida(fecha, new DateTime(2026, 11, 20, 9, 0, 0)));
+        }
+
         // ---------- plazo de 24 horas ----------
 
         [Fact]

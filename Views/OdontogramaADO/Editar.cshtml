@@ -1,0 +1,199 @@
+@model ClinicaDentalDulceNombre.Models.OdontogramaEditarVistaModelo
+@using ClinicaDentalDulceNombre.Helpers
+@{
+    /*
+        VISTA: Editar.cshtml - Registrar o editar el odontograma de una consulta (solo personal)
+        El SVG lo dibuja el servidor (_Odontograma.cshtml, una vista por dentición) y
+        wwwroot/js/odontograma.js lo vuelve interactivo. Al enviar, el JavaScript escribe las marcas
+        en el campo oculto MarcasJson; el servidor las valida de nuevo (OdontogramaHelper.Validar y
+        sp_guardar_odontograma) y rechaza la edición si pasaron más de 24 horas desde el registro.
+    */
+    ViewData["Title"] = Model.EsNuevo ? "Registrar odontograma" : "Editar odontograma";
+    var denticiones = new[] { OdontogramaDenticion.Permanente, OdontogramaDenticion.Temporal, OdontogramaDenticion.Mixta };
+    var estadosCara = OdontogramaHelper.Estados.Where(e => e.EsDeCara).ToList();
+    var estadosDiente = OdontogramaHelper.Estados.Where(e => !e.EsDeCara).ToList();
+}
+
+<link rel="stylesheet" href="~/css/odontograma.css" asp-append-version="true" />
+
+<div class="container-fluid px-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+            <h2 class="fw-bold text-primary mb-1"><i class="fas fa-tooth me-2"></i>@ViewData["Title"]</h2>
+            <p class="text-muted mb-0">
+                @Model.PacienteNombre · Cita del @Model.CitaFecha · @NombreDoctorHelper.ConTitulo(Model.DoctorNombre)
+            </p>
+        </div>
+        <div>
+            @if (Model.IdOdontograma is { } idExistente)
+            {
+                <a asp-action="Ver" asp-route-id="@idExistente" class="btn btn-outline-secondary"><i class="fas fa-arrow-left me-2"></i>Cancelar</a>
+            }
+            else
+            {
+                <a asp-action="Historial" asp-route-id="@Model.IdPaciente" class="btn btn-outline-secondary"><i class="fas fa-arrow-left me-2"></i>Cancelar</a>
+            }
+        </div>
+    </div>
+
+    @if (Model.EditableHasta is { } hasta)
+    {
+        <div class="alert alert-warning py-2">
+            <i class="fas fa-clock me-2"></i>Se puede editar hasta el @hasta.ToString("dd/MM/yyyy HH:mm"). Después quedará en solo lectura.
+        </div>
+    }
+    @if (Model.PrecargadoDeFechaCita is { } precargado)
+    {
+        <div class="alert alert-info py-2" data-odontograma-precarga>
+            <i class="fas fa-copy me-2"></i>Se precargaron @Model.PrecargadoCantidad hallazgo(s) del odontograma de la cita del @precargado.ToString("dd/MM/yyyy"). Revíselos y ajuste lo que haya cambiado antes de guardar.
+        </div>
+    }
+
+    @if (!ViewData.ModelState.IsValid)
+    {
+        <div class="alert alert-danger" role="alert">
+            <div asp-validation-summary="All" class="mb-0"></div>
+        </div>
+    }
+
+    <form asp-action="Editar" asp-route-id="@Model.IdDiagnostico" method="post">
+        <div data-odontograma-editor>
+            <script type="application/json" data-odontograma-catalogo>@Html.Raw(OdontogramaDibujo.CatalogoEditorJson())</script>
+            <input type="hidden" name="MarcasJson" value="@Model.MarcasJson" />
+
+            <noscript>
+                <div class="alert alert-danger">El editor del odontograma necesita JavaScript activado.</div>
+            </noscript>
+
+            <div class="card shadow-sm border-0 mb-3">
+                <div class="card-body">
+                    <div class="row g-3">
+                        <fieldset class="col-lg-2">
+                            <legend class="fs-6 fw-semibold">Dentición</legend>
+                            @foreach (var d in denticiones)
+                            {
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="Denticion" id="denticion-@d" value="@d" checked="@(Model.Denticion == d)" />
+                                    <label class="form-check-label" for="denticion-@d">@(char.ToUpper(OdontogramaHelper.NombreDenticion(d)[0]) + OdontogramaHelper.NombreDenticion(d)[1..])</label>
+                                </div>
+                            }
+                        </fieldset>
+
+                        <fieldset class="col-lg-7">
+                            <legend class="fs-6 fw-semibold">Hallazgo</legend>
+                            <div class="d-flex flex-wrap gap-1 mb-1" role="group" aria-label="Hallazgos por cara">
+                                <span class="small text-muted me-1 align-self-center">Por cara:</span>
+                                @for (var i = 0; i < estadosCara.Count; i++)
+                                {
+                                    var e = estadosCara[i];
+                                    <input type="radio" class="btn-check" name="herramienta" id="herr-@e.Codigo" value="@e.Codigo" autocomplete="off" checked="@(i == 0)" />
+                                    <label class="btn btn-sm btn-outline-dark" for="herr-@e.Codigo"><span class="odo-letra-leyenda me-1">@OdontogramaDibujo.LetraEstado(e.Codigo)</span>@e.Nombre</label>
+                                }
+                            </div>
+                            <div class="d-flex flex-wrap gap-1 mb-1" role="group" aria-label="Hallazgos del diente completo">
+                                <span class="small text-muted me-1 align-self-center">Diente completo:</span>
+                                @foreach (var e in estadosDiente)
+                                {
+                                    <input type="radio" class="btn-check" name="herramienta" id="herr-@e.Codigo" value="@e.Codigo" autocomplete="off" />
+                                    <label class="btn btn-sm btn-outline-dark" for="herr-@e.Codigo">@e.Nombre</label>
+                                }
+                                <input type="radio" class="btn-check" name="herramienta" id="herr-BORRAR" value="BORRAR" autocomplete="off" />
+                                <label class="btn btn-sm btn-outline-secondary" for="herr-BORRAR"
+                                       title="Borra los hallazgos de la cara; si la cara no tiene, los del diente completo"><i class="fas fa-eraser me-1"></i>Borrar</label>
+                            </div>
+                            <p class="small text-muted mb-0">
+                                Elija un hallazgo y haga clic en una cara (o use Tab y Enter). Clic otra vez en la misma cara lo quita.
+                                Los hallazgos de diente completo se marcan con clic en cualquier cara del diente.
+                            </p>
+                        </fieldset>
+
+                        <fieldset class="col-lg-3">
+                            <legend class="fs-6 fw-semibold">Situación</legend>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="situacion" id="situacion-P" value="@OdontogramaSituacion.PorTratar" checked />
+                                <label class="form-check-label" for="situacion-P"><span class="badge bg-danger">Por tratar</span> (rojo)</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="situacion" id="situacion-T" value="@OdontogramaSituacion.Tratado" />
+                                <label class="form-check-label" for="situacion-T"><span class="badge bg-primary">Tratado / existente</span> (azul)</label>
+                            </div>
+                            <p class="small text-muted mb-0">Algunos hallazgos tienen la situación fija (ver la leyenda).</p>
+                        </fieldset>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card shadow-sm border-0 mb-3">
+                <div class="card-body odontograma-editor">
+                    @foreach (var d in denticiones)
+                    {
+                        <div data-vista-denticion="@d" hidden="@(Model.Denticion != d)">
+                            <partial name="_Odontograma" model="new Odontograma { IdOdontograma = Model.IdOdontograma ?? 0, Denticion = d }" />
+                        </div>
+                    }
+                    <p class="small mt-2 mb-0 text-primary" data-odontograma-aviso role="status" aria-live="polite"></p>
+                    <hr />
+                    <partial name="_OdontogramaLeyenda" />
+                </div>
+            </div>
+
+            <div class="row g-3 mb-3">
+                <div class="col-lg-8">
+                    <div class="card shadow-sm border-0 h-100">
+                        <div class="card-header bg-white">
+                            <strong>Hallazgos</strong> <span class="text-muted">(<span data-odontograma-contador>0</span>)</span>
+                            <div class="small text-warning-emphasis" data-aviso-notas>
+                                <i class="fas fa-eye me-1"></i>Las notas de cada hallazgo son visibles para el paciente.
+                            </div>
+                        </div>
+                        <div class="card-body p-0">
+                            <div class="table-responsive">
+                                <table class="table table-sm align-middle mb-0">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th scope="col">Diente</th>
+                                            <th scope="col">Cara</th>
+                                            <th scope="col">Hallazgo</th>
+                                            <th scope="col">Situación</th>
+                                            <th scope="col">Nota <span class="text-muted fw-normal">(visible para el paciente)</span></th>
+                                            <th scope="col"></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody data-odontograma-tabla></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-4">
+                    <div class="card shadow-sm border-0 h-100">
+                        <div class="card-header bg-white"><label for="Observaciones" class="fw-semibold mb-0">Observaciones</label></div>
+                        <div class="card-body">
+                            <textarea class="form-control" id="Observaciones" name="Observaciones" rows="6"
+                                      maxlength="@OdontogramaHelper.LargoMaximoObservaciones" aria-describedby="aviso-observaciones">@Model.Observaciones</textarea>
+                            <div id="aviso-observaciones" class="form-text text-warning-emphasis" data-aviso-observaciones>
+                                <i class="fas fa-eye me-1"></i>Estas observaciones son visibles para el paciente.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="d-flex gap-2 mb-4">
+                <button type="submit" class="btn btn-primary"><i class="fas fa-save me-2"></i>Guardar odontograma</button>
+                @if (Model.IdOdontograma is { } idCancelar)
+                {
+                    <a asp-action="Ver" asp-route-id="@idCancelar" class="btn btn-outline-secondary">Cancelar</a>
+                }
+                else
+                {
+                    <a asp-action="Historial" asp-route-id="@Model.IdPaciente" class="btn btn-outline-secondary">Cancelar</a>
+                }
+            </div>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <script src="~/js/odontograma.js" asp-append-version="true"></script>
+}

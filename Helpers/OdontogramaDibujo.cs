@@ -186,5 +186,41 @@ namespace ClinicaDentalDulceNombre.Helpers
                 .ThenBy(m => m.Cara is null ? 0 : 1)
                 .ThenBy(m => m.Cara is null ? 0 : OdontogramaHelper.Caras.IndexOf(m.Cara[0]))
                 .ThenBy(m => Orden(m.CodigoEstado));
+
+        // ---------- catálogo para el editor (wwwroot/js/odontograma.js) ----------
+
+        public record EstadoEditor(string Codigo, string Nombre, string Ambito, string? Fija, string? Letra, int Orden);
+
+        public record DienteEditor(string Denticion, IReadOnlyDictionary<string, string> Caras);
+
+        public record CatalogoEditor(
+            IReadOnlyList<EstadoEditor> Estados,
+            IReadOnlyDictionary<string, DienteEditor> Dientes,
+            IReadOnlyDictionary<string, string> Situaciones,
+            int LargoMaximoNota);
+
+        // Lo que el JavaScript necesita para pintar, titular y validar igual que el servidor
+        public static CatalogoEditor CrearCatalogoEditor() => new(
+            OdontogramaHelper.Estados
+                .Select((e, i) => new EstadoEditor(e.Codigo, e.Nombre, e.Ambito, e.SituacionFija,
+                    e.EsDeCara ? LetraEstado(e.Codigo) : null, i))
+                .ToList(),
+            OdontogramaHelper.Dientes.ToDictionary(
+                d => d.Numero.ToString(),
+                d => new DienteEditor(d.Denticion,
+                    OdontogramaHelper.Caras.ToDictionary(c => c.ToString(), c => OdontogramaHelper.NombreCara(d.Numero, c.ToString())))),
+            new Dictionary<string, string>
+            {
+                [OdontogramaSituacion.PorTratar] = OdontogramaHelper.NombreSituacion(OdontogramaSituacion.PorTratar),
+                [OdontogramaSituacion.Tratado] = OdontogramaHelper.NombreSituacion(OdontogramaSituacion.Tratado),
+            },
+            OdontogramaHelper.LargoMaximoNota);
+
+        private static readonly System.Text.Json.JsonSerializerOptions OpcionesCatalogo =
+            new() { PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase };
+
+        // JSON seguro para ponerlo dentro de <script type="application/json"> (escapa < > & ')
+        public static string CatalogoEditorJson() =>
+            System.Text.Json.JsonSerializer.Serialize(CrearCatalogoEditor(), OpcionesCatalogo);
     }
 }

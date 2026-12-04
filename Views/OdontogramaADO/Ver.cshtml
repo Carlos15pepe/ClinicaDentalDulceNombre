@@ -26,6 +26,10 @@
             }
             else
             {
+                @if (Model.Editable)
+                {
+                    <a asp-action="Editar" asp-route-id="@Model.IdDiagnostico" class="btn btn-warning me-2"><i class="fas fa-edit me-2"></i>Editar odontograma</a>
+                }
                 <a asp-action="Historial" asp-route-id="@Model.IdPaciente" class="btn btn-outline-secondary"><i class="fas fa-arrow-left me-2"></i>Historial del paciente</a>
             }
         </div>

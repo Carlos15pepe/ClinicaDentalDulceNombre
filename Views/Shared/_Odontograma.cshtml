@@ -12,7 +12,7 @@
     */
     var dibujo = OdontogramaDibujo.Calcular(Model.Denticion);
     var marcasPorDiente = Model.Marcas.ToLookup(m => m.NumeroDiente);
-    var idTitulo = $"odontograma-titulo-{Model.IdOdontograma}";
+    var idTitulo = $"odontograma-titulo-{Model.IdOdontograma}-{Model.Denticion}";
 }
 
 <figure class="odontograma mb-0">

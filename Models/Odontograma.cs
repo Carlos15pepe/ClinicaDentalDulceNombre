@@ -87,6 +87,36 @@ namespace ClinicaDentalDulceNombre.Models
         public Odontograma? Ultimo { get; set; }
     }
 
+    // Campos que envía el formulario del editor (POST /OdontogramaADO/Editar/{idDiagnostico})
+    public class OdontogramaEditarFormulario
+    {
+        public string? Denticion { get; set; }
+        public string? Observaciones { get; set; }
+
+        // Marcas en JSON, las escribe wwwroot/js/odontograma.js al enviar
+        public string? MarcasJson { get; set; }
+    }
+
+    // Pantalla del editor
+    public class OdontogramaEditarVistaModelo : OdontogramaEditarFormulario
+    {
+        public int IdDiagnostico { get; set; }
+        public int IdPaciente { get; set; }
+        public string? PacienteNombre { get; set; }
+        public string? DoctorNombre { get; set; }
+        public string? CitaFecha { get; set; }
+
+        // null si el odontograma todavía no existe (se va a crear)
+        public int? IdOdontograma { get; set; }
+        public DateTime? EditableHasta { get; set; }
+
+        // Precarga desde el último odontograma del paciente (solo al crear)
+        public DateTime? PrecargadoDeFechaCita { get; set; }
+        public int PrecargadoCantidad { get; set; }
+
+        public bool EsNuevo => IdOdontograma is null;
+    }
+
     // Fila de OdontogramaEstados
     public record EstadoOdontograma(string Codigo, string Nombre, string Ambito, string? SituacionFija)
     {

@@ -72,7 +72,7 @@ namespace ClinicaDentalDulceNombre.Tests.Autorizacion
             "GET /BitacoraADO", "POST /BitacoraADO/Filtrar", "GET /BitacoraADO/Reportes",
             "GET /BitacoraADO/GenerarReporteCompleto", "POST /BitacoraADO/GenerarReportePorFechas",
             "GET /BitacoraADO/LimpiarFiltros",
-            "GET /OdontogramaADO/Historial/1"
+            "GET /OdontogramaADO/Historial/1", "GET /OdontogramaADO/Editar/1", "POST /OdontogramaADO/Editar/1"
         };
 
         // Solo pacientes: [Authorize(Roles = Roles.Paciente)]; el personal recibe Acceso denegado
