@@ -209,6 +209,28 @@ namespace ClinicaDentalDulceNombre.Tests.Integracion
                 (string)f["ambito"]!, (string?)f["situacion_fija"])).ToArray());
         }
 
+        // OdontogramaHelper repite los catálogos en C#: deben coincidir con la base
+        [HechoIntegracion]
+        public void CatalogosDeOdontogramaHelper_CoincidenConLaBase()
+        {
+            var dientesBase = new List<(int, int, int, string, string, string)>();
+            using (var conexion = _bd.AbrirConexion())
+            using (var cmd = new SqlCommand(
+                "SELECT numero_diente, cuadrante, posicion, denticion, maxilar, grupo FROM dbo.OdontogramaDientes ORDER BY numero_diente", conexion))
+            using (var lector = cmd.ExecuteReader())
+                while (lector.Read())
+                    dientesBase.Add((lector.GetByte(0), lector.GetByte(1), lector.GetByte(2),
+                        lector.GetString(3), lector.GetString(4), lector.GetString(5)));
+
+            var estadosBase = Filas("dbo.sp_listar_catalogo_odontograma")
+                .Select(f => new Models.EstadoOdontograma((string)f["codigo_estado"]!, (string)f["nombre"]!,
+                    (string)f["ambito"]!, (string?)f["situacion_fija"]));
+
+            Assert.Equal(dientesBase, Helpers.OdontogramaHelper.Dientes.OrderBy(d => d.Numero)
+                .Select(d => (d.Numero, d.Cuadrante, d.Posicion, d.Denticion, d.Maxilar, d.Grupo)));
+            Assert.Equal(estadosBase, Helpers.OdontogramaHelper.Estados);
+        }
+
         // ---------- sp_guardar_odontograma ----------
 
         [HechoIntegracion]
