@@ -15,12 +15,14 @@ namespace ClinicaDentalDulceNombre.Controllers
     public class PacienteADOController : Controller
     {
         private readonly PacienteADORepository _repo;
+        private readonly ILogger<PacienteADOController> _logger;
 
         // Inicializamos el repositorio para trabajar con pacientes
         // El repo maneja todas las operaciones con la base de datos
-        public PacienteADOController(PacienteADORepository repo)
+        public PacienteADOController(PacienteADORepository repo, ILogger<PacienteADOController> logger)
         {
             _repo = repo;
+            _logger = logger;
         }
 
         // Página principal - lista todos los pacientes
@@ -59,15 +61,18 @@ namespace ClinicaDentalDulceNombre.Controllers
 
                     AgregarErrorDeResultado(resultado, "Error al crear el paciente. Intente nuevamente.");
                 }
-                else
-                {
-                    TempData["ErrorMessage"] = "Por favor, corrija los errores del formulario.";
-                }
+                // Si el modelo no es válido no hace falta mensaje extra: la vista muestra cada
+                // error junto a su campo (asp-validation-for). Antes se usaba TempData, pero esta
+                // vista no lo muestra y el mensaje aparecía después en otra página.
             }
             catch (Exception ex)
             {
-                // Logeamos el error pero mostramos un mensaje genérico al usuario
-                TempData["ErrorMessage"] = $"Error al crear el paciente: {ex.Message}";
+                // La excepción completa va al log; al usuario, solo un mensaje genérico
+                // (ex.Message puede traer detalles técnicos o datos de la BD).
+                // Va a ModelState porque se devuelve la vista (no hay redirección) y la vista
+                // solo muestra el resumen de validación, no TempData.
+                _logger.LogError(ex, "Error al crear un paciente");
+                ModelState.AddModelError(string.Empty, "Error al crear el paciente. Intente nuevamente o contacte al administrador.");
             }
 
             // Si llegamos aquí, algo salió mal - recargamos los roles
@@ -108,14 +113,13 @@ namespace ClinicaDentalDulceNombre.Controllers
 
                     AgregarErrorDeResultado(resultado, "Error al actualizar el paciente. Intente nuevamente.");
                 }
-                else
-                {
-                    TempData["ErrorMessage"] = "Por favor, corrija los errores del formulario.";
-                }
+                // Modelo inválido: los errores ya se muestran junto a cada campo (ver Create)
             }
             catch (Exception ex)
             {
-                TempData["ErrorMessage"] = "Error al actualizar el paciente: " + ex.Message;
+                // La excepción completa va al log; al usuario, solo un mensaje genérico
+                _logger.LogError(ex, "Error al actualizar el paciente {Id}", paciente.Paciente_id);
+                ModelState.AddModelError(string.Empty, "Error al actualizar el paciente. Intente nuevamente o contacte al administrador.");
             }
 
             ViewBag.Roles = _repo.GetRoles();

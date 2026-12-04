@@ -2,7 +2,6 @@
 using ClinicaDentalDulceNombre.Models;
 using Microsoft.Data.SqlClient;
 using System.Data;
-using System.Diagnostics;
 
 namespace ClinicaDentalDulceNombre.Data
 {
@@ -27,13 +26,17 @@ namespace ClinicaDentalDulceNombre.Data
         // Cadena de conexión a la base de datos
         private readonly string _connectionString;
 
+        // Log del servidor: errores de BD y detalle de @p_mensaje_error de los procedimientos
+        private readonly ILogger<PacienteADORepository> _logger;
+
         /*
             CONSTRUCTOR: Inicializa la conexión a la base de datos
             CONFIGURACIÓN: Obtiene connection string desde appsettings.json
         */
-        public PacienteADORepository(IConfiguration configuration)
+        public PacienteADORepository(IConfiguration configuration, ILogger<PacienteADORepository> logger)
         {
             _connectionString = configuration.GetConnectionString("DefaultConnection");
+            _logger = logger;
         }
 
         /*
@@ -75,7 +78,7 @@ namespace ClinicaDentalDulceNombre.Data
             }
             catch (Exception ex)
             {
-                Debug.WriteLine($"Error en GetAll: {ex.Message}");
+                _logger.LogError(ex, "Error en sp_listar_pacientes");
                 throw;
             }
             return lista;
@@ -121,7 +124,7 @@ namespace ClinicaDentalDulceNombre.Data
             }
             catch (Exception ex)
             {
-                Debug.WriteLine($"Error en GetById: {ex.Message}");
+                _logger.LogError(ex, "Error en sp_obtener_paciente_por_id para el paciente {Id}", id);
                 throw;
             }
             return paciente;
@@ -158,11 +161,18 @@ namespace ClinicaDentalDulceNombre.Data
                         Direction = ParameterDirection.Output
                     };
                     cmd.Parameters.Add(pRespuesta);
+                    SqlParameter pMensajeError = ErrorProcedimiento.CrearParametro();
+                    cmd.Parameters.Add(pMensajeError);
 
                     conn.Open();
                     cmd.ExecuteNonQuery();
 
                     int respuesta = Convert.ToInt32(pRespuesta.Value);
+                    if (respuesta == (int)ResultadoPaciente.Error)
+                    {
+                        _logger.LogError("sp_guardar_paciente devolvió -1: {MensajeError}",
+                            ErrorProcedimiento.Leer(pMensajeError));
+                    }
                     int newId = 0;
 
                     if (respuesta == 1)
@@ -183,9 +193,10 @@ namespace ClinicaDentalDulceNombre.Data
                     return (ResultadoPaciente)respuesta;
                 }
             }
-            catch (Exception ex)
+            catch
             {
-                Debug.WriteLine($"Error en Insert: {ex.Message}");
+                // PacienteADOController registra la excepción completa; aquí solo se propaga
+                // (registrarla también aquí la duplicaría en el log)
                 throw;
             }
         }
@@ -222,11 +233,18 @@ namespace ClinicaDentalDulceNombre.Data
                         Direction = ParameterDirection.Output
                     };
                     cmd.Parameters.Add(pRespuesta);
+                    SqlParameter pMensajeError = ErrorProcedimiento.CrearParametro();
+                    cmd.Parameters.Add(pMensajeError);
 
                     conn.Open();
                     cmd.ExecuteNonQuery();
 
                     int respuesta = Convert.ToInt32(pRespuesta.Value);
+                    if (respuesta == (int)ResultadoPaciente.Error)
+                    {
+                        _logger.LogError("sp_actualizar_paciente devolvió -1 para el paciente {Id}: {MensajeError}",
+                            paciente.Paciente_id, ErrorProcedimiento.Leer(pMensajeError));
+                    }
 
                     if (respuesta == 1)
                     {
@@ -236,9 +254,9 @@ namespace ClinicaDentalDulceNombre.Data
                     return (ResultadoPaciente)respuesta;
                 }
             }
-            catch (Exception ex)
+            catch
             {
-                Debug.WriteLine($"Error en Update: {ex.Message}");
+                // PacienteADOController registra la excepción completa; aquí solo se propaga
                 throw;
             }
         }
@@ -269,7 +287,7 @@ namespace ClinicaDentalDulceNombre.Data
             }
             catch (Exception ex)
             {
-                Debug.WriteLine($"Error al registrar bitácora: {ex.Message}");
+                _logger.LogError(ex, "Error al registrar en bitácora: {Operacion} {Tabla} {Id}", operacion, tabla, idRegistro);
             }
         }
 
@@ -302,7 +320,7 @@ namespace ClinicaDentalDulceNombre.Data
             }
             catch (Exception ex)
             {
-                Debug.WriteLine($"Error en GetRoles: {ex.Message}");
+                _logger.LogError(ex, "Error al obtener los roles para pacientes");
             }
             return roles;
         }

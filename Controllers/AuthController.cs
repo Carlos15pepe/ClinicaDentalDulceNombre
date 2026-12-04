@@ -1,4 +1,5 @@
-﻿using ClinicaDentalDulceNombre.Helpers;
+﻿using ClinicaDentalDulceNombre.Data;
+using ClinicaDentalDulceNombre.Helpers;
 using ClinicaDentalDulceNombre.Models;
 using ClinicaDentalDulceNombre.Services;
 using Microsoft.AspNetCore.Authentication;
@@ -168,6 +169,7 @@ namespace ClinicaDentalDulceNombre.Controllers
                 var passwordHash = passwordHasher.HashPassword(null, model.Password);
 
                 int resultado = 0;
+                string? mensajeErrorSp = null;
 
                 // Usamos SP para registrar al paciente
                 using (var connection = new SqlConnection(_configuration.GetConnectionString("DefaultConnection")))
@@ -204,9 +206,15 @@ namespace ClinicaDentalDulceNombre.Controllers
                         Direction = ParameterDirection.Output
                     };
                     command.Parameters.Add(respuestaParam);
+                    var mensajeErrorParam = ErrorProcedimiento.CrearParametro();
+                    command.Parameters.Add(mensajeErrorParam);
 
                     await command.ExecuteNonQueryAsync();
                     resultado = (int)respuestaParam.Value;
+                    if (resultado == -1)
+                    {
+                        mensajeErrorSp = ErrorProcedimiento.Leer(mensajeErrorParam);
+                    }
                 }
 
                 if (resultado == 1)
@@ -231,7 +239,15 @@ namespace ClinicaDentalDulceNombre.Controllers
                 }
                 else
                 {
-                    _logger.LogWarning("sp_registrar_paciente_con_password devolvió {Resultado} para {Email}", resultado, model.Email);
+                    // El detalle del error de SQL Server va solo al log; al usuario, mensaje genérico
+                    if (resultado == -1)
+                    {
+                        _logger.LogError("sp_registrar_paciente_con_password devolvió -1 para {Email}: {MensajeError}", model.Email, mensajeErrorSp);
+                    }
+                    else
+                    {
+                        _logger.LogWarning("sp_registrar_paciente_con_password devolvió un código inesperado {Resultado} para {Email}", resultado, model.Email);
+                    }
                     ModelState.AddModelError(string.Empty, "Error en el registro. Por favor, intente nuevamente.");
                     return View(model);
                 }

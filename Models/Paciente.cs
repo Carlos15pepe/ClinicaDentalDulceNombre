@@ -7,6 +7,9 @@ namespace ClinicaDentalDulceNombre.Models
     {
         public int Paciente_id { get; set; }
         public int Rol_id { get; set; }
+
+        // Obligatorio: Pacientes.nombre es NOT NULL; sin esto un nombre vacío llegaba al SP y fallaba
+        [Required(ErrorMessage = "El nombre es obligatorio")]
         public string? Nombre { get; set; }
 
         // Cédula física costarricense (opcional). Se guarda solo con dígitos.
