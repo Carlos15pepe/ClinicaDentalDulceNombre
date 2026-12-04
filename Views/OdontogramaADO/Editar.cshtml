@@ -31,7 +31,7 @@
             }
             else
             {
-                <a asp-action="Historial" asp-route-id="@Model.IdPaciente" class="btn btn-outline-secondary"><i class="fas fa-arrow-left me-2"></i>Cancelar</a>
+                <a asp-controller="DiagnosticoADO" asp-action="Details" asp-route-id="@Model.IdDiagnostico" class="btn btn-outline-secondary"><i class="fas fa-arrow-left me-2"></i>Cancelar</a>
             }
         </div>
     </div>
@@ -187,7 +187,7 @@
                 }
                 else
                 {
-                    <a asp-action="Historial" asp-route-id="@Model.IdPaciente" class="btn btn-outline-secondary">Cancelar</a>
+                    <a asp-controller="DiagnosticoADO" asp-action="Details" asp-route-id="@Model.IdDiagnostico" class="btn btn-outline-secondary">Cancelar</a>
                 }
             </div>
         </div>

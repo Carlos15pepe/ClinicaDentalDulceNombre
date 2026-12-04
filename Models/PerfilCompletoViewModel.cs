@@ -20,6 +20,11 @@
         public int CitasCompletadas { get; set; }
         public double Calificacion { get; set; }
 
+        // Odontogramas del paciente con sesión (el más reciente primero); null si no aplica o si
+        // falló la consulta (OdontogramasError). Se cargan por el id de la sesión, igual que MisOdontogramas.
+        public List<OdontogramaResumen>? Odontogramas { get; set; }
+        public bool OdontogramasError { get; set; }
+
         /*
             PROPIEDAD CALCULADA: NombreCompleto
             LÓGICA: Retorna el nombre según el tipo de usuario

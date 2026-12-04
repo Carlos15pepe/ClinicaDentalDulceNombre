@@ -45,6 +45,7 @@ dotnet test ClinicaDentalDulceNombre.Tests --filter "Categoria=Integracion"     
 - **Audit log**: repositories write to the `BitacoraMovimientos` table themselves after inserts/updates via a private `RegistrarBitacora(operacion, tabla, idRegistro, detalle)` helper duplicated in each repository. Follow this pattern for new write operations.
 - **Duplicate controllers**: `CitaADOController` (role-aware, the main one) and `CitasController` (older basic CRUD) both use `CitaADORepository` and have separate view folders.
 - **PDF reports**: `Data/PdfGeneratorService.cs` (iTextSharp.LGPLv2.Core) generates reports; controllers expose `Reportes` views and actions returning PDF files.
+- **Odontograma integration**: `DiagnosticoADO/Create` redirects to `OdontogramaADO/Editar/{idDiagnostico}` (id resolved by cita, not trusted from `Insert`); `DiagnosticoADO/Details` has an odontograma card; `PacienteADO/Details` is the patient ficha (data, diagnoses with their odontograma, last odontograma); `Perfil` shows "Mis odontogramas" for the Paciente role (by session id). `DiagnosticoADOController` puts form errors in `ModelState` (Create/Edit views don't render TempData) and never shows `ex.Message`. Known issue: `Diagnosticos.id_tratamiento` is NOT NULL although the form marks it optional.
 - **Diagnosis images** are uploaded by `DiagnosticoADOController` to `wwwroot/images/diagnosticos/` with GUID filenames; the stored path is `/images/diagnosticos/<guid>.<ext>`.
 
 ## Authentication & roles

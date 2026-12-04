@@ -38,22 +38,30 @@ namespace ClinicaDentalDulceNombre.Tests.Integracion
             "INSERT INTO dbo.Pacientes (id_rol, nombre, email, activo) OUTPUT inserted.id_paciente VALUES (@rol, @nombre, @email, 1)",
             ("@rol", IdRol("Paciente")), ("@nombre", NombrePaciente), ("@email", $"odo.{Sufijo()}@prueba.local"));
 
-        // Crea doctor, tratamiento, cita completada y diagnóstico; devuelve el id del diagnóstico
-        public int CrearDiagnostico(int idPaciente, DateTime fechaCita, string nombreDoctor = NombreDoctor)
+        // Crea doctor y cita completada (sin diagnóstico); devuelve el id de la cita
+        public int CrearCita(int idPaciente, DateTime fechaCita, string nombreDoctor = NombreDoctor)
         {
             var idDoctor = Escalar(
                 "INSERT INTO dbo.Doctores (id_rol, nombre, email, activo) OUTPUT inserted.id_doctor VALUES (@rol, @nombre, @email, 1)",
                 ("@rol", IdRol("Doctor")), ("@nombre", nombreDoctor), ("@email", $"doc.{Sufijo()}@prueba.local"));
-            var idTratamiento = Escalar(
-                "INSERT INTO dbo.Tratamientos (nombre_tratamiento) OUTPUT inserted.id_tratamiento VALUES ('Revisión')");
-            var idCita = Escalar(
+            return Escalar(
                 "INSERT INTO dbo.Citas (id_paciente, id_doctor, fecha_hora, motivo, estado) OUTPUT inserted.id_cita " +
                 "VALUES (@p, @d, @f, 'Control', 'completada')",
                 ("@p", idPaciente), ("@d", idDoctor), ("@f", fechaCita));
+        }
+
+        public int CrearTratamiento() => Escalar(
+            "INSERT INTO dbo.Tratamientos (nombre_tratamiento) OUTPUT inserted.id_tratamiento VALUES ('Revisión')");
+
+        // Crea doctor, tratamiento, cita completada y diagnóstico; devuelve el id del diagnóstico
+        public int CrearDiagnostico(int idPaciente, DateTime fechaCita, string nombreDoctor = NombreDoctor)
+        {
+            var idCita = CrearCita(idPaciente, fechaCita, nombreDoctor);
+            var idTratamiento = CrearTratamiento();
             return Escalar(
                 "INSERT INTO dbo.Diagnosticos (id_cita, id_paciente, id_doctor, id_tratamiento, fecha_diagnostico) " +
-                "OUTPUT inserted.id_diagnostico VALUES (@c, @p, @d, @t, GETDATE())",
-                ("@c", idCita), ("@p", idPaciente), ("@d", idDoctor), ("@t", idTratamiento));
+                "OUTPUT inserted.id_diagnostico SELECT @c, id_paciente, id_doctor, @t, GETDATE() FROM dbo.Citas WHERE id_cita = @c",
+                ("@c", idCita), ("@t", idTratamiento));
         }
 
         public int CrearDiagnostico() => CrearDiagnostico(CrearPaciente(), new DateTime(2026, 11, 20, 9, 0, 0));

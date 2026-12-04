@@ -1,0 +1,172 @@
+@model ClinicaDentalDulceNombre.Models.PacienteFichaVistaModelo
+@using ClinicaDentalDulceNombre.Helpers
+@using ClinicaDentalDulceNombre.Models
+@{
+    /*
+        VISTA: Details.cshtml - Ficha del paciente (solo personal)
+        - Datos personales.
+        - Último odontograma dibujado, con enlace al historial completo.
+        - Diagnósticos (consultas) con su odontograma: Ver, o Registrar si la consulta no tiene.
+        Si falla la carga del historial, los datos personales se muestran igual con un aviso.
+    */
+    var p = Model.Paciente;
+    ViewData["Title"] = "Ficha del paciente";
+    var edad = PacienteFichaVistaModelo.CalcularEdad(p.Fecha_nacimiento, DateTime.Today);
+}
+
+<link rel="stylesheet" href="~/css/odontograma.css" asp-append-version="true" />
+
+<div class="container-fluid px-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+        <div>
+            <h2 class="fw-bold text-primary mb-1"><i class="fas fa-id-card me-2"></i>@p.Nombre</h2>
+            <p class="text-muted mb-0">
+                Ficha del paciente
+                @if (!string.IsNullOrEmpty(p.Cedula))
+                {
+                    <text> · Cédula @p.CedulaFormateada</text>
+                }
+                @if (!p.Activo)
+                {
+                    <span class="badge bg-danger ms-1">Inactivo</span>
+                }
+            </p>
+        </div>
+        <div>
+            <a asp-action="Edit" asp-route-id="@p.Paciente_id" class="btn btn-warning me-2"><i class="fas fa-edit me-2"></i>Editar datos</a>
+            <a asp-action="Index" class="btn btn-outline-secondary"><i class="fas fa-arrow-left me-2"></i>Pacientes</a>
+        </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+        <div class="col-lg-4">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-header bg-white"><strong>Datos personales</strong></div>
+                <div class="card-body">
+                    <dl class="row mb-0">
+                        <dt class="col-5">Cédula</dt>
+                        <dd class="col-7">@(string.IsNullOrEmpty(p.Cedula) ? "No registrada" : p.CedulaFormateada)</dd>
+                        <dt class="col-5">Nacimiento</dt>
+                        <dd class="col-7">
+                            @if (p.Fecha_nacimiento is { } nacimiento)
+                            {
+                                @nacimiento.ToString("dd/MM/yyyy")
+                                @if (edad is not null)
+                                {
+                                    <span class="text-muted">(@edad años)</span>
+                                }
+                            }
+                            else
+                            {
+                                <span class="text-muted">No registrada</span>
+                            }
+                        </dd>
+                        <dt class="col-5">Email</dt>
+                        <dd class="col-7 text-break">@(string.IsNullOrEmpty(p.Email) ? "No registrado" : p.Email)</dd>
+                        <dt class="col-5">Teléfono</dt>
+                        <dd class="col-7">@(string.IsNullOrEmpty(p.Telefono) ? "No registrado" : p.Telefono)</dd>
+                        <dt class="col-5">Dirección</dt>
+                        <dd class="col-7">@(string.IsNullOrEmpty(p.Direccion) ? "No registrada" : p.Direccion)</dd>
+                        <dt class="col-5">Estado</dt>
+                        <dd class="col-7 mb-0">@(p.Activo ? "Activo" : "Inactivo")</dd>
+                    </dl>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-8">
+            <div class="card shadow-sm border-0 h-100" data-ficha-odontograma>
+                <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <span>
+                        <strong><i class="fas fa-tooth me-1"></i>Odontograma</strong>
+                        @if (Model.UltimoOdontograma is { } u)
+                        {
+                            <span class="text-muted">· último, cita del @u.FechaCita.ToString("dd/MM/yyyy") · dentición @OdontogramaHelper.NombreDenticion(u.Denticion).ToLowerInvariant()</span>
+                        }
+                    </span>
+                    @if (Model.CantidadOdontogramas > 0)
+                    {
+                        <span>
+                            <a asp-controller="OdontogramaADO" asp-action="Ver" asp-route-id="@Model.UltimoOdontograma?.IdOdontograma" class="btn btn-sm btn-primary me-1">Ver detalle</a>
+                            <a asp-controller="OdontogramaADO" asp-action="Historial" asp-route-id="@p.Paciente_id" class="btn btn-sm btn-outline-primary">Historial (@Model.CantidadOdontogramas)</a>
+                        </span>
+                    }
+                </div>
+                <div class="card-body">
+                    @if (Model.ErrorAlCargarHistorial)
+                    {
+                        <p class="text-danger mb-0">No se pudo cargar el historial clínico. Intente nuevamente más tarde.</p>
+                    }
+                    else if (Model.UltimoOdontograma is null)
+                    {
+                        <p class="text-muted mb-0">
+                            Este paciente todavía no tiene odontogramas. Se registran desde el diagnóstico de cada consulta
+                            (al crear un diagnóstico se abre el editor).
+                        </p>
+                    }
+                    else
+                    {
+                        <partial name="_Odontograma" model="Model.UltimoOdontograma" />
+                        <hr />
+                        <partial name="_OdontogramaLeyenda" />
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+            <span><strong>Diagnósticos</strong> <span class="text-muted">(@Model.Diagnosticos.Count)</span></span>
+            <a asp-controller="DiagnosticoADO" asp-action="Create" class="btn btn-sm btn-outline-primary"><i class="fas fa-plus me-1"></i>Nuevo diagnóstico</a>
+        </div>
+        <div class="card-body p-0">
+            @if (Model.Diagnosticos.Count == 0)
+            {
+                <p class="text-muted p-3 mb-0">@(Model.ErrorAlCargarHistorial ? "No disponible." : "Sin diagnósticos registrados.")</p>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th scope="col">Fecha de la cita</th>
+                                <th scope="col">Doctor(a)</th>
+                                <th scope="col">Tratamiento</th>
+                                <th scope="col">Odontograma</th>
+                                <th scope="col"></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var d in Model.Diagnosticos)
+                            {
+                                Model.OdontogramaPorDiagnostico.TryGetValue(d.IdDiagnostico, out var o);
+                                <tr>
+                                    <td>@d.CitaFecha</td>
+                                    <td>@NombreDoctorHelper.ConTitulo(d.DoctorNombre)</td>
+                                    <td>@(string.IsNullOrEmpty(d.TratamientoNombre) ? "—" : d.TratamientoNombre)</td>
+                                    <td>
+                                        @if (o is not null)
+                                        {
+                                            <a asp-controller="OdontogramaADO" asp-action="Ver" asp-route-id="@o.IdOdontograma" class="btn btn-sm btn-outline-primary">
+                                                Ver <span class="badge bg-danger ms-1" title="Por tratar">@o.MarcasPorTratar</span>
+                                            </a>
+                                        }
+                                        else
+                                        {
+                                            <a asp-controller="OdontogramaADO" asp-action="Editar" asp-route-id="@d.IdDiagnostico" class="btn btn-sm btn-outline-secondary">Registrar</a>
+                                        }
+                                    </td>
+                                    <td class="text-end">
+                                        <a asp-controller="DiagnosticoADO" asp-action="Details" asp-route-id="@d.IdDiagnostico" class="btn btn-sm btn-outline-info">Diagnóstico</a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+</div>

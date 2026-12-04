@@ -91,7 +91,7 @@
                                                 <i class="fas fa-user text-primary"></i>
                                             </div>
                                             <div>
-                                                <span class="fw-medium d-block">@paciente.Nombre</span>
+                                                <a asp-action="Details" asp-route-id="@paciente.Paciente_id" class="fw-medium d-block text-decoration-none">@paciente.Nombre</a>
                                                 <small class="text-muted">@paciente.Rol_nombre</small>
                                             </div>
                                         </div>
@@ -116,9 +116,14 @@
                                     <td class="text-center">
                                         <!--
                                             COLUMNA ACCIONES: Botones para operaciones sobre cada paciente
-                                            FUNCIONALIDAD: Actualmente solo edición
+                                            FUNCIONALIDAD: Ficha del paciente y edición
                                         -->
                                         <div class="btn-group btn-group-sm" role="group">
+                                            <a asp-action="Details" asp-route-id="@paciente.Paciente_id"
+                                               class="btn btn-outline-info border-2 rounded-3 px-3 py-2 me-1"
+                                               title="Ficha del paciente (datos, diagnósticos y odontograma)">
+                                                <i class="fas fa-id-card me-1"></i>Ficha
+                                            </a>
                                             <a asp-action="Edit" asp-route-id="@paciente.Paciente_id"
                                                class="btn btn-outline-primary border-2 rounded-3 px-3 py-2"
                                                title="Editar Paciente">

@@ -34,7 +34,8 @@ namespace ClinicaDentalDulceNombre.Tests.Autorizacion
             "GET /AyudaADO", "GET /AyudaADO/FAQ", "POST /AyudaADO/BuscarFAQ",
             "GET /AyudaADO/Contacto", "POST /AyudaADO/Contacto",
             "GET /VersionADO",
-            "GET /css/site.css", "GET /js/cedula-mask.js", "GET /css/odontograma.css"
+            "GET /css/site.css", "GET /js/cedula-mask.js", "GET /css/odontograma.css", "GET /js/odontograma.js",
+            "GET /images/logo.jpg" // logo del encabezado y del menú lateral
         };
 
         // Requieren sesión, pero cualquier rol puede entrar
@@ -58,7 +59,7 @@ namespace ClinicaDentalDulceNombre.Tests.Autorizacion
             "GET /Citas", "GET /Citas/Create", "POST /Citas/Create", "GET /Citas/Edit/1", "POST /Citas/Edit/1",
             "POST /Citas/CambiarEstado/1", "GET /Citas/Reportes",
             "GET /PacienteADO", "GET /PacienteADO/Create", "POST /PacienteADO/Create",
-            "GET /PacienteADO/Edit/1", "POST /PacienteADO/Edit/1",
+            "GET /PacienteADO/Edit/1", "POST /PacienteADO/Edit/1", "GET /PacienteADO/Details/1",
             "GET /DoctorADO", "GET /DoctorADO/Create", "POST /DoctorADO/Create",
             "GET /DoctorADO/Edit/1", "POST /DoctorADO/Edit/1",
             "GET /RolADO", "GET /RolADO/Create", "POST /RolADO/Create", "GET /RolADO/Edit/1", "POST /RolADO/Edit/1",

@@ -1,4 +1,6 @@
 ﻿using ClinicaDentalDulceNombre.Models;
+using ClinicaDentalDulceNombre.Data;
+using ClinicaDentalDulceNombre.Helpers;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Data.SqlClient;
@@ -17,13 +19,15 @@ namespace ClinicaDentalDulceNombre.Controllers
     {
         private readonly string _connectionString;
         private readonly ILogger<PerfilController> _logger;
+        private readonly OdontogramaADORepository _odontogramas;
 
         // Inicializamos las dependencias necesarias
         // La connection string para la BD y el logger para registrar eventos
-        public PerfilController(IConfiguration configuration, ILogger<PerfilController> logger)
+        public PerfilController(IConfiguration configuration, ILogger<PerfilController> logger, OdontogramaADORepository odontogramas)
         {
             _connectionString = configuration.GetConnectionString("DefaultConnection");
             _logger = logger;
+            _odontogramas = odontogramas;
         }
 
         // Página principal del perfil - muestra la información del usuario actual
@@ -85,6 +89,7 @@ namespace ClinicaDentalDulceNombre.Controllers
                         Calificacion = 0
                     };
 
+                    CargarOdontogramas(perfilCompleto);
                     return View(perfilCompleto);
                 }
 
@@ -179,6 +184,25 @@ namespace ClinicaDentalDulceNombre.Controllers
                 _logger.LogError(ex, "Error en ObtenerPacientePorEmail para {Email}", email);
             }
             return paciente;
+        }
+
+        // "Mis odontogramas" en el perfil: solo con rol Paciente y por el id de la sesión (nunca por
+        // el email), igual que OdontogramaADO/MisOdontogramas. Si falla, el perfil se muestra igual.
+        private void CargarOdontogramas(PerfilCompletoViewModel perfil)
+        {
+            if (!User.IsInRole(Roles.Paciente) ||
+                !int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var idPaciente))
+                return;
+
+            try
+            {
+                perfil.Odontogramas = _odontogramas.ListarPorPaciente(idPaciente);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error al cargar los odontogramas del paciente {Id} en el perfil", idPaciente);
+                perfil.OdontogramasError = true;
+            }
         }
 
         // Crea un perfil por defecto cuando no encontramos al usuario

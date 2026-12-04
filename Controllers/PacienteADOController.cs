@@ -16,13 +16,18 @@ namespace ClinicaDentalDulceNombre.Controllers
     {
         private readonly PacienteADORepository _repo;
         private readonly ILogger<PacienteADOController> _logger;
+        private readonly DiagnosticoADORepository _diagnosticos;
+        private readonly OdontogramaADORepository _odontogramas;
 
         // Inicializamos el repositorio para trabajar con pacientes
         // El repo maneja todas las operaciones con la base de datos
-        public PacienteADOController(PacienteADORepository repo, ILogger<PacienteADOController> logger)
+        public PacienteADOController(PacienteADORepository repo, ILogger<PacienteADOController> logger,
+            DiagnosticoADORepository diagnosticos, OdontogramaADORepository odontogramas)
         {
             _repo = repo;
             _logger = logger;
+            _diagnosticos = diagnosticos;
+            _odontogramas = odontogramas;
         }
 
         // Página principal - lista todos los pacientes
@@ -31,6 +36,34 @@ namespace ClinicaDentalDulceNombre.Controllers
         {
             var pacientes = _repo.GetAll();
             return View(pacientes);
+        }
+
+        // Ficha del paciente: datos, diagnósticos con su odontograma y el último odontograma
+        public IActionResult Details(int id)
+        {
+            var paciente = _repo.GetById(id);
+            if (paciente == null)
+            {
+                return NotFound();
+            }
+
+            var ficha = new PacienteFichaVistaModelo { Paciente = paciente };
+            try
+            {
+                ficha.Diagnosticos = _diagnosticos.GetDiagnosticosPorPaciente(id);
+                var odontogramas = _odontogramas.ListarPorPaciente(id);
+                ficha.OdontogramaPorDiagnostico = odontogramas.ToDictionary(o => o.IdDiagnostico);
+                if (odontogramas.Count > 0)
+                    ficha.UltimoOdontograma = _odontogramas.ObtenerPorId(odontogramas[0].IdOdontograma);
+            }
+            catch (Exception ex)
+            {
+                // Los datos personales se muestran aunque falle el historial
+                _logger.LogError(ex, "Error al cargar el historial del paciente {Id}", id);
+                ficha.ErrorAlCargarHistorial = true;
+            }
+
+            return View(ficha);
         }
 
         // Formulario para crear nuevo paciente
