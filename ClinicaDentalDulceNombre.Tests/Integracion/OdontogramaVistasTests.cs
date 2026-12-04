@@ -158,6 +158,26 @@ namespace ClinicaDentalDulceNombre.Tests.Integracion
             Assert.DoesNotContain("odo-plano-oclusal\" x1=\"0\" y1=\"0\"", html);
         }
 
+        [TeoriaIntegracion]
+        [InlineData("Dr. Katherine Solano Rodriguez", "Dr. Katherine Solano Rodriguez")]
+        [InlineData("Dra. Ana Mora", "Dra. Ana Mora")]
+        [InlineData("Luis Vargas", "Dr(a). Luis Vargas")]
+        public async Task VerEHistorial_NoDuplicanElTituloDelDoctor(string nombreDoctor, string mostrado)
+        {
+            var idPaciente = _datos.CrearPaciente();
+            var idDiagnostico = _datos.CrearDiagnostico(idPaciente, new DateTime(2026, 11, 2), nombreDoctor);
+            var r = _repo.Guardar(idDiagnostico, "P", null, DatosPrueba.Marcas("16:O:CARIES:P"), "Prueba");
+
+            var (_, _, ver) = await GetAsync($"/OdontogramaADO/Ver/{r.IdOdontograma}", Roles.Paciente, idPaciente);
+            var (_, _, historial) = await GetAsync($"/OdontogramaADO/Historial/{idPaciente}", Roles.Doctor, 1);
+
+            foreach (var html in new[] { ver, historial })
+            {
+                Assert.Contains(mostrado, html);
+                Assert.DoesNotContain("Dr(a). Dr", html);
+            }
+        }
+
         [HechoIntegracion]
         public async Task Ver_Inexistente_Devuelve404()
         {

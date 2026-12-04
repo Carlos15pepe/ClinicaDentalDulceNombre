@@ -39,11 +39,11 @@ namespace ClinicaDentalDulceNombre.Tests.Integracion
             ("@rol", IdRol("Paciente")), ("@nombre", NombrePaciente), ("@email", $"odo.{Sufijo()}@prueba.local"));
 
         // Crea doctor, tratamiento, cita completada y diagnóstico; devuelve el id del diagnóstico
-        public int CrearDiagnostico(int idPaciente, DateTime fechaCita)
+        public int CrearDiagnostico(int idPaciente, DateTime fechaCita, string nombreDoctor = NombreDoctor)
         {
             var idDoctor = Escalar(
                 "INSERT INTO dbo.Doctores (id_rol, nombre, email, activo) OUTPUT inserted.id_doctor VALUES (@rol, @nombre, @email, 1)",
-                ("@rol", IdRol("Doctor")), ("@nombre", NombreDoctor), ("@email", $"doc.{Sufijo()}@prueba.local"));
+                ("@rol", IdRol("Doctor")), ("@nombre", nombreDoctor), ("@email", $"doc.{Sufijo()}@prueba.local"));
             var idTratamiento = Escalar(
                 "INSERT INTO dbo.Tratamientos (nombre_tratamiento) OUTPUT inserted.id_tratamiento VALUES ('Revisión')");
             var idCita = Escalar(

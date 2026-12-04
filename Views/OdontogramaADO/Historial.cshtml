@@ -68,7 +68,7 @@
                             {
                                 <tr>
                                     <td>@o.FechaCita.ToString("dd/MM/yyyy HH:mm")</td>
-                                    <td>@o.DoctorNombre</td>
+                                    <td>@NombreDoctorHelper.ConTitulo(o.DoctorNombre)</td>
                                     <td>@OdontogramaHelper.NombreDenticion(o.Denticion)</td>
                                     <td class="text-center"><span class="badge bg-danger">@o.MarcasPorTratar</span></td>
                                     <td class="text-center"><span class="badge bg-primary">@o.MarcasTratadas</span></td>
