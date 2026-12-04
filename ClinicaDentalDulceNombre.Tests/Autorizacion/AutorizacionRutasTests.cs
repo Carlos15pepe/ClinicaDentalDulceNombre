@@ -34,7 +34,7 @@ namespace ClinicaDentalDulceNombre.Tests.Autorizacion
             "GET /AyudaADO", "GET /AyudaADO/FAQ", "POST /AyudaADO/BuscarFAQ",
             "GET /AyudaADO/Contacto", "POST /AyudaADO/Contacto",
             "GET /VersionADO",
-            "GET /css/site.css", "GET /js/cedula-mask.js"
+            "GET /css/site.css", "GET /js/cedula-mask.js", "GET /css/odontograma.css"
         };
 
         // Requieren sesión, pero cualquier rol puede entrar
@@ -48,7 +48,8 @@ namespace ClinicaDentalDulceNombre.Tests.Autorizacion
             "GET /CitaADO", "GET /CitaADO?vista=miscitas", "GET /CitaADO/Create", "POST /CitaADO/Create",
             "GET /CitaADO/Edit/1", "POST /CitaADO/Cancelar/1", "POST /CitaADO/CambiarEstado/1",
             "GET /CitaADO/Reportes", "GET /CitaADO/GenerarReporteCompleto",
-            "POST /CitaADO/GenerarReportePorFechas", "POST /CitaADO/GenerarReportePorEstado"
+            "POST /CitaADO/GenerarReportePorFechas", "POST /CitaADO/GenerarReportePorEstado",
+            "GET /OdontogramaADO/Ver/1" // un Paciente solo ve los suyos (se prueba con la base temporal)
         };
 
         // Solo personal de la clínica: [Authorize(Roles = Roles.Personal)]
@@ -70,7 +71,14 @@ namespace ClinicaDentalDulceNombre.Tests.Autorizacion
             "POST /DiagnosticoADO/VerificarDiagnosticoExistente",
             "GET /BitacoraADO", "POST /BitacoraADO/Filtrar", "GET /BitacoraADO/Reportes",
             "GET /BitacoraADO/GenerarReporteCompleto", "POST /BitacoraADO/GenerarReportePorFechas",
-            "GET /BitacoraADO/LimpiarFiltros"
+            "GET /BitacoraADO/LimpiarFiltros",
+            "GET /OdontogramaADO/Historial/1"
+        };
+
+        // Solo pacientes: [Authorize(Roles = Roles.Paciente)]; el personal recibe Acceso denegado
+        private static readonly string[] RutasSoloPaciente =
+        {
+            "GET /OdontogramaADO/MisOdontogramas"
         };
 
         // Acciones eliminadas: sin sesión la política global manda al login; con sesión, 404
@@ -97,6 +105,16 @@ namespace ClinicaDentalDulceNombre.Tests.Autorizacion
                         perfil == Anonimo ? Resultado.Login
                         : perfil == Roles.Paciente ? Resultado.Denegado
                         : Resultado.Permitido
+                    };
+
+            foreach (var ruta in RutasSoloPaciente)
+                foreach (var perfil in Perfiles)
+                    yield return new object[]
+                    {
+                        ruta, perfil,
+                        perfil == Anonimo ? Resultado.Login
+                        : perfil == Roles.Paciente ? Resultado.Permitido
+                        : Resultado.Denegado
                     };
 
             foreach (var ruta in RutasEliminadas)

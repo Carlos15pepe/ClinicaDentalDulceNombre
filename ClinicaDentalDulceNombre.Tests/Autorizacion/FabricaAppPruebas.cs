@@ -28,6 +28,12 @@ namespace ClinicaDentalDulceNombre.Tests.Autorizacion
 
         public const string EncabezadoRol = "X-Rol-Prueba";
 
+        // Id del usuario (NameIdentifier); si no se envía, "1"
+        public const string EncabezadoId = "X-Id-Prueba";
+
+        // FabricaAppBaseTemporal la cambia por la base temporal de LocalDB
+        protected virtual string CadenaConexion => ConexionFalsa;
+
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
             builder.UseEnvironment("Development");
@@ -36,7 +42,7 @@ namespace ClinicaDentalDulceNombre.Tests.Autorizacion
             builder.ConfigureAppConfiguration((_, config) =>
                 config.AddInMemoryCollection(new Dictionary<string, string?>
                 {
-                    ["ConnectionStrings:DefaultConnection"] = ConexionFalsa
+                    ["ConnectionStrings:DefaultConnection"] = CadenaConexion
                 }));
 
             builder.ConfigureLogging(logging => logging.ClearProviders());
@@ -75,14 +81,15 @@ namespace ClinicaDentalDulceNombre.Tests.Autorizacion
             }
 
             var rol = valor.ToString();
+            var id = Request.Headers.TryGetValue(FabricaAppPruebas.EncabezadoId, out var idEnviado) ? idEnviado.ToString() : "1";
             var claims = new[]
             {
-                new Claim(ClaimTypes.NameIdentifier, "1"),
+                new Claim(ClaimTypes.NameIdentifier, id),
                 new Claim(ClaimTypes.Name, "Usuario de Prueba"),
                 new Claim(ClaimTypes.Email, "prueba@ejemplo.com"),
                 new Claim(ClaimTypes.Role, rol),
                 new Claim("TipoUsuario", rol),
-                new Claim("UserId", "1")
+                new Claim("UserId", id)
             };
             var principal = new ClaimsPrincipal(new ClaimsIdentity(claims, Scheme.Name));
             return Task.FromResult(AuthenticateResult.Success(new AuthenticationTicket(principal, Scheme.Name)));

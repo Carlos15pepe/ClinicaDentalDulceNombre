@@ -1,0 +1,89 @@
+@model ClinicaDentalDulceNombre.Models.Odontograma
+@using ClinicaDentalDulceNombre.Helpers
+@{
+    /*
+        VISTA: Ver.cshtml - Odontograma de una consulta, solo lectura
+        La ve el personal y el paciente dueño (OdontogramaADOController.Ver comprueba el permiso).
+    */
+    ViewData["Title"] = "Odontograma";
+    var esPaciente = User.IsInRole(Roles.Paciente);
+}
+
+<link rel="stylesheet" href="~/css/odontograma.css" asp-append-version="true" />
+
+<div class="container-fluid px-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+        <div>
+            <h2 class="fw-bold text-primary mb-1"><i class="fas fa-tooth me-2"></i>Odontograma</h2>
+            <p class="text-muted mb-0">
+                @Model.PacienteNombre · Cita del @Model.FechaCita.ToString("dd/MM/yyyy HH:mm") · Dr(a). @Model.DoctorNombre
+            </p>
+        </div>
+        <div>
+            @if (esPaciente)
+            {
+                <a asp-action="MisOdontogramas" class="btn btn-outline-secondary"><i class="fas fa-arrow-left me-2"></i>Mis odontogramas</a>
+            }
+            else
+            {
+                <a asp-action="Historial" asp-route-id="@Model.IdPaciente" class="btn btn-outline-secondary"><i class="fas fa-arrow-left me-2"></i>Historial del paciente</a>
+            }
+        </div>
+    </div>
+
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-header bg-white d-flex flex-wrap justify-content-between gap-2">
+            <span><strong>Dentición:</strong> @OdontogramaHelper.NombreDenticion(Model.Denticion)</span>
+            <span class="text-muted small">
+                Registrado el @Model.FechaRegistro.ToString("dd/MM/yyyy HH:mm")
+                @if (Model.FechaModificacion is { } modificado)
+                {
+                    <text>· modificado el @modificado.ToString("dd/MM/yyyy HH:mm")</text>
+                }
+                @if (!esPaciente)
+                {
+                    <text> · </text>
+                    @if (Model.Editable)
+                    {
+                        <span class="text-success">editable hasta el @Model.EditableHasta.ToString("dd/MM/yyyy HH:mm")</span>
+                    }
+                    else
+                    {
+                        <span>solo lectura (pasaron más de 24 horas)</span>
+                    }
+                }
+            </span>
+        </div>
+        <div class="card-body">
+            <partial name="_Odontograma" model="Model" />
+            <hr />
+            <partial name="_OdontogramaLeyenda" />
+        </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+        <div class="col-lg-8">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-header bg-white"><strong>Hallazgos</strong></div>
+                <div class="card-body">
+                    <partial name="_TablaMarcas" model="Model" />
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-header bg-white"><strong>Observaciones</strong></div>
+                <div class="card-body">
+                    @if (string.IsNullOrWhiteSpace(Model.Observaciones))
+                    {
+                        <p class="text-muted mb-0">Sin observaciones.</p>
+                    }
+                    else
+                    {
+                        <p class="mb-0" style="white-space: pre-line">@Model.Observaciones</p>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

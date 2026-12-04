@@ -72,9 +72,13 @@ namespace ClinicaDentalDulceNombre.Tests.Integracion
                 .ToList();
 
         // Ejecuta un script de Database/ en la base temporal (también sirve para probar que es repetible)
-        public void AplicarScript(string ruta)
+        public void AplicarScript(string ruta) =>
+            AplicarTexto(ScriptSql.LeerWindows1252(ruta), Path.GetFileName(ruta));
+
+        // Ejecuta el texto de un script (ej. uno de Database/ con valores cambiados para la prueba)
+        public void AplicarTexto(string textoScript, string nombreParaErrores)
         {
-            var script = ScriptSql.ApuntarABaseTemporal(ScriptSql.LeerWindows1252(ruta), NombreBase);
+            var script = ScriptSql.ApuntarABaseTemporal(textoScript, NombreBase);
             using var conexion = AbrirConexion();
             foreach (var lote in ScriptSql.DividirEnLotes(script))
             {
@@ -85,7 +89,7 @@ namespace ClinicaDentalDulceNombre.Tests.Integracion
                 catch (SqlException ex)
                 {
                     throw new InvalidOperationException(
-                        $"Falló {Path.GetFileName(ruta)} en la base temporal: {ex.Message}\n--- Lote ---\n{Recortar(lote)}", ex);
+                        $"Falló {nombreParaErrores} en la base temporal: {ex.Message}\n--- Lote ---\n{Recortar(lote)}", ex);
                 }
             }
         }

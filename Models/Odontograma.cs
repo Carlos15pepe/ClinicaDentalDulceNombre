@@ -73,6 +73,20 @@ namespace ClinicaDentalDulceNombre.Models
         public int MarcasTratadas { get; set; }
     }
 
+    // Pantallas Historial (personal) y MisOdontogramas (paciente)
+    public class OdontogramaHistorialVistaModelo
+    {
+        public int IdPaciente { get; set; }
+        public string? PacienteNombre { get; set; }
+        public bool EsVistaDelPaciente { get; set; }
+
+        // El primero es el último (por fecha de la cita)
+        public List<OdontogramaResumen> Odontogramas { get; set; } = new();
+
+        // Último odontograma completo, para dibujarlo; null si el paciente no tiene
+        public Odontograma? Ultimo { get; set; }
+    }
+
     // Fila de OdontogramaEstados
     public record EstadoOdontograma(string Codigo, string Nombre, string Ambito, string? SituacionFija)
     {
