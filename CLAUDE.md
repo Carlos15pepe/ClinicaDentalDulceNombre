@@ -16,6 +16,7 @@ dotnet test ClinicaDentalDulceNombre.Tests                                      
 dotnet test ClinicaDentalDulceNombre.Tests --filter "FullyQualifiedName~CedulaHelperTests"   # single class
 ```
 
+- Tests never touch the database. `Autorizacion/AutorizacionRutasTests.cs` is a route × role matrix (anonymous, Paciente, Doctor, Administrador) run in-memory with `Microsoft.AspNetCore.Mvc.Testing`; `FabricaAppPruebas` swaps the connection string for a non-existent server and authenticates from an `X-Rol-Prueba` header while keeping the real cookie redirects. When adding a controller or action, add its routes to the matching group (`RutasPublicas`, `RutasConSesion`, `RutasPersonal`).
 - The xUnit project `ClinicaDentalDulceNombre.Tests/` lives *inside* the web project folder, so `ClinicaDentalDulceNombre.csproj` explicitly removes `ClinicaDentalDulceNombre.Tests\**` from its items. Keep that exclusion if the folder moves or new test projects are added.
 - If the app is running (from `dotnet run` or Visual Studio), building fails with MSB3021/MSB3027 because `bin\Debug\net8.0\ClinicaDentalDulceNombre.exe`/`.dll` are locked; these are not compile errors. Build to another folder instead (`-p:OutDir=<other dir>`) or stop the app.
 - No linters are configured.
