@@ -1,0 +1,41 @@
+@model ClinicaDentalDulceNombre.Models.Odontograma
+@using ClinicaDentalDulceNombre.Helpers
+@{
+    // Lista de hallazgos en texto: acompaña al dibujo (lectores de pantalla, impresión)
+}
+@if (Model.Marcas.Count == 0)
+{
+    <p class="text-muted mb-0">Sin hallazgos registrados.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-sm table-striped align-middle mb-0 odontograma-tabla">
+            <caption class="visually-hidden">Hallazgos del odontograma</caption>
+            <thead>
+                <tr>
+                    <th scope="col">Diente</th>
+                    <th scope="col">Cara</th>
+                    <th scope="col">Hallazgo</th>
+                    <th scope="col">Situación</th>
+                    <th scope="col">Nota</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var m in OdontogramaDibujo.OrdenarParaTabla(Model.Marcas))
+                {
+                    var porTratar = m.Situacion == OdontogramaSituacion.PorTratar;
+                    <tr>
+                        <td>@m.NumeroDiente</td>
+                        <td>@(m.Cara is null ? "Diente completo" : OdontogramaHelper.NombreCara(m.NumeroDiente, m.Cara))</td>
+                        <td>@(OdontogramaHelper.ObtenerEstado(m.CodigoEstado)?.Nombre ?? m.CodigoEstado)</td>
+                        <td>
+                            <span class="badge @(porTratar ? "bg-danger" : "bg-primary")">@OdontogramaHelper.NombreSituacion(m.Situacion)</span>
+                        </td>
+                        <td>@m.Nota</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

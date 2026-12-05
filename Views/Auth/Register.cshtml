@@ -215,6 +215,19 @@
             a:hover {
                 color: var(--celeste-oscuro);
             }
+
+        /*
+                    RESUMEN DE VALIDACIÓN
+                    Oculto mientras no hay errores (clase que agregan ASP.NET y jQuery Validation)
+                */
+        .validation-summary-valid {
+            display: none;
+        }
+
+        .validation-summary-errors ul {
+            margin-bottom: 0;
+            margin-top: .5rem;
+        }
     </style>
 </head>
 <body>
@@ -233,24 +246,6 @@
 
             <div class="register-body">
                 <!--
-                    VALIDACIÓN DEL MODELO
-                    Muestra errores de validación del servidor
-                    Uso de ViewData.ModelState para ASP.NET Core MVC
-                -->
-                @if (!ViewData.ModelState.IsValid)
-                {
-                    <div class="alert alert-danger alert-custom">
-                        <h5><i class="fas fa-exclamation-triangle me-2"></i>Por favor, corrige los siguientes errores:</h5>
-                        <ul class="mb-0 mt-2">
-                            @foreach (var error in ViewData.ModelState.Values.SelectMany(v => v.Errors))
-                            {
-                                <li>@error.ErrorMessage</li>
-                            }
-                        </ul>
-                    </div>
-                }
-
-                <!--
                     FORMULARIO DE REGISTRO
                     Método POST para seguridad
                     Token antifalsificación para prevenir CSRF
@@ -258,6 +253,16 @@
                 -->
                 <form method="post" asp-action="Register" asp-controller="Auth">
                     @Html.AntiForgeryToken()
+
+                    <!--
+                        RESUMEN DE VALIDACIÓN (TODOS LOS ERRORES)
+                        Muestra errores del servidor (incluidos los generales, sin campo)
+                        y los del navegador. Se oculta con CSS mientras no haya errores.
+                        Debe estar dentro del <form> para que jQuery Validation lo actualice.
+                    -->
+                    <div asp-validation-summary="All" class="alert alert-danger alert-custom">
+                        <h5><i class="fas fa-exclamation-triangle me-2"></i>Por favor, corrige los siguientes errores:</h5>
+                    </div>
 
                     <!--
                         DISEÑO DE DOS COLUMNAS PARA FORMULARIO EXTENSO
@@ -278,6 +283,20 @@
                                     <input asp-for="Nombre" class="form-control" placeholder="Ingrese su nombre completo">
                                 </div>
                                 <span asp-validation-for="Nombre" class="text-danger small mt-1"></span>
+                            </div>
+
+                            <!-- CAMPO CÉDULA (OBLIGATORIO EN EL REGISTRO PÚBLICO) -->
+                            <div class="form-group mb-3">
+                                <label asp-for="Cedula" class="form-label fw-semibold" style="color: #333;">Cédula *</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">
+                                        <i class="fas fa-id-card text-celeste"></i>
+                                    </span>
+                                    <input asp-for="Cedula" class="form-control" data-cedula-mask
+                                           placeholder="1-0234-0567" inputmode="numeric"
+                                           autocomplete="off" maxlength="12">
+                                </div>
+                                <span asp-validation-for="Cedula" class="text-danger small mt-1"></span>
                             </div>
 
                             <!-- CAMPO EMAIL -->
@@ -370,11 +389,12 @@
 
                     <!-- CHECKBOX TÉRMINOS Y CONDICIONES -->
                     <div class="form-check mb-4 mt-3">
-                        <input class="form-check-input" type="checkbox" id="terminos" required>
-                        <label class="form-check-label" for="terminos" style="color: #333;">
+                        <input asp-for="AceptaTerminos" class="form-check-input" type="checkbox">
+                        <label asp-for="AceptaTerminos" class="form-check-label" style="color: #333;">
                             <i class="fas fa-check-circle me-2 text-success"></i>
                             Acepto los <a href="#" class="text-celeste text-decoration-none">términos y condiciones</a> y la <a href="#" class="text-celeste text-decoration-none">política de privacidad</a>
                         </label>
+                        <span asp-validation-for="AceptaTerminos" class="text-danger small mt-1 d-block"></span>
                     </div>
 
                     <!-- BOTÓN DE ENVÍO DEL FORMULARIO -->
@@ -410,16 +430,8 @@
             maxDate.setFullYear(maxDate.getFullYear() - 18);
             fechaNacimiento.max = maxDate.toISOString().split('T')[0];
 
-            // VALIDACIÓN CLIENTE-SIDE DE TÉRMINOS Y CONDICIONES
-            // Previene el envío del formulario si no se aceptan los términos
-            document.querySelector('form').addEventListener('submit', function(e) {
-                const terminos = document.getElementById('terminos');
-                if (!terminos.checked) {
-                    e.preventDefault();
-                    alert('Debe aceptar los términos y condiciones para registrarse.');
-                    terminos.focus();
-                }
-            });
+            // TÉRMINOS Y CONDICIONES: los valida el modelo (AceptaTerminos) en el
+            // navegador y en el servidor; el error aparece junto a la casilla.
 
             // MEJORA DE UX: FOCUS AUTOMÁTICO
             // Coloca el cursor en el primer campo al cargar la página
@@ -447,5 +459,38 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery-validate/1.19.3/jquery.validate.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery-validation-unobtrusive/3.2.12/jquery.validate.unobtrusive.min.js"></script>
+
+    <!-- MÁSCARA DE CÉDULA: agrega los guiones mientras se escribe -->
+    <script src="~/js/cedula-mask.js" asp-append-version="true"></script>
+
+    <script>
+        /*
+            RESUMEN DE VALIDACIÓN SIEMPRE ACTUALIZADO
+            jQuery Unobtrusive solo llena el resumen cuando un envío falla y nunca lo
+            vacía cuando los campos se corrigen; sin esto, un error ya corregido (p. ej.
+            la cédula incompleta al presionar Enter) seguía visible aunque el dato fuera válido.
+            Al quedar todos los campos validados sin errores, se limpia y oculta el resumen.
+        */
+        $(function () {
+            var $form = $('form');
+            var validator = $form.data('validator');
+            if (!validator) return;
+
+            var showErrorsOriginal = validator.settings.showErrors;
+            validator.settings.showErrors = function () {
+                if (showErrorsOriginal) {
+                    showErrorsOriginal.apply(this, arguments);
+                } else {
+                    this.defaultShowErrors();
+                }
+
+                if (this.numberOfInvalids() === 0) {
+                    var $resumen = $form.find('[data-valmsg-summary=true]');
+                    $resumen.find('ul').empty();
+                    $resumen.addClass('validation-summary-valid').removeClass('validation-summary-errors');
+                }
+            };
+        });
+    </script>
 </body>
 </html>

@@ -1,8 +1,10 @@
-﻿using ClinicaDentalDulceNombre.Helpers;
+﻿using ClinicaDentalDulceNombre.Data;
+using ClinicaDentalDulceNombre.Helpers;
 using ClinicaDentalDulceNombre.Models;
 using ClinicaDentalDulceNombre.Services;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.SqlClient;
@@ -13,7 +15,10 @@ using System.Security.Claims;
 namespace ClinicaDentalDulceNombre.Controllers
 {
     // Controlador de autenticación - maneja login, registro y recuperación de contraseña
-    // Creado por Carlos Rodriguez 
+    // Creado por Carlos Rodriguez
+    // Login, registro y recuperación de contraseña son públicos ([AllowAnonymous] por acción).
+    // Logout exige sesión. No usar [AllowAnonymous] a nivel de clase: anularía el [Authorize].
+    [Authorize]
     public class AuthController : Controller
     {
         private readonly IConfiguration _configuration;
@@ -29,6 +34,7 @@ namespace ClinicaDentalDulceNombre.Controllers
         }
 
         // Página de login - si ya está logueado, lo redirigimos al home
+        [AllowAnonymous]
         public IActionResult Login()
         {
             try
@@ -50,9 +56,12 @@ namespace ClinicaDentalDulceNombre.Controllers
 
         // Procesa el formulario de login
         // El ValidateAntiForgeryToken protege contra ataques CSRF
+        // returnUrl llega en la query (?ReturnUrl=...) cuando el usuario fue redirigido
+        // al login desde una página protegida; el formulario se envía a la misma URL.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Login(string email, string password, bool rememberMe = false)
+        [AllowAnonymous]
+        public async Task<IActionResult> Login(string email, string password, bool rememberMe = false, string? returnUrl = null)
         {
             try
             {
@@ -95,6 +104,11 @@ namespace ClinicaDentalDulceNombre.Controllers
                     _logger.LogInformation($"Usuario {email} autenticado exitosamente como {user.Tipo}");
 
                     TempData["Success"] = $"Bienvenido, {user.Nombre}! Has iniciado sesión como {user.Tipo}.";
+
+                    if (EsReturnUrlValido(returnUrl))
+                    {
+                        return LocalRedirect(returnUrl!);
+                    }
                     return RedirectToAction("Index", "Home");
                 }
                 else if (user != null && !user.Activo)
@@ -117,6 +131,7 @@ namespace ClinicaDentalDulceNombre.Controllers
         }
 
         // Formulario de registro para nuevos pacientes
+        [AllowAnonymous]
         public IActionResult Register()
         {
             return View();
@@ -125,6 +140,7 @@ namespace ClinicaDentalDulceNombre.Controllers
         // Procesa el registro de nuevos pacientes
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [AllowAnonymous]
         public async Task<IActionResult> Register(ClinicaDentalDulceNombre.Models.RegisterViewModel model)
         {
             try
@@ -153,33 +169,52 @@ namespace ClinicaDentalDulceNombre.Controllers
                 var passwordHash = passwordHasher.HashPassword(null, model.Password);
 
                 int resultado = 0;
+                string? mensajeErrorSp = null;
 
                 // Usamos SP para registrar al paciente
                 using (var connection = new SqlConnection(_configuration.GetConnectionString("DefaultConnection")))
                 {
                     await connection.OpenAsync();
 
+                    // El id del rol depende de cada base (Roles.id_rol es IDENTITY):
+                    // se busca por nombre en lugar de usar un número fijo
+                    var idRolPaciente = await ObtenerIdRolPorNombreAsync(connection, RolPaciente);
+                    if (idRolPaciente == null)
+                    {
+                        _logger.LogError("No existe el rol '{Rol}' en la tabla Roles; no se puede registrar a {Email}", RolPaciente, model.Email);
+                        ModelState.AddModelError(string.Empty, "El registro no está disponible en este momento. Por favor, contacte al administrador.");
+                        return View(model);
+                    }
+
                     var command = new SqlCommand("sp_registrar_paciente_con_password", connection)
                     {
                         CommandType = CommandType.StoredProcedure
                     };
 
-                    command.Parameters.AddWithValue("@p_id_rol", 3);
+                    command.Parameters.AddWithValue("@p_id_rol", idRolPaciente.Value);
                     command.Parameters.AddWithValue("@p_nombre", model.Nombre.Trim());
                     command.Parameters.AddWithValue("@p_email", model.Email.Trim().ToLower());
                     command.Parameters.AddWithValue("@p_telefono", model.Telefono.Trim());
                     command.Parameters.AddWithValue("@p_fecha_nacimiento", model.FechaNacimiento);
                     command.Parameters.AddWithValue("@p_direccion", model.Direccion?.Trim() ?? "");
                     command.Parameters.AddWithValue("@p_password_hash", passwordHash);
+                    // La cédula se guarda solo con dígitos (ya validada por el modelo)
+                    command.Parameters.AddWithValue("@p_cedula", CedulaHelper.Normalizar(model.Cedula) ?? (object)DBNull.Value);
 
                     var respuestaParam = new SqlParameter("@p_respuesta", SqlDbType.Int)
                     {
                         Direction = ParameterDirection.Output
                     };
                     command.Parameters.Add(respuestaParam);
+                    var mensajeErrorParam = ErrorProcedimiento.CrearParametro();
+                    command.Parameters.Add(mensajeErrorParam);
 
                     await command.ExecuteNonQueryAsync();
                     resultado = (int)respuestaParam.Value;
+                    if (resultado == -1)
+                    {
+                        mensajeErrorSp = ErrorProcedimiento.Leer(mensajeErrorParam);
+                    }
                 }
 
                 if (resultado == 1)
@@ -188,27 +223,45 @@ namespace ClinicaDentalDulceNombre.Controllers
                     TempData["Success"] = "Registro exitoso. Por favor, inicie sesión con sus credenciales.";
                     return RedirectToAction("Login");
                 }
+                // NOTA: Register.cshtml no usa _Layout (Layout = null), así que TempData["Error"]
+                // nunca se muestra ahí. Todos los errores van a ModelState para que aparezcan
+                // en el resumen de validación de la vista.
                 else if (resultado == 0)
                 {
-                    TempData["Error"] = "El email ya está registrado en el sistema.";
+                    // El email existe (p. ej. en un paciente inactivo, que EmailExists no detecta)
+                    ModelState.AddModelError("Email", "El email ya está registrado en el sistema.");
+                    return View(model);
+                }
+                else if (resultado == -3)
+                {
+                    ModelState.AddModelError("Cedula", "La cédula ya está registrada");
                     return View(model);
                 }
                 else
                 {
-                    TempData["Error"] = "Error en el registro. Por favor, intente nuevamente.";
+                    // El detalle del error de SQL Server va solo al log; al usuario, mensaje genérico
+                    if (resultado == -1)
+                    {
+                        _logger.LogError("sp_registrar_paciente_con_password devolvió -1 para {Email}: {MensajeError}", model.Email, mensajeErrorSp);
+                    }
+                    else
+                    {
+                        _logger.LogWarning("sp_registrar_paciente_con_password devolvió un código inesperado {Resultado} para {Email}", resultado, model.Email);
+                    }
+                    ModelState.AddModelError(string.Empty, "Error en el registro. Por favor, intente nuevamente.");
                     return View(model);
                 }
             }
             catch (SqlException sqlEx)
             {
                 _logger.LogError(sqlEx, "Error de SQL durante el registro para {Email}", model.Email);
-                TempData["Error"] = "Error de base de datos. Por favor, contacte al administrador.";
+                ModelState.AddModelError(string.Empty, "Error de base de datos. Por favor, contacte al administrador.");
                 return View(model);
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error durante el registro para {Email}", model.Email);
-                TempData["Error"] = "Error durante el registro. Por favor, intente nuevamente.";
+                ModelState.AddModelError(string.Empty, "Error durante el registro. Por favor, intente nuevamente.");
                 return View(model);
             }
         }
@@ -234,6 +287,7 @@ namespace ClinicaDentalDulceNombre.Controllers
         }
 
         // Formulario para recuperar contraseña
+        [AllowAnonymous]
         public IActionResult ForgotPassword()
         {
             return View();
@@ -242,6 +296,7 @@ namespace ClinicaDentalDulceNombre.Controllers
         // Inicia el proceso de recuperación de contraseña
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [AllowAnonymous]
         public async Task<IActionResult> ForgotPassword(string email)
         {
             try
@@ -287,6 +342,7 @@ namespace ClinicaDentalDulceNombre.Controllers
         }
 
         // Muestra el formulario para resetear contraseña
+        [AllowAnonymous]
         public IActionResult ResetPassword(string token, string email)
         {
             try
@@ -316,6 +372,7 @@ namespace ClinicaDentalDulceNombre.Controllers
         // Procesa el reseteo de contraseña
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [AllowAnonymous]
         public async Task<IActionResult> ResetPassword(ResetPasswordModel model)
         {
             try
@@ -362,153 +419,19 @@ namespace ClinicaDentalDulceNombre.Controllers
             }
         }
 
-        // Método de diagnóstico para probar el envío de emails (solo desarrollo)
-        [HttpGet]
-        [Route("/diagnostico-email")]
-        public async Task<IActionResult> DiagnosticoEmail()
-        {
-            try
-            {
-                var emailSettings = _configuration.GetSection("EmailSettings").Get<EmailSettings>();
-
-                var diagnostico = new
-                {
-                    EmailConfig = emailSettings != null ? "PRESENTE" : "FALTANTE",
-                    SmtpServer = emailSettings?.SmtpServer,
-                    Port = emailSettings?.Port,
-                    SenderEmail = emailSettings?.SenderEmail,
-                    Username = emailSettings?.Username,
-                    Password = string.IsNullOrEmpty(emailSettings?.Password) ? "FALTANTE" : "PRESENTE",
-                    EnableSsl = emailSettings?.EnableSsl
-                };
-
-                // Probamos el envío de email
-                var testEmail = "test@example.com";
-                var testLink = Url.Action("ResetPassword", "Auth",
-                    new { token = "test_token", email = testEmail },
-                    protocol: HttpContext.Request.Scheme);
-
-                var testResult = await _emailService.SendPasswordResetEmailAsync(testEmail, "Usuario Test", testLink);
-
-                return Json(new
-                {
-                    Diagnostico = diagnostico,
-                    TestEmail = testResult ? "ENVIADO (SIMULADO EN DESARROLLO)" : "FALLÓ",
-                    Ambiente = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") ?? "Desarrollo",
-                    TablaTokens = "EXISTE Y VERIFICADA",
-                    TestLink = testLink
-                });
-            }
-            catch (Exception ex)
-            {
-                return Json(new
-                {
-                    Error = ex.Message,
-                    Detalles = ex.ToString()
-                });
-            }
-        }
-
-        // Método de diagnóstico para problemas de login (solo desarrollo)
-        [HttpGet]
-        [Route("/diagnostico-login")]
-        public async Task<IActionResult> DiagnosticoLogin()
-        {
-            try
-            {
-                var email = "clinicadentaldn@gmail.com";
-                var password = "123456";
-
-                var connectionString = _configuration.GetConnectionString("DefaultConnection");
-
-                // Generamos un nuevo hash para probar
-                var passwordHasher = new PasswordHasher<string>();
-                var nuevoHash = passwordHasher.HashPassword(null, password);
-
-                var diagnostico = new
-                {
-                    ConnectionString = string.IsNullOrEmpty(connectionString) ? "NULL" : "PRESENTE",
-                    Email = email,
-                    Timestamp = DateTime.Now,
-                    NuevoHashGenerado = nuevoHash
-                };
-
-                // Probamos conexión y autenticación
-                using (var connection = new SqlConnection(connectionString))
-                {
-                    await connection.OpenAsync();
-
-                    // Verificamos si el doctor existe
-                    var command = new SqlCommand("SELECT COUNT(*) FROM Doctores WHERE email = @email AND activo = 1", connection);
-                    command.Parameters.AddWithValue("@email", email);
-                    var countDoctores = (int)await command.ExecuteScalarAsync();
-
-                    // Verificamos el hash actual
-                    command.CommandText = "SELECT password_hash FROM Doctores WHERE email = @email";
-                    var hashAlmacenado = await command.ExecuteScalarAsync() as string;
-
-                    // Probamos autenticación antes de actualizar
-                    var userAntes = await AuthenticateUser(email, password);
-
-                    // Si falla, actualizamos el hash
-                    if (userAntes == null)
-                    {
-                        command.CommandText = "UPDATE Doctores SET password_hash = @nuevoHash WHERE email = @email";
-                        command.Parameters.Clear();
-                        command.Parameters.AddWithValue("@nuevoHash", nuevoHash);
-                        command.Parameters.AddWithValue("@email", email);
-                        await command.ExecuteNonQueryAsync();
-                        _logger.LogInformation("Hash actualizado en la base de datos");
-                    }
-
-                    // Probamos autenticación después de actualizar
-                    var userDespues = await AuthenticateUser(email, password);
-
-                    return Json(new
-                    {
-                        Diagnostico = diagnostico,
-                        DoctorExiste = countDoctores > 0,
-                        HashAlmacenado = hashAlmacenado,
-                        LongitudHashAlmacenado = hashAlmacenado?.Length,
-                        NuevoHashGenerado = nuevoHash,
-                        LongitudNuevoHash = nuevoHash.Length,
-                        AutenticacionAntes = userAntes != null ? "EXITOSA" : "FALLIDA",
-                        AutenticacionDespues = userDespues != null ? "EXITOSA" : "FALLIDA",
-                        UserInfo = userDespues
-                    });
-                }
-            }
-            catch (Exception ex)
-            {
-                return Json(new
-                {
-                    Error = ex.Message,
-                    Detalles = ex.ToString()
-                });
-            }
-        }
-
-        // Genera hash para contraseñas (solo desarrollo)
-        [HttpGet]
-        [Route("/generar-hash")]
-        public IActionResult GenerarHash(string password = "123456")
-        {
-            try
-            {
-                var passwordHasher = new PasswordHasher<string>();
-                var hash = passwordHasher.HashPassword(null, password);
-
-                var sqlUpdate = $"UPDATE Doctores SET password_hash = '{hash}' WHERE email = 'clinicadentaldn@gmail.com'";
-
-                return Content($"Password: {password}\nHash: {hash}\n\nSQL para actualizar:\n{sqlUpdate}");
-            }
-            catch (Exception ex)
-            {
-                return Content($"Error: {ex.Message}");
-            }
-        }
-
         // ========== MÉTODOS PRIVADOS ==========
+
+        // Decide si después del login se puede volver a returnUrl:
+        // - Solo URLs locales (Url.IsLocalUrl), para evitar redirecciones abiertas a otros sitios.
+        // - Nunca a rutas de /Auth/: si la sesión expiró y el usuario pulsó "Cerrar sesión",
+        //   llega ReturnUrl=/Auth/Logout, que por GET da 404; volver a Login/Register tampoco sirve.
+        private bool EsReturnUrlValido(string? returnUrl)
+        {
+            return !string.IsNullOrEmpty(returnUrl)
+                && Url.IsLocalUrl(returnUrl)
+                // TrimStart('~'): IsLocalUrl también acepta la forma "~/Auth/..."
+                && !returnUrl.TrimStart('~').StartsWith("/Auth/", StringComparison.OrdinalIgnoreCase);
+        }
 
         // Verifica las credenciales del usuario contra la base de datos
         private async Task<UserInfo> AuthenticateUser(string email, string password)
@@ -604,24 +527,12 @@ namespace ClinicaDentalDulceNombre.Controllers
                                     return null;
                                 }
                             }
-                            catch (FormatException ex)
+                            catch (FormatException)
                             {
-                                _logger.LogError(ex, "Hash corrupto - no es un Base64 válido");
-
-                                // Solo para desarrollo - autenticación con texto plano
-                                if (storedHash == password)
-                                {
-                                    _logger.LogWarning("Autenticación con texto plano (SOLO DESARROLLO)");
-                                    return new UserInfo
-                                    {
-                                        Id = Convert.ToInt32(id),
-                                        Nombre = nombre,
-                                        Email = email,
-                                        Tipo = tipo,
-                                        Activo = Convert.ToBoolean(activo)
-                                    };
-                                }
-
+                                // password_hash no es un hash de Identity (p. ej. una contraseña guardada
+                                // en texto plano). Nunca se compara en texto plano: el usuario debe
+                                // recuperar el acceso con "Olvidé mi contraseña", que guarda un hash válido.
+                                _logger.LogWarning("password_hash con formato inválido para el usuario {Tipo} {Id}; se rechaza el inicio de sesión", tipo, id);
                                 return null;
                             }
                         }
@@ -644,6 +555,20 @@ namespace ClinicaDentalDulceNombre.Controllers
 
             _logger.LogInformation("=== FIN AuthenticateUser - FALLÓ ===");
             return null;
+        }
+
+        // Nombre del rol que se asigna en el registro público (tabla Roles, columna nombre_rol)
+        private const string RolPaciente = "Paciente";
+
+        // Busca el id de un rol por su nombre usando una conexión ya abierta.
+        // Retorna null si el rol no existe (no se usa un id por defecto para no asignar un rol equivocado).
+        private static async Task<int?> ObtenerIdRolPorNombreAsync(SqlConnection connection, string nombreRol)
+        {
+            using var command = new SqlCommand("SELECT id_rol FROM Roles WHERE nombre_rol = @NombreRol", connection);
+            command.Parameters.AddWithValue("@NombreRol", nombreRol);
+
+            var result = await command.ExecuteScalarAsync();
+            return result == null || result == DBNull.Value ? null : Convert.ToInt32(result);
         }
 
         // Verifica si un email ya está registrado

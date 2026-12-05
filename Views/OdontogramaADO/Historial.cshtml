@@ -1,0 +1,86 @@
+@model ClinicaDentalDulceNombre.Models.OdontogramaHistorialVistaModelo
+@using ClinicaDentalDulceNombre.Helpers
+@{
+    /*
+        VISTA: Historial.cshtml - Último odontograma y lista de todos los del paciente
+        La usan Historial/{id} (personal) y MisOdontogramas (paciente, EsVistaDelPaciente = true).
+    */
+    ViewData["Title"] = Model.EsVistaDelPaciente ? "Mis odontogramas" : "Historial de odontogramas";
+}
+
+<link rel="stylesheet" href="~/css/odontograma.css" asp-append-version="true" />
+
+<div class="container-fluid px-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+        <div>
+            <h2 class="fw-bold text-primary mb-1"><i class="fas fa-tooth me-2"></i>@ViewData["Title"]</h2>
+            @if (!Model.EsVistaDelPaciente)
+            {
+                <p class="text-muted mb-0">@Model.PacienteNombre</p>
+            }
+        </div>
+        @if (!Model.EsVistaDelPaciente)
+        {
+            <a asp-controller="PacienteADO" asp-action="Details" asp-route-id="@Model.IdPaciente" class="btn btn-outline-secondary"><i class="fas fa-arrow-left me-2"></i>Ficha del paciente</a>
+        }
+    </div>
+
+    @if (Model.Ultimo is null)
+    {
+        <div class="alert alert-info">
+            @(Model.EsVistaDelPaciente ? "Todavía no tiene odontogramas registrados." : "Este paciente todavía no tiene odontogramas registrados.")
+        </div>
+    }
+    else
+    {
+        <div class="card shadow-sm border-0 mb-4">
+            <div class="card-header bg-white d-flex flex-wrap justify-content-between gap-2">
+                <span>
+                    <strong>Último odontograma</strong> · cita del @Model.Ultimo.FechaCita.ToString("dd/MM/yyyy") ·
+                    dentición @OdontogramaHelper.NombreDenticion(Model.Ultimo.Denticion)
+                </span>
+                <a asp-action="Ver" asp-route-id="@Model.Ultimo.IdOdontograma" class="btn btn-sm btn-primary">Ver detalle</a>
+            </div>
+            <div class="card-body">
+                <partial name="_Odontograma" model="Model.Ultimo" />
+                <hr />
+                <partial name="_OdontogramaLeyenda" />
+            </div>
+        </div>
+
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-white"><strong>Historial</strong> <span class="text-muted">(@Model.Odontogramas.Count)</span></div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th scope="col">Fecha de la cita</th>
+                                <th scope="col">Doctor(a)</th>
+                                <th scope="col">Dentición</th>
+                                <th scope="col" class="text-center">Por tratar</th>
+                                <th scope="col" class="text-center">Tratados</th>
+                                <th scope="col"></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var o in Model.Odontogramas)
+                            {
+                                <tr>
+                                    <td>@o.FechaCita.ToString("dd/MM/yyyy HH:mm")</td>
+                                    <td>@NombreDoctorHelper.ConTitulo(o.DoctorNombre)</td>
+                                    <td>@OdontogramaHelper.NombreDenticion(o.Denticion)</td>
+                                    <td class="text-center"><span class="badge bg-danger">@o.MarcasPorTratar</span></td>
+                                    <td class="text-center"><span class="badge bg-primary">@o.MarcasTratadas</span></td>
+                                    <td class="text-end">
+                                        <a asp-action="Ver" asp-route-id="@o.IdOdontograma" class="btn btn-sm btn-outline-primary">Ver</a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    }
+</div>

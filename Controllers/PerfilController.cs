@@ -1,4 +1,6 @@
 ﻿using ClinicaDentalDulceNombre.Models;
+using ClinicaDentalDulceNombre.Data;
+using ClinicaDentalDulceNombre.Helpers;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Data.SqlClient;
@@ -17,13 +19,15 @@ namespace ClinicaDentalDulceNombre.Controllers
     {
         private readonly string _connectionString;
         private readonly ILogger<PerfilController> _logger;
+        private readonly OdontogramaADORepository _odontogramas;
 
         // Inicializamos las dependencias necesarias
         // La connection string para la BD y el logger para registrar eventos
-        public PerfilController(IConfiguration configuration, ILogger<PerfilController> logger)
+        public PerfilController(IConfiguration configuration, ILogger<PerfilController> logger, OdontogramaADORepository odontogramas)
         {
             _connectionString = configuration.GetConnectionString("DefaultConnection");
             _logger = logger;
+            _odontogramas = odontogramas;
         }
 
         // Página principal del perfil - muestra la información del usuario actual
@@ -85,6 +89,7 @@ namespace ClinicaDentalDulceNombre.Controllers
                         Calificacion = 0
                     };
 
+                    CargarOdontogramas(perfilCompleto);
                     return View(perfilCompleto);
                 }
 
@@ -167,6 +172,7 @@ namespace ClinicaDentalDulceNombre.Controllers
                                 Direccion = reader["direccion"]?.ToString(),
                                 Fecha_nacimiento = reader["fecha_nacimiento"] == DBNull.Value ? null : (DateTime?)reader["fecha_nacimiento"],
                                 Activo = Convert.ToBoolean(reader["activo"]),
+                                Cedula = reader["cedula"] as string,
                                 Rol_nombre = reader["rol_nombre"].ToString()
                             };
                         }
@@ -178,6 +184,25 @@ namespace ClinicaDentalDulceNombre.Controllers
                 _logger.LogError(ex, "Error en ObtenerPacientePorEmail para {Email}", email);
             }
             return paciente;
+        }
+
+        // "Mis odontogramas" en el perfil: solo con rol Paciente y por el id de la sesión (nunca por
+        // el email), igual que OdontogramaADO/MisOdontogramas. Si falla, el perfil se muestra igual.
+        private void CargarOdontogramas(PerfilCompletoViewModel perfil)
+        {
+            if (!User.IsInRole(Roles.Paciente) ||
+                !int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var idPaciente))
+                return;
+
+            try
+            {
+                perfil.Odontogramas = _odontogramas.ListarPorPaciente(idPaciente);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error al cargar los odontogramas del paciente {Id} en el perfil", idPaciente);
+                perfil.OdontogramasError = true;
+            }
         }
 
         // Crea un perfil por defecto cuando no encontramos al usuario
@@ -199,44 +224,6 @@ namespace ClinicaDentalDulceNombre.Controllers
                 CitasCompletadas = 12,
                 Calificacion = 4.8
             };
-        }
-
-        // Herramienta de debug - útil durante el desarrollo
-        // Muestra toda la información del usuario autenticado
-        [HttpGet]
-        [Route("/debug-user-info")]
-        public IActionResult DebugUserInfo()
-        {
-            var debugInfo = new
-            {
-                UserIdentity = new
-                {
-                    IsAuthenticated = User.Identity.IsAuthenticated,
-                    Name = User.Identity.Name,
-                    AuthenticationType = User.Identity.AuthenticationType
-                },
-                Claims = User.Claims.Select(c => new { Type = c.Type, Value = c.Value }).ToList(),
-                SpecificClaims = new
-                {
-                    EmailClaim = User.FindFirstValue(ClaimTypes.Email),
-                    NameIdentifier = User.FindFirstValue(ClaimTypes.NameIdentifier),
-                    Role = User.FindFirstValue(ClaimTypes.Role)
-                }
-            };
-
-            return Json(debugInfo);
-        }
-
-        // Formulario para editar perfil - por implementar
-        public IActionResult Editar()
-        {
-            return View();
-        }
-
-        // Formulario para cambiar contraseña - por implementar
-        public IActionResult CambiarPassword()
-        {
-            return View();
         }
     }
 }

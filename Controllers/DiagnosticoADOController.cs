@@ -1,7 +1,8 @@
 ﻿using ClinicaDentalDulceNombre.Data;
 using ClinicaDentalDulceNombre.Models;
 using Microsoft.AspNetCore.Mvc;
-using System.Diagnostics;
+using Microsoft.AspNetCore.Authorization;
+using ClinicaDentalDulceNombre.Helpers;
 using Microsoft.AspNetCore.Hosting;
 
 namespace ClinicaDentalDulceNombre.Controllers
@@ -9,20 +10,47 @@ namespace ClinicaDentalDulceNombre.Controllers
     // Controlador para el sistema de diagnósticos - Creado por Carlos Rodriguez
     //   Versión inicial con CRUD básico
     //  Agregado manejo de imágenes y reportes PDF
-    // 
+    //  Integración con el odontograma: después de crear un diagnóstico se abre el editor
+    //
+    // Solo personal de la clínica (Doctor/Administrador); un Paciente recibe Acceso denegado
+    //
+    // Mensajes al usuario:
+    //   - Con redirección: TempData["SuccessMessage"]/["ErrorMessage"] (los muestran Index y Reportes)
+    //     o TempData["Success"] (lo muestra _Layout, p. ej. al llegar al editor del odontograma).
+    //   - Cuando se devuelve la misma vista (Create/Edit): ModelState. Esas vistas no muestran TempData
+    //     y el mensaje aparecería después en otra página.
+    //   - ex.Message nunca se muestra (puede traer detalles técnicos o datos): va al log y el usuario
+    //     ve un mensaje genérico.
+    [Authorize(Roles = Roles.Personal)]
     public class DiagnosticoADOController : Controller
     {
+        public const string MensajeErrorGuardar =
+            "No se pudo guardar el diagnóstico. Intente nuevamente o contacte al administrador.";
+
+        public const string MensajeErrorReporte =
+            "No se pudo generar el reporte. Intente nuevamente o contacte al administrador.";
+
+        // Imagen del diagnóstico: solo estos tipos y hasta 5 MB (por seguridad y espacio en el servidor)
+        private static readonly string[] ExtensionesPermitidas = { ".jpg", ".jpeg", ".png", ".gif", ".bmp" };
+        private const long TamanoMaximoImagen = 5 * 1024 * 1024;
+
         private readonly DiagnosticoADORepository _repo;
         private readonly PdfGeneratorService _pdfGenerator;
         private readonly IWebHostEnvironment _webHostEnvironment;
+        private readonly OdontogramaADORepository _odontogramas;
+        private readonly ILogger<DiagnosticoADOController> _logger;
 
         // Inicializamos las dependencias necesarias
         // El repo maneja la BD, el PDF service genera reportes y el host environment para archivos
-        public DiagnosticoADOController(DiagnosticoADORepository repo, PdfGeneratorService pdfGenerator, IWebHostEnvironment webHostEnvironment)
+        public DiagnosticoADOController(DiagnosticoADORepository repo, PdfGeneratorService pdfGenerator,
+            IWebHostEnvironment webHostEnvironment, OdontogramaADORepository odontogramas,
+            ILogger<DiagnosticoADOController> logger)
         {
             _repo = repo;
             _pdfGenerator = pdfGenerator;
             _webHostEnvironment = webHostEnvironment;
+            _odontogramas = odontogramas;
+            _logger = logger;
         }
 
         // Página principal - lista todos los diagnósticos
@@ -33,8 +61,7 @@ namespace ClinicaDentalDulceNombre.Controllers
             return View(diagnosticos);
         }
 
-        // Muestra los detalles de un diagnóstico específico
-        
+        // Muestra los detalles de un diagnóstico específico, con la tarjeta de su odontograma
         public IActionResult Details(int id)
         {
             var diagnostico = _repo.GetById(id);
@@ -42,6 +69,18 @@ namespace ClinicaDentalDulceNombre.Controllers
             {
                 // Si no encontramos el diagnóstico, mostramos error 404
                 return NotFound();
+            }
+
+            // null = la consulta todavía no tiene odontograma
+            try
+            {
+                ViewBag.Odontograma = _odontogramas.ObtenerPorDiagnostico(id);
+            }
+            catch (Exception ex)
+            {
+                // El diagnóstico se muestra aunque falle la consulta del odontograma
+                _logger.LogError(ex, "Error al consultar el odontograma del diagnóstico {IdDiagnostico}", id);
+                ViewBag.OdontogramaError = true;
             }
             return View(diagnostico);
         }
@@ -70,10 +109,8 @@ namespace ClinicaDentalDulceNombre.Controllers
 
                     if (cita == null)
                     {
-                        TempData["ErrorMessage"] = "La cita seleccionada no existe.";
-                        ViewBag.CitasCompletadas = _repo.GetCitasCompletadas();
-                        ViewBag.Tratamientos = _repo.GetTratamientosActivos();
-                        return View(diagnostico);
+                        ModelState.AddModelError(nameof(Diagnostico.IdCita), "La cita seleccionada no existe.");
+                        return VistaFormulario(diagnostico);
                     }
 
                     // Asignamos automáticamente paciente y doctor desde la cita
@@ -86,15 +123,19 @@ namespace ClinicaDentalDulceNombre.Controllers
                     // Esto pasó una vez y causó problemas de duplicación
                     if (_repo.ExisteDiagnosticoParaCita(diagnostico.IdCita))
                     {
-                        TempData["ErrorMessage"] = "Ya existe un diagnóstico para la cita seleccionada.";
-                        ViewBag.CitasCompletadas = _repo.GetCitasCompletadas();
-                        ViewBag.Tratamientos = _repo.GetTratamientosActivos();
-                        return View(diagnostico);
+                        ModelState.AddModelError(nameof(Diagnostico.IdCita), "Ya existe un diagnóstico para la cita seleccionada.");
+                        return VistaFormulario(diagnostico);
                     }
 
                     // Manejo de imagen - solo si el usuario subió un archivo
                     if (diagnostico.ArchivoImagen != null && diagnostico.ArchivoImagen.Length > 0)
                     {
+                        var errorImagen = ValidarImagen(diagnostico.ArchivoImagen);
+                        if (errorImagen != null)
+                        {
+                            ModelState.AddModelError(nameof(Diagnostico.ArchivoImagen), errorImagen);
+                            return VistaFormulario(diagnostico);
+                        }
                         diagnostico.Imagen = await GuardarImagen(diagnostico.ArchivoImagen);
                     }
 
@@ -103,29 +144,36 @@ namespace ClinicaDentalDulceNombre.Controllers
 
                     if (newId > 0)
                     {
-                        TempData["SuccessMessage"] = "Diagnóstico creado exitosamente.";
-                        return RedirectToAction(nameof(Index));
+                        // Insert devuelve 1 si no logró leer el id nuevo: el id se toma de la cita (un
+                        // diagnóstico por cita) para no abrir nunca el odontograma de otra consulta
+                        var creado = _repo.GetByCitaId(diagnostico.IdCita);
+                        if (creado == null)
+                        {
+                            TempData["SuccessMessage"] = "Diagnóstico creado exitosamente.";
+                            return RedirectToAction(nameof(Index));
+                        }
+
+                        // Siguiente paso de la consulta: el odontograma (se precarga con el último del paciente)
+                        TempData["Success"] = "Diagnóstico creado. Registre ahora el odontograma de la consulta.";
+                        return RedirectToAction("Editar", "OdontogramaADO", new { id = creado.IdDiagnostico });
                     }
-                    else
-                    {
-                        TempData["ErrorMessage"] = "Error al crear el diagnóstico en la base de datos.";
-                    }
+
+                    _logger.LogError("No se pudo insertar el diagnóstico de la cita {IdCita} (Insert devolvió {Id})", diagnostico.IdCita, newId);
+                    EliminarImagen(diagnostico.Imagen); // no dejar la imagen huérfana
+                    diagnostico.Imagen = null;
+                    ModelState.AddModelError(string.Empty, MensajeErrorGuardar);
                 }
-                else
-                {
-                    TempData["ErrorMessage"] = "Por favor, corrija los errores del formulario.";
-                }
+                // Modelo inválido: cada error se muestra junto a su campo y en el resumen de la vista
             }
             catch (Exception ex)
             {
-                // Logeamos el error pero mostramos un mensaje genérico al usuario
-                TempData["ErrorMessage"] = $"Error al crear el diagnóstico: {ex.Message}";
+                // La excepción completa va al log; al usuario, solo un mensaje genérico
+                _logger.LogError(ex, "Error al crear un diagnóstico para la cita {IdCita}", diagnostico.IdCita);
+                ModelState.AddModelError(string.Empty, MensajeErrorGuardar);
             }
 
             // Si llegamos aquí, algo salió mal - recargamos los dropdowns
-            ViewBag.CitasCompletadas = _repo.GetCitasCompletadas();
-            ViewBag.Tratamientos = _repo.GetTratamientosActivos();
-            return View(diagnostico);
+            return VistaFormulario(diagnostico);
         }
 
         // Formulario de edición - mostramos los datos actuales
@@ -137,9 +185,7 @@ namespace ClinicaDentalDulceNombre.Controllers
                 return NotFound();
             }
 
-            ViewBag.CitasCompletadas = _repo.GetCitasCompletadas();
-            ViewBag.Tratamientos = _repo.GetTratamientosActivos();
-            return View(diagnostico);
+            return VistaFormulario(diagnostico);
         }
 
         // Procesa la edición del diagnóstico
@@ -170,6 +216,14 @@ namespace ClinicaDentalDulceNombre.Controllers
                     }
                     else if (diagnostico.ArchivoImagen != null && diagnostico.ArchivoImagen.Length > 0)
                     {
+                        var errorImagen = ValidarImagen(diagnostico.ArchivoImagen);
+                        if (errorImagen != null)
+                        {
+                            ModelState.AddModelError(nameof(Diagnostico.ArchivoImagen), errorImagen);
+                            diagnostico.Imagen = diagnosticoActual.Imagen;
+                            return VistaFormulario(diagnostico);
+                        }
+
                         // Si sube nueva imagen, borramos la anterior
                         if (!string.IsNullOrEmpty(diagnosticoActual.Imagen))
                         {
@@ -194,24 +248,19 @@ namespace ClinicaDentalDulceNombre.Controllers
                         TempData["SuccessMessage"] = "Diagnóstico actualizado exitosamente.";
                         return RedirectToAction(nameof(Index));
                     }
-                    else
-                    {
-                        TempData["ErrorMessage"] = "Error al actualizar el diagnóstico.";
-                    }
+
+                    _logger.LogError("No se pudo actualizar el diagnóstico {IdDiagnostico}", id);
+                    ModelState.AddModelError(string.Empty, MensajeErrorGuardar);
                 }
-                else
-                {
-                    TempData["ErrorMessage"] = "Por favor, corrija los errores del formulario.";
-                }
+                // Modelo inválido: cada error se muestra junto a su campo y en el resumen de la vista
             }
             catch (Exception ex)
             {
-                TempData["ErrorMessage"] = "Error al actualizar el diagnóstico: " + ex.Message;
+                _logger.LogError(ex, "Error al actualizar el diagnóstico {IdDiagnostico}", id);
+                ModelState.AddModelError(string.Empty, MensajeErrorGuardar);
             }
 
-            ViewBag.CitasCompletadas = _repo.GetCitasCompletadas();
-            ViewBag.Tratamientos = _repo.GetTratamientosActivos();
-            return View(diagnostico);
+            return VistaFormulario(diagnostico);
         }
 
         // Página de reportes - aquí generamos los PDFs
@@ -233,8 +282,7 @@ namespace ClinicaDentalDulceNombre.Controllers
             }
             catch (Exception ex)
             {
-                TempData["ErrorMessage"] = "Error al generar el reporte: " + ex.Message;
-                return RedirectToAction(nameof(Reportes));
+                return ErrorDeReporte(ex);
             }
         }
 
@@ -265,8 +313,7 @@ namespace ClinicaDentalDulceNombre.Controllers
             }
             catch (Exception ex)
             {
-                TempData["ErrorMessage"] = "Error al generar el reporte: " + ex.Message;
-                return RedirectToAction(nameof(Reportes));
+                return ErrorDeReporte(ex);
             }
         }
 
@@ -297,69 +344,87 @@ namespace ClinicaDentalDulceNombre.Controllers
             }
             catch (Exception ex)
             {
-                TempData["ErrorMessage"] = "Error al generar el reporte: " + ex.Message;
-                return RedirectToAction(nameof(Reportes));
+                return ErrorDeReporte(ex);
             }
         }
 
-        // Guarda imágenes en el servidor con validaciones de seguridad
-        // IMPORTANTE: No modificar sin revisar las validaciones de archivos
-        private async Task<string> GuardarImagen(IFormFile archivoImagen)
+        // Verifica si ya existe diagnóstico para una cita
+        // Usado por JavaScript para prevenir duplicados
+        [HttpPost]
+        public IActionResult VerificarDiagnosticoExistente(int idCita)
         {
-            if (archivoImagen == null || archivoImagen.Length == 0)
-            {
-                return null;
-            }
-
             try
             {
-                // Solo permitimos imágenes - por seguridad
-                var extensionesPermitidas = new[] { ".jpg", ".jpeg", ".png", ".gif", ".bmp" };
-                var extension = Path.GetExtension(archivoImagen.FileName).ToLowerInvariant();
+                bool existe = _repo.ExisteDiagnosticoParaCita(idCita);
+                var diagnosticoExistente = _repo.GetByCitaId(idCita);
 
-                if (string.IsNullOrEmpty(extension) || !extensionesPermitidas.Contains(extension))
+                return Json(new
                 {
-                    throw new InvalidOperationException("Tipo de archivo no permitido. Use JPG, PNG, GIF o BMP.");
-                }
-
-                // Máximo 5MB - para no llenar el servidor
-                if (archivoImagen.Length > 5 * 1024 * 1024)
-                {
-                    throw new InvalidOperationException("El archivo es demasiado grande. Tamaño máximo: 5MB.");
-                }
-
-                var uploadsFolder = Path.Combine(_webHostEnvironment.WebRootPath, "images", "diagnosticos");
-
-                if (!Directory.Exists(uploadsFolder))
-                {
-                    Directory.CreateDirectory(uploadsFolder);
-                }
-
-                // Usamos GUID para evitar conflictos de nombres
-                var nombreUnico = Guid.NewGuid().ToString() + extension;
-                var filePath = Path.Combine(uploadsFolder, nombreUnico);
-
-                using (var fileStream = new FileStream(filePath, FileMode.Create))
-                {
-                    await archivoImagen.CopyToAsync(fileStream);
-                }
-
-                if (!System.IO.File.Exists(filePath))
-                {
-                    throw new InvalidOperationException("Error al guardar la imagen en el servidor.");
-                }
-
-                return $"/images/diagnosticos/{nombreUnico}";
+                    existe = existe,
+                    diagnosticoId = diagnosticoExistente?.IdDiagnostico,
+                    mensaje = existe ? "Ya existe un diagnóstico para esta cita" : "No existe diagnóstico"
+                });
             }
             catch (Exception ex)
             {
-                throw new Exception($"Error al guardar la imagen: {ex.Message}", ex);
+                _logger.LogError(ex, "Error al verificar si la cita {IdCita} ya tiene diagnóstico", idCita);
+                return Json(new { error = "No se pudo verificar la cita. Intente nuevamente." });
             }
+        }
+
+        // ---------- auxiliares ----------
+
+        // Vuelve a mostrar Create/Edit con los dropdowns recargados
+        private IActionResult VistaFormulario(Diagnostico diagnostico)
+        {
+            ViewBag.CitasCompletadas = _repo.GetCitasCompletadas();
+            ViewBag.Tratamientos = _repo.GetTratamientosActivos();
+            return View(diagnostico);
+        }
+
+        private IActionResult ErrorDeReporte(Exception ex)
+        {
+            _logger.LogError(ex, "Error al generar un reporte de diagnósticos");
+            TempData["ErrorMessage"] = MensajeErrorReporte;
+            return RedirectToAction(nameof(Reportes));
+        }
+
+        // Valida tipo y tamaño de la imagen; devuelve el mensaje para el usuario o null si es válida
+        // IMPORTANTE: No modificar sin revisar las validaciones de archivos
+        public static string? ValidarImagen(IFormFile archivoImagen)
+        {
+            var extension = Path.GetExtension(archivoImagen.FileName).ToLowerInvariant();
+            if (string.IsNullOrEmpty(extension) || !ExtensionesPermitidas.Contains(extension))
+                return "Tipo de archivo no permitido. Use JPG, PNG, GIF o BMP.";
+
+            if (archivoImagen.Length > TamanoMaximoImagen)
+                return "El archivo es demasiado grande. Tamaño máximo: 5MB.";
+
+            return null;
+        }
+
+        // Guarda una imagen ya validada (ValidarImagen) en wwwroot/images/diagnosticos
+        // Usamos GUID para evitar conflictos de nombres
+        private async Task<string> GuardarImagen(IFormFile archivoImagen)
+        {
+            var extension = Path.GetExtension(archivoImagen.FileName).ToLowerInvariant();
+            var uploadsFolder = Path.Combine(_webHostEnvironment.WebRootPath, "images", "diagnosticos");
+            Directory.CreateDirectory(uploadsFolder);
+
+            var nombreUnico = Guid.NewGuid().ToString() + extension;
+            var filePath = Path.Combine(uploadsFolder, nombreUnico);
+
+            using (var fileStream = new FileStream(filePath, FileMode.Create))
+            {
+                await archivoImagen.CopyToAsync(fileStream);
+            }
+
+            return $"/images/diagnosticos/{nombreUnico}";
         }
 
         // Elimina imágenes del servidor
         // OJO: Verificamos que sea una ruta local por seguridad
-        private void EliminarImagen(string rutaImagen)
+        private void EliminarImagen(string? rutaImagen)
         {
             if (string.IsNullOrEmpty(rutaImagen))
             {
@@ -391,59 +456,7 @@ namespace ClinicaDentalDulceNombre.Controllers
             catch (Exception ex)
             {
                 // No queremos que falle todo por un error al eliminar una imagen
-                Debug.WriteLine($"Error al eliminar imagen: {ex.Message}");
-            }
-        }
-
-        // Endpoint para debug - usado durante el desarrollo
-        [HttpPost]
-        public IActionResult DebugCita(int idCita)
-        {
-            try
-            {
-                var cita = _repo.GetCitaById(idCita);
-                if (cita != null)
-                {
-                    return Json(new
-                    {
-                        success = true,
-                        pacienteId = cita.paciente_id,
-                        doctorId = cita.doctor_id,
-                        pacienteNombre = cita.paciente_nombre,
-                        doctorNombre = cita.doctor_nombre
-                    });
-                }
-                else
-                {
-                    return Json(new { success = false, message = "Cita no encontrada" });
-                }
-            }
-            catch (Exception ex)
-            {
-                return Json(new { success = false, message = ex.Message });
-            }
-        }
-
-        // Verifica si ya existe diagnóstico para una cita
-        // Usado por JavaScript para prevenir duplicados
-        [HttpPost]
-        public IActionResult VerificarDiagnosticoExistente(int idCita)
-        {
-            try
-            {
-                bool existe = _repo.ExisteDiagnosticoParaCita(idCita);
-                var diagnosticoExistente = _repo.GetByCitaId(idCita);
-
-                return Json(new
-                {
-                    existe = existe,
-                    diagnosticoId = diagnosticoExistente?.IdDiagnostico,
-                    mensaje = existe ? "Ya existe un diagnóstico para esta cita" : "No existe diagnóstico"
-                });
-            }
-            catch (Exception ex)
-            {
-                return Json(new { error = ex.Message });
+                _logger.LogWarning(ex, "No se pudo eliminar la imagen {Ruta}", rutaImagen);
             }
         }
     }

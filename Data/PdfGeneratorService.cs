@@ -1,6 +1,7 @@
 ﻿using iTextSharp.text;
 using iTextSharp.text.pdf;
 using ClinicaDentalDulceNombre.Models;
+using ClinicaDentalDulceNombre.Helpers;
 using System.IO;
 using System.Linq;
 using System.Collections.Generic;
@@ -229,9 +230,9 @@ namespace ClinicaDentalDulceNombre.Data
                 AgregarCeldaDatos(table, diagnostico.FechaDiagnostico.ToString("dd/MM/yyyy"));
                 AgregarCeldaDatos(table, diagnostico.PacienteNombre ?? "N/A");
                 AgregarCeldaDatos(table, $"{diagnostico.DoctorNombre ?? "N/A"}\n({diagnostico.DoctorEspecialidad ?? "Sin especialidad"})");
-                AgregarCeldaDatos(table, diagnostico.TratamientoNombre ?? "No asignado");
+                AgregarCeldaDatos(table, diagnostico.TratamientoParaMostrar);
                 AgregarCeldaDatos(table, diagnostico.Comentario ?? "Sin comentarios");
-                AgregarCeldaDatos(table, diagnostico.Costo?.ToString("C2") ?? "$0.00");
+                AgregarCeldaMonto(table, diagnostico.Costo);
                 AgregarCeldaDatos(table, diagnostico.CitaFecha ?? "N/A");
             }
 
@@ -260,6 +261,50 @@ namespace ClinicaDentalDulceNombre.Data
             PARÁMETROS: table (tabla PDF), texto (contenido de la celda)
             USO: Para estandarizar el estilo de las celdas de datos en todas las tablas
         */
+        /*
+            MONTOS EN COLONES
+            Helvetica (fuente estándar de PDF, codificación Windows-1252) no tiene el signo "₡":
+            el monto saldría sin símbolo. Para la celda del costo se incrusta Arial (mismas
+            medidas que Helvetica, sí tiene "₡"). Si Arial no está en el servidor se usa
+            Helvetica y el símbolo se escribe como "CRC".
+        */
+        private static readonly Lazy<BaseFont?> ArialUnicode = new(() =>
+        {
+            var ruta = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Fonts), "arial.ttf");
+            try
+            {
+                return File.Exists(ruta) ? BaseFont.CreateFont(ruta, BaseFont.IDENTITY_H, BaseFont.EMBEDDED) : null;
+            }
+            catch (Exception)
+            {
+                return null; // fuente dañada o sin permiso de lectura: se usa la alternativa
+            }
+        });
+
+        public static Font FuenteMonto(float tamano = 9) =>
+            ArialUnicode.Value is { } arial
+                ? new Font(arial, tamano, Font.NORMAL, new BaseColor(0, 0, 0))
+                : FontFactory.GetFont(FontFactory.HELVETICA, tamano, new BaseColor(0, 0, 0));
+
+        // Texto del monto tal como queda en el PDF: "₡25 000,00", "—" sin monto, o "CRC 25 000,00"
+        // si la fuente no puede dibujar "₡"
+        public static string TextoMonto(decimal? monto, Font fuente)
+        {
+            var texto = MonedaHelper.Formatear(monto);
+            return fuente.BaseFont is { } bf && !bf.CharExists(MonedaHelper.SimboloColon)
+                ? texto.Replace(MonedaHelper.SimboloColon.ToString(), "CRC ")
+                : texto;
+        }
+
+        private void AgregarCeldaMonto(PdfPTable table, decimal? monto)
+        {
+            var font = FuenteMonto();
+            PdfPCell cell = new PdfPCell(new Phrase(TextoMonto(monto, font), font));
+            cell.Padding = 6f;
+            cell.VerticalAlignment = Element.ALIGN_MIDDLE;
+            table.AddCell(cell);
+        }
+
         private void AgregarCeldaDatos(PdfPTable table, string texto)
         {
             Font font = FontFactory.GetFont(FontFactory.HELVETICA, 9, new BaseColor(0, 0, 0));

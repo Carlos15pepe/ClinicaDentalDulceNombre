@@ -31,6 +31,8 @@ namespace ClinicaDentalDulceNombre.Controllers
 
         // Página principal - muestra la versión actual del sistema
         // Agregar información de cambios recientes en próximas versiones
+        // Pública: el enlace "Versión" del menú se muestra también sin sesión
+        [AllowAnonymous]
         public IActionResult Index()
         {
             try

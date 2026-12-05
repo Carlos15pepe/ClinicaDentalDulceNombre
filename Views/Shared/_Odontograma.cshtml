@@ -1,0 +1,85 @@
+@model ClinicaDentalDulceNombre.Models.Odontograma
+@using ClinicaDentalDulceNombre.Helpers
+@{
+    /*
+        VISTA PARCIAL: _Odontograma.cshtml
+        DESCRIPCIÓN: Dibuja el odontograma en SVG, de solo lectura y sin JavaScript.
+        La geometría sale de OdontogramaDibujo. Cada diente es un <g data-diente="NN"> y cada cara
+        un <polygon data-cara="X">: el editor (fase 5) usa esos atributos.
+        Colores (wwwroot/css/odontograma.css): rojo = por tratar, azul = tratado/existente.
+        Para no depender solo del color, cada cara marcada lleva una letra y todo tiene <title>.
+        Requiere ~/css/odontograma.css en la página.
+    */
+    var dibujo = OdontogramaDibujo.Calcular(Model.Denticion);
+    var marcasPorDiente = Model.Marcas.ToLookup(m => m.NumeroDiente);
+    var idTitulo = $"odontograma-titulo-{Model.IdOdontograma}-{Model.Denticion}";
+}
+
+<figure class="odontograma mb-0">
+    <svg class="odontograma-svg" viewBox="0 0 @dibujo.Ancho @dibujo.Alto" role="img" aria-labelledby="@idTitulo"
+         xmlns="http://www.w3.org/2000/svg" data-denticion="@Model.Denticion">
+        <title id="@idTitulo">Odontograma, dentición @OdontogramaHelper.NombreDenticion(Model.Denticion), @Model.Marcas.Count hallazgos</title>
+
+        <line class="odo-linea-media" x1="@OdontogramaDibujo.CentroX" y1="0" x2="@OdontogramaDibujo.CentroX" y2="@dibujo.Alto" />
+        @if (dibujo.PlanoOclusalY > 0)
+        {
+            <line class="odo-plano-oclusal" x1="0" y1="@dibujo.PlanoOclusalY" x2="@dibujo.Ancho" y2="@dibujo.PlanoOclusalY" />
+        }
+
+        @foreach (var d in dibujo.Dientes)
+        {
+            var marcas = marcasPorDiente[d.Numero].ToList();
+            var deDiente = marcas.Where(m => m.Cara is null).ToList();
+            var ausente = deDiente.Any(m => m.CodigoEstado == OdontogramaEstadoCodigo.Ausente);
+            var clasesDiente = "odo-diente" + (ausente ? " ausente" : "") + (marcas.Count > 0 ? " con-hallazgos" : "");
+
+            <g class="@clasesDiente" data-diente="@d.Numero" transform="translate(@d.X,@d.Y)">
+                <title>@OdontogramaDibujo.TituloDiente(d.Numero, marcas)</title>
+
+                @foreach (var cara in OdontogramaDibujo.Caras(d))
+                {
+                    var deCara = marcas.Where(m => m.Cara == cara.Cara).ToList();
+                    var principal = OdontogramaDibujo.MarcaPrincipal(deCara);
+                    var clase = "odo-cara" + (principal is null ? "" : " " + OdontogramaDibujo.ClaseSituacion(principal.Situacion));
+                    <polygon class="@clase" data-cara="@cara.Cara" data-posicion="@cara.Posicion" points="@cara.Puntos">
+                        <title>@OdontogramaDibujo.TituloCara(d.Numero, cara.Cara, deCara)</title>
+                    </polygon>
+                    if (principal is not null)
+                    {
+                        var (lx, ly) = OdontogramaDibujo.CentroCara(cara.Posicion);
+                        @* <text> es una palabra reservada de Razor: el elemento SVG se escribe con Html.Raw (solo números y letras fijas) *@
+                        @Html.Raw($"<text class=\"odo-letra\" x=\"{lx}\" y=\"{ly}\" aria-hidden=\"true\">{OdontogramaDibujo.LetraEstado(principal.CodigoEstado)}</text>")
+                    }
+                }
+
+                @* Marcas del diente completo *@
+                @foreach (var m in deDiente)
+                {
+                    var clase = OdontogramaDibujo.ClaseSituacion(m.Situacion);
+                    switch (m.CodigoEstado)
+                    {
+                        case OdontogramaEstadoCodigo.Ausente:
+                            <line class="odo-simbolo @clase" data-estado="@m.CodigoEstado" x1="-3" y1="20" x2="43" y2="20" />
+                            break;
+                        case OdontogramaEstadoCodigo.ExtraccionIndicada:
+                            <g class="odo-simbolo @clase" data-estado="@m.CodigoEstado">
+                                <line x1="-2" y1="-2" x2="42" y2="42" />
+                                <line x1="42" y1="-2" x2="-2" y2="42" />
+                            </g>
+                            break;
+                        case OdontogramaEstadoCodigo.Corona:
+                            <circle class="odo-simbolo @clase" data-estado="@m.CodigoEstado" cx="20" cy="20" r="23" />
+                            break;
+                        case OdontogramaEstadoCodigo.Endodoncia:
+                            <line class="odo-simbolo @clase" data-estado="@m.CodigoEstado" x1="20" y1="-4" x2="20" y2="44" />
+                            break;
+                        case OdontogramaEstadoCodigo.Implante:
+                            <rect class="odo-simbolo odo-implante @clase" data-estado="@m.CodigoEstado" x="-3" y="-3" width="46" height="46" />
+                            break;
+                    }
+                }
+            </g>
+            @Html.Raw($"<text class=\"odo-numero\" x=\"{d.X + OdontogramaDibujo.Tamano / 2}\" y=\"{d.EtiquetaY}\" aria-hidden=\"true\">{d.Numero}</text>")
+        }
+    </svg>
+</figure>

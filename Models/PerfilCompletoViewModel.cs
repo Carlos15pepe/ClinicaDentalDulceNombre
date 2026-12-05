@@ -20,6 +20,11 @@
         public int CitasCompletadas { get; set; }
         public double Calificacion { get; set; }
 
+        // Odontogramas del paciente con sesión (el más reciente primero); null si no aplica o si
+        // falló la consulta (OdontogramasError). Se cargan por el id de la sesión, igual que MisOdontogramas.
+        public List<OdontogramaResumen>? Odontogramas { get; set; }
+        public bool OdontogramasError { get; set; }
+
         /*
             PROPIEDAD CALCULADA: NombreCompleto
             LÓGICA: Retorna el nombre según el tipo de usuario
@@ -95,6 +100,21 @@
             get
             {
                 return EsPaciente ? Paciente?.Direccion ?? "Dirección no especificada" : "No aplica";
+            }
+        }
+
+        /*
+            PROPIEDAD CALCULADA: CedulaFormateada
+            LÓGICA: Solo aplica para pacientes; formato X-XXXX-XXXX
+            VALOR POR DEFECTO: "No registrada" si el paciente no tiene cédula
+        */
+        public string CedulaFormateada
+        {
+            get
+            {
+                return EsPaciente && !string.IsNullOrEmpty(Paciente?.Cedula)
+                    ? Paciente.CedulaFormateada
+                    : "No registrada";
             }
         }
 

@@ -1,5 +1,6 @@
 ﻿using ClinicaDentalDulceNombre.Data;
 using ClinicaDentalDulceNombre.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Diagnostics;
 
@@ -7,7 +8,9 @@ namespace ClinicaDentalDulceNombre.Controllers
 {
     // Controlador para el sistema de ayuda y soporte - Creado por Carlos Rodriguez
     //  Versión inicial con FAQ básico 
-    //  Agregado formulario de contacto y búsqueda 
+    //  Agregado formulario de contacto y búsqueda
+    // Público: ayuda, FAQ y contacto con soporte se usan sin iniciar sesión
+    [AllowAnonymous]
     public class AyudaADOController : Controller
     {
         private readonly AyudaADORepository _repo;

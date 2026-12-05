@@ -62,6 +62,10 @@
                 <div class="card-body p-4">
                     <form asp-action="Create" method="post" enctype="multipart/form-data" id="diagnosticoForm">
                         @Html.AntiForgeryToken()
+                        @if (!ViewData.ModelState.IsValid)
+                        {
+                            <div asp-validation-summary="All" class="alert alert-danger" role="alert"></div>
+                        }
 
                         <!--
                             CAMPOS OCULTOS: Almacenan IDs de paciente y doctor

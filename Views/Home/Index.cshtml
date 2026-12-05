@@ -469,7 +469,7 @@
                             <i class="fas fa-calendar-plus fa-3x text-primary mb-3"></i>
                             <h5 class="text-dark">Mis Citas</h5>
                             <p class="text-dark">Consulta y agenda tus citas</p>
-                            <a href="@Url.Action("Index", "Citas")" class="btn btn-primary">Ver Mis Citas</a>
+                            <a href="@Url.Action("Index", "CitaADO", new { vista = "miscitas" })" class="btn btn-primary">Ver Mis Citas</a>
                         </div>
                     </div>
                 </div>
@@ -501,6 +501,7 @@
         */
     :root {
         --celeste-vibrante: #4ca6ff;
+        --celeste-vibrante-rgb: 76, 166, 255; /* el mismo color en RGB, para combinarlo con bg-opacity-* */
         --celeste-oscuro: #3892eb;
     }
 
@@ -510,7 +511,8 @@
     }
 
     .bg-primary {
-        background-color: var(--celeste-vibrante) !important;
+        /* Respeta bg-opacity-* (Bootstrap 5.3 lo aplica con --bs-bg-opacity) */
+        background-color: rgba(var(--celeste-vibrante-rgb), var(--bs-bg-opacity, 1)) !important;
     }
 
     .border-primary {

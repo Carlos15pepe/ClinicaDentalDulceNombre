@@ -91,6 +91,10 @@
                         @if (Model.EsPaciente)
                         {
                             <div class="mb-2">
+                                <i class="fas fa-id-card me-2 text-primary"></i>
+                                <strong>Cédula:</strong> @Model.CedulaFormateada
+                            </div>
+                            <div class="mb-2">
                                 <i class="fas fa-map-marker-alt me-2 text-primary"></i>
                                 <strong>Dirección:</strong> @Model.Direccion
                             </div>
@@ -181,6 +185,41 @@
                         Botones para funcionalidades comunes del sistema
                         Enlaces a otras partes de la aplicación
                     -->
+                    @if (Model.EsPaciente && User.IsInRole(ClinicaDentalDulceNombre.Helpers.Roles.Paciente))
+                    {
+                        <!--
+                            MIS ODONTOGRAMAS (solo pacientes): resumen del último y acceso a todos.
+                            Los datos salen del id de la sesión (PerfilController.CargarOdontogramas).
+                        -->
+                        <div class="mb-4" data-perfil-odontogramas>
+                            <h5 class="fw-semibold mb-3"><i class="fas fa-tooth me-2 text-primary"></i>Mis odontogramas</h5>
+                            @if (Model.OdontogramasError)
+                            {
+                                <p class="text-danger mb-0">No se pudieron cargar sus odontogramas. Intente nuevamente más tarde.</p>
+                            }
+                            else if (Model.Odontogramas is not { Count: > 0 } odontogramas)
+                            {
+                                <p class="text-muted mb-0">Todavía no tiene odontogramas registrados. Su doctor(a) los registra en cada consulta.</p>
+                            }
+                            else
+                            {
+                                var ultimo = odontogramas[0];
+                                <p class="mb-2">
+                                    Último: consulta del @ultimo.FechaCita.ToString("dd/MM/yyyy")
+                                    <span class="badge bg-danger ms-1">@ultimo.MarcasPorTratar por tratar</span>
+                                    <span class="badge bg-primary">@ultimo.MarcasTratadas tratado(s)/existente(s)</span>
+                                </p>
+                                <a asp-controller="OdontogramaADO" asp-action="Ver" asp-route-id="@ultimo.IdOdontograma" class="btn btn-primary me-2">
+                                    <i class="fas fa-eye me-2"></i>Ver el último
+                                </a>
+                                <a asp-controller="OdontogramaADO" asp-action="MisOdontogramas" class="btn btn-outline-primary">
+                                    <i class="fas fa-list me-2"></i>Ver todos (@odontogramas.Count)
+                                </a>
+                            }
+                        </div>
+                        <hr class="my-4">
+                    }
+
                     <h5 class="fw-semibold mb-3">Acciones Rápidas</h5>
                     <div class="row g-2">
                         <div class="col-md-6">

@@ -86,6 +86,10 @@
                     -->
                     <form asp-action="Edit" method="post" enctype="multipart/form-data" id="editForm">
                         @Html.AntiForgeryToken()
+                        @if (!ViewData.ModelState.IsValid)
+                        {
+                            <div asp-validation-summary="All" class="alert alert-danger" role="alert"></div>
+                        }
 
                         <!--
                             CAMPOS OCULTOS: Preservan datos que no deben modificarse

@@ -1,0 +1,117 @@
+/*
+    Odontograma (Views/Shared/_Odontograma.cshtml y _OdontogramaLeyenda.cshtml)
+    Rojo = por tratar, azul = tratado/existente. Las letras y los <title> evitan depender solo del color.
+*/
+.odontograma {
+    --odo-rojo: #c62828;
+    --odo-azul: #1565c0;
+    --odo-borde: #5f6368;
+    --odo-ausente: #e9ecef;
+    overflow-x: auto;
+}
+
+.odontograma-svg {
+    width: 100%;
+    min-width: 560px;
+    max-width: 900px;
+    height: auto;
+    display: block;
+    margin: 0 auto;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+.odo-cara {
+    fill: #fff;
+    stroke: var(--odo-borde, #5f6368);
+    stroke-width: 1;
+}
+
+.odo-cara.por-tratar { fill: var(--odo-rojo, #c62828); }
+.odo-cara.tratado { fill: var(--odo-azul, #1565c0); }
+
+.odo-diente.ausente .odo-cara:not(.por-tratar):not(.tratado) { fill: var(--odo-ausente, #e9ecef); }
+
+.odo-letra {
+    fill: #fff;
+    font-size: 9px;
+    font-weight: 700;
+    text-anchor: middle;
+    dominant-baseline: middle;
+    pointer-events: none;
+}
+
+.odo-numero {
+    fill: #333;
+    font-size: 11px;
+    text-anchor: middle;
+}
+
+.odo-simbolo,
+.odo-simbolo line {
+    fill: none;
+    stroke-width: 3;
+    stroke-linecap: round;
+    pointer-events: none;
+}
+
+.odo-simbolo.por-tratar,
+.odo-simbolo.por-tratar line { stroke: var(--odo-rojo, #c62828); }
+
+.odo-simbolo.tratado,
+.odo-simbolo.tratado line { stroke: var(--odo-azul, #1565c0); }
+
+.odo-implante { stroke-dasharray: 5 3; }
+
+.odo-linea-media,
+.odo-plano-oclusal {
+    stroke: #adb5bd;
+    stroke-width: 1;
+    stroke-dasharray: 4 4;
+}
+
+/* Leyenda */
+.odontograma-leyenda {
+    --odo-rojo: #c62828;
+    --odo-azul: #1565c0;
+    --odo-borde: #5f6368;
+}
+
+.odo-muestra {
+    width: 1.4em;
+    height: 1.4em;
+    vertical-align: middle;
+}
+
+.odo-letra-leyenda {
+    display: inline-block;
+    width: 1.4em;
+    text-align: center;
+    font-weight: 700;
+    color: #fff;
+    background: #6c757d;
+    border-radius: 2px;
+}
+
+@media print {
+    .odontograma-svg { min-width: 0; }
+    .odo-cara.por-tratar, .odo-cara.tratado, .odo-letra-leyenda {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+}
+
+/* Editor (Views/OdontogramaADO/Editar.cshtml + wwwroot/js/odontograma.js) */
+.odontograma-editor .odo-cara {
+    cursor: pointer;
+}
+
+.odontograma-editor .odo-cara:hover {
+    stroke: #fd7e14;
+    stroke-width: 2;
+}
+
+.odontograma-editor .odo-cara:focus {
+    outline: none;
+    stroke: #fd7e14;
+    stroke-width: 3;
+}

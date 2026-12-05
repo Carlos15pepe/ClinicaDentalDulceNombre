@@ -1,4 +1,5 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿using ClinicaDentalDulceNombre.Helpers;
+using System.ComponentModel.DataAnnotations;
 
 namespace ClinicaDentalDulceNombre.Models
 {
@@ -8,6 +9,12 @@ namespace ClinicaDentalDulceNombre.Models
         [StringLength(100, ErrorMessage = "El nombre no puede tener más de 100 caracteres")]
         [Display(Name = "Nombre Completo")]
         public string Nombre { get; set; }
+
+        // En el registro público la cédula es obligatoria
+        [Required(ErrorMessage = "La cédula es obligatoria")]
+        [RegularExpression(CedulaHelper.PatronEntrada, ErrorMessage = CedulaHelper.MensajeFormatoInvalido)]
+        [Display(Name = "Cédula")]
+        public string Cedula { get; set; } = string.Empty;
 
         [Required(ErrorMessage = "El email es obligatorio")]
         [EmailAddress(ErrorMessage = "El formato del email no es válido")]
@@ -39,5 +46,12 @@ namespace ClinicaDentalDulceNombre.Models
         [Compare("Password", ErrorMessage = "Las contraseñas no coinciden")]
         [Display(Name = "Confirmar Contraseña")]
         public string ConfirmPassword { get; set; }
+
+        // [Required] activa la validación en el navegador (casilla marcada);
+        // [DebeSerVerdadero] la exige en el servidor
+        [Required(ErrorMessage = "Debe aceptar los términos y condiciones")]
+        [DebeSerVerdadero(ErrorMessage = "Debe aceptar los términos y condiciones")]
+        [Display(Name = "Términos y condiciones")]
+        public bool AceptaTerminos { get; set; }
     }
 }

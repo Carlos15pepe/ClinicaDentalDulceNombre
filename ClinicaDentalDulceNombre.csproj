@@ -13,4 +13,12 @@
 		<PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="9.0.10" />
 	</ItemGroup>
 
+	<!-- El proyecto de pruebas vive dentro de esta carpeta: excluirlo de la app web -->
+	<ItemGroup>
+		<Compile Remove="ClinicaDentalDulceNombre.Tests\**" />
+		<Content Remove="ClinicaDentalDulceNombre.Tests\**" />
+		<EmbeddedResource Remove="ClinicaDentalDulceNombre.Tests\**" />
+		<None Remove="ClinicaDentalDulceNombre.Tests\**" />
+	</ItemGroup>
+
 </Project>

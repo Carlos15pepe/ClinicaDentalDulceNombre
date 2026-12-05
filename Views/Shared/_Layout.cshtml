@@ -25,9 +25,11 @@
         }
 
         .logo-sidebar {
-            height: 30px;
+            height: 64px;
             width: auto;
-            margin-right: 8px;
+            display: block;
+            margin: 0 auto 6px;
+            border-radius: 50%;
         }
 
         .logo-login {
@@ -62,9 +64,9 @@
             padding: 20px;
         }
 
-        .bg-primary {
-            background-color: #0d6efd !important;
-        }
+        /* .bg-primary no se redefine: Bootstrap 5.3 ya usa #0d6efd y lo combina con
+           --bs-bg-opacity. Fijarlo con !important anulaba bg-opacity-10 (círculos de
+           iconos y tarjetas salían azul sólido). Ver RecursosDeVistasTests. */
 
         .btn-primary {
             background-color: #0d6efd;
@@ -122,6 +124,14 @@
                                 <i class="fas fa-calendar-check me-2"></i>Mis Citas
                             </a>
                         </li>
+                        @if (User.IsInRole(ClinicaDentalDulceNombre.Helpers.Roles.Paciente))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link" asp-controller="OdontogramaADO" asp-action="MisOdontogramas">
+                                    <i class="fas fa-tooth me-2"></i>Mis odontogramas
+                                </a>
+                            </li>
+                        }
 
                         @if (User.IsInRole("Doctor"))
                         {
@@ -227,7 +237,7 @@
                     <div class="position-sticky pt-3">
                         <!-- LOGO EN EL SIDEBAR -->
                         <div class="text-center mb-4">
-                            <img src="~/images/logo.png" alt="Clínica Dental Dulce Nombre" class="logo-sidebar">
+                            <img src="~/images/logo.jpg" alt="Clínica Dental Dulce Nombre" class="logo-sidebar">
                             <small class="text-muted d-block">Clínica Dental</small>
                         </div>
 
@@ -242,6 +252,14 @@
                                     <i class="fas fa-calendar-check me-2"></i>Mis Citas
                                 </a>
                             </li>
+                            @if (User.IsInRole(ClinicaDentalDulceNombre.Helpers.Roles.Paciente))
+                            {
+                                <li class="nav-item">
+                                    <a class="nav-link" asp-controller="OdontogramaADO" asp-action="MisOdontogramas">
+                                        <i class="fas fa-tooth me-2"></i>Mis odontogramas
+                                    </a>
+                                </li>
+                            }
                             <li class="nav-item">
                                 <a class="nav-link" asp-controller="Perfil" asp-action="Index">
                                     <i class="fas fa-user-circle me-2"></i>Mi Perfil

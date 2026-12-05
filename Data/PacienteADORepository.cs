@@ -1,10 +1,20 @@
-﻿using ClinicaDentalDulceNombre.Models;
+﻿using ClinicaDentalDulceNombre.Helpers;
+using ClinicaDentalDulceNombre.Models;
 using Microsoft.Data.SqlClient;
 using System.Data;
-using System.Diagnostics;
 
 namespace ClinicaDentalDulceNombre.Data
 {
+    // Códigos de respuesta de sp_guardar_paciente / sp_actualizar_paciente
+    public enum ResultadoPaciente
+    {
+        Exito = 1,
+        EmailDuplicado = 0,
+        Error = -1,
+        NoEncontrado = -2,
+        CedulaDuplicada = -3
+    }
+
     /*
         REPOSITORIO: PacienteADORepository
         DESCRIPCIÓN: Maneja todas las operaciones relacionadas con la gestión de pacientes
@@ -16,13 +26,17 @@ namespace ClinicaDentalDulceNombre.Data
         // Cadena de conexión a la base de datos
         private readonly string _connectionString;
 
+        // Log del servidor: errores de BD y detalle de @p_mensaje_error de los procedimientos
+        private readonly ILogger<PacienteADORepository> _logger;
+
         /*
             CONSTRUCTOR: Inicializa la conexión a la base de datos
             CONFIGURACIÓN: Obtiene connection string desde appsettings.json
         */
-        public PacienteADORepository(IConfiguration configuration)
+        public PacienteADORepository(IConfiguration configuration, ILogger<PacienteADORepository> logger)
         {
             _connectionString = configuration.GetConnectionString("DefaultConnection");
+            _logger = logger;
         }
 
         /*
@@ -55,6 +69,7 @@ namespace ClinicaDentalDulceNombre.Data
                                 Fecha_nacimiento = reader["fecha_nacimiento"] != DBNull.Value ? Convert.ToDateTime(reader["fecha_nacimiento"]) : null,
                                 Direccion = reader["direccion"].ToString(),
                                 Activo = Convert.ToBoolean(reader["activo"]),
+                                Cedula = reader["cedula"] as string,
                                 Rol_nombre = reader["rol_nombre"].ToString()
                             });
                         }
@@ -63,7 +78,7 @@ namespace ClinicaDentalDulceNombre.Data
             }
             catch (Exception ex)
             {
-                Debug.WriteLine($"Error en GetAll: {ex.Message}");
+                _logger.LogError(ex, "Error en sp_listar_pacientes");
                 throw;
             }
             return lista;
@@ -100,6 +115,7 @@ namespace ClinicaDentalDulceNombre.Data
                                 Fecha_nacimiento = reader["fecha_nacimiento"] != DBNull.Value ? Convert.ToDateTime(reader["fecha_nacimiento"]) : null,
                                 Direccion = reader["direccion"].ToString(),
                                 Activo = Convert.ToBoolean(reader["activo"]),
+                                Cedula = reader["cedula"] as string,
                                 Rol_nombre = reader["rol_nombre"].ToString()
                             };
                         }
@@ -108,7 +124,7 @@ namespace ClinicaDentalDulceNombre.Data
             }
             catch (Exception ex)
             {
-                Debug.WriteLine($"Error en GetById: {ex.Message}");
+                _logger.LogError(ex, "Error en sp_obtener_paciente_por_id para el paciente {Id}", id);
                 throw;
             }
             return paciente;
@@ -119,11 +135,15 @@ namespace ClinicaDentalDulceNombre.Data
             DESCRIPCIÓN: Crea un nuevo paciente en el sistema
             AUDITORÍA: Registra automáticamente en bitácora después de crear
             VALIDACIÓN: Usa stored procedure con parámetro de salida para confirmación
+            RETORNO: Código del SP (éxito, email duplicado, cédula duplicada o error)
         */
-        public int Insert(Paciente paciente)
+        public ResultadoPaciente Insert(Paciente paciente)
         {
             try
             {
+                // La cédula se guarda solo con dígitos
+                paciente.Cedula = CedulaHelper.Normalizar(paciente.Cedula);
+
                 using (SqlConnection conn = new SqlConnection(_connectionString))
                 using (SqlCommand cmd = new SqlCommand("sp_guardar_paciente", conn))
                 {
@@ -134,17 +154,25 @@ namespace ClinicaDentalDulceNombre.Data
                     cmd.Parameters.AddWithValue("@p_telefono", paciente.Telefono ?? (object)DBNull.Value);
                     cmd.Parameters.AddWithValue("@p_fecha_nacimiento", paciente.Fecha_nacimiento ?? (object)DBNull.Value);
                     cmd.Parameters.AddWithValue("@p_direccion", paciente.Direccion ?? (object)DBNull.Value);
+                    cmd.Parameters.AddWithValue("@p_cedula", paciente.Cedula ?? (object)DBNull.Value);
 
                     SqlParameter pRespuesta = new SqlParameter("@p_respuesta", SqlDbType.Int)
                     {
                         Direction = ParameterDirection.Output
                     };
                     cmd.Parameters.Add(pRespuesta);
+                    SqlParameter pMensajeError = ErrorProcedimiento.CrearParametro();
+                    cmd.Parameters.Add(pMensajeError);
 
                     conn.Open();
                     cmd.ExecuteNonQuery();
 
                     int respuesta = Convert.ToInt32(pRespuesta.Value);
+                    if (respuesta == (int)ResultadoPaciente.Error)
+                    {
+                        _logger.LogError("sp_guardar_paciente devolvió -1: {MensajeError}",
+                            ErrorProcedimiento.Leer(pMensajeError));
+                    }
                     int newId = 0;
 
                     if (respuesta == 1)
@@ -158,16 +186,17 @@ namespace ClinicaDentalDulceNombre.Data
 
                     if (respuesta == 1 && newId > 0)
                     {
-                        string detalle = $"Insertó paciente: ID={newId}, Nombre={paciente.Nombre}";
+                        string detalle = $"Insertó paciente: ID={newId}, Nombre={paciente.Nombre}, Cédula={paciente.Cedula ?? "N/A"}";
                         RegistrarBitacora("INSERT", "Pacientes", newId, detalle);
                     }
 
-                    return newId;
+                    return (ResultadoPaciente)respuesta;
                 }
             }
-            catch (Exception ex)
+            catch
             {
-                Debug.WriteLine($"Error en Insert: {ex.Message}");
+                // PacienteADOController registra la excepción completa; aquí solo se propaga
+                // (registrarla también aquí la duplicaría en el log)
                 throw;
             }
         }
@@ -177,11 +206,14 @@ namespace ClinicaDentalDulceNombre.Data
             DESCRIPCIÓN: Actualiza un paciente existente en el sistema
             AUDITORÍA: Registra automáticamente en bitácora después de actualizar
             FUNCIONALIDAD: Permite cambiar rol, datos personales y estado activo/inactivo
+            RETORNO: Código del SP (éxito, no encontrado, email o cédula duplicada, error)
         */
-        public bool Update(Paciente paciente)
+        public ResultadoPaciente Update(Paciente paciente)
         {
             try
             {
+                paciente.Cedula = CedulaHelper.Normalizar(paciente.Cedula);
+
                 using (SqlConnection conn = new SqlConnection(_connectionString))
                 using (SqlCommand cmd = new SqlCommand("sp_actualizar_paciente", conn))
                 {
@@ -194,30 +226,37 @@ namespace ClinicaDentalDulceNombre.Data
                     cmd.Parameters.AddWithValue("@p_fecha_nacimiento", paciente.Fecha_nacimiento ?? (object)DBNull.Value);
                     cmd.Parameters.AddWithValue("@p_direccion", paciente.Direccion ?? (object)DBNull.Value);
                     cmd.Parameters.AddWithValue("@p_activo", paciente.Activo);
+                    cmd.Parameters.AddWithValue("@p_cedula", paciente.Cedula ?? (object)DBNull.Value);
 
                     SqlParameter pRespuesta = new SqlParameter("@p_respuesta", SqlDbType.Int)
                     {
                         Direction = ParameterDirection.Output
                     };
                     cmd.Parameters.Add(pRespuesta);
+                    SqlParameter pMensajeError = ErrorProcedimiento.CrearParametro();
+                    cmd.Parameters.Add(pMensajeError);
 
                     conn.Open();
                     cmd.ExecuteNonQuery();
 
                     int respuesta = Convert.ToInt32(pRespuesta.Value);
+                    if (respuesta == (int)ResultadoPaciente.Error)
+                    {
+                        _logger.LogError("sp_actualizar_paciente devolvió -1 para el paciente {Id}: {MensajeError}",
+                            paciente.Paciente_id, ErrorProcedimiento.Leer(pMensajeError));
+                    }
 
                     if (respuesta == 1)
                     {
-                        string detalle = $"Actualizó paciente: ID={paciente.Paciente_id}, Nombre={paciente.Nombre}";
+                        string detalle = $"Actualizó paciente: ID={paciente.Paciente_id}, Nombre={paciente.Nombre}, Cédula={paciente.Cedula ?? "N/A"}";
                         RegistrarBitacora("UPDATE", "Pacientes", paciente.Paciente_id, detalle);
-                        return true;
                     }
-                    return false;
+                    return (ResultadoPaciente)respuesta;
                 }
             }
-            catch (Exception ex)
+            catch
             {
-                Debug.WriteLine($"Error en Update: {ex.Message}");
+                // PacienteADOController registra la excepción completa; aquí solo se propaga
                 throw;
             }
         }
@@ -248,7 +287,7 @@ namespace ClinicaDentalDulceNombre.Data
             }
             catch (Exception ex)
             {
-                Debug.WriteLine($"Error al registrar bitácora: {ex.Message}");
+                _logger.LogError(ex, "Error al registrar en bitácora: {Operacion} {Tabla} {Id}", operacion, tabla, idRegistro);
             }
         }
 
@@ -281,7 +320,7 @@ namespace ClinicaDentalDulceNombre.Data
             }
             catch (Exception ex)
             {
-                Debug.WriteLine($"Error en GetRoles: {ex.Message}");
+                _logger.LogError(ex, "Error al obtener los roles para pacientes");
             }
             return roles;
         }

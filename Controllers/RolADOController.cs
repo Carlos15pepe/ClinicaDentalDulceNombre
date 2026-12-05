@@ -1,6 +1,8 @@
 ﻿using ClinicaDentalDulceNombre.Data;
 using ClinicaDentalDulceNombre.Models;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
+using ClinicaDentalDulceNombre.Helpers;
 
 namespace ClinicaDentalDulceNombre.Controllers
 {
@@ -8,6 +10,8 @@ namespace ClinicaDentalDulceNombre.Controllers
     //   Gestión completa de roles y permisos del sistema
     //  Administración de accesos y seguridad
     // 
+    // Solo personal de la clínica (Doctor/Administrador); un Paciente recibe Acceso denegado
+    [Authorize(Roles = Roles.Personal)]
     public class RolADOController : Controller
     {
         private readonly RolADORepository _repo;
