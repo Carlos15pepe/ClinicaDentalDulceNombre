@@ -57,10 +57,9 @@
                 <!--
                     CUERPO DEL FORMULARIO: Área de entrada de datos
                     SEGURIDAD: Incluye token anti-CSRF y validación
-                    ENCODING: multipart/form-data para subida de archivos
                 -->
                 <div class="card-body p-4">
-                    <form asp-action="Create" method="post" enctype="multipart/form-data" id="diagnosticoForm">
+                    <form asp-action="Create" method="post" id="diagnosticoForm">
                         @Html.AntiForgeryToken()
                         @if (!ViewData.ModelState.IsValid)
                         {
@@ -174,11 +173,10 @@
                         </div>
 
                         <!--
-                            FILA 3: Costo estimado y carga de imagen
-                            DISEÑO: Input groups con iconos para mejor UX
-                            VALIDACIONES:
-                                - Costo: numérico con decimales, rangos definidos
-                                - Imagen: tipos y tamaño máximo restringidos
+                            FILA 3: Costo estimado
+                            DISEÑO: Input group con icono para mejor UX
+                            VALIDACIÓN: numérico con decimales, rangos definidos
+                            (La imagen del diagnóstico se quitó: el odontograma la reemplaza)
                         -->
                         <div class="row">
                             <div class="col-md-6">
@@ -194,27 +192,6 @@
                                                placeholder="0.00" min="0" max="999999.99" />
                                     </div>
                                     <span asp-validation-for="Costo" class="text-danger small mt-2 d-block"></span>
-                                </div>
-                            </div>
-
-                            <div class="col-md-6">
-                                <div class="form-group mb-4">
-                                    <label asp-for="ArchivoImagen" class="form-label fw-semibold text-primary mb-3">
-                                        <i class="fas fa-image me-2"></i>Imagen del Diagnóstico
-                                    </label>
-                                    <div class="input-group input-group-lg">
-                                        <span class="input-group-text bg-light">
-                                            <i class="fas fa-upload text-primary"></i>
-                                        </span>
-                                        <input asp-for="ArchivoImagen" type="file" class="form-control" id="archivoImagen"
-                                               accept=".jpg,.jpeg,.png,.gif,.bmp" />
-                                    </div>
-                                    <span asp-validation-for="ArchivoImagen" class="text-danger small mt-2 d-block"></span>
-                                    <small class="text-muted">Formatos permitidos: JPG, PNG, GIF, BMP. Tamaño máximo: 5MB</small>
-                                    <!-- VISTA PREVIA: Contenedor dinámico para previsualización de imagen -->
-                                    <div id="vistaPreviaImagen" class="mt-2" style="display: none;">
-                                        <img id="preview" class="img-fluid rounded" style="max-height: 200px;" />
-                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -243,7 +220,6 @@
     SECCIÓN SCRIPTS: JavaScript para interactividad y validaciones en cliente
     DEPENDENCIAS:
         - _ValidationScriptsPartial: Validación jQuery Unobtrusive
-        - FileReader API: Para vista previa de imágenes
         - DOM Manipulation: Para actualización dinámica de campos
 -->
 @section Scripts {
@@ -265,9 +241,6 @@
             const doctorInput = document.getElementById('idDoctor');
             const infoPaciente = document.getElementById('infoPaciente');
             const infoDoctor = document.getElementById('infoDoctor');
-            const archivoImagen = document.getElementById('archivoImagen');
-            const vistaPreviaImagen = document.getElementById('vistaPreviaImagen');
-            const preview = document.getElementById('preview');
             const comentario = document.getElementById('comentario');
             const contadorCaracteres = document.getElementById('contadorCaracteres');
             const btnGuardar = document.getElementById('btnGuardar');
@@ -317,48 +290,6 @@
                     doctorInput.value = '';
                     infoPaciente.value = '';
                     infoDoctor.value = '';
-                }
-            });
-
-            /*
-                VISTA PREVIA DE IMAGEN: Manejo de subida de archivos
-                VALIDACIONES:
-                    - Tamaño máximo: 5MB
-                    - Formatos permitidos: JPG, PNG, GIF, BMP
-                TECNOLOGÍA: FileReader API para preview sin subir al servidor
-            */
-            archivoImagen.addEventListener('change', function(e) {
-                console.log("Archivo seleccionado:", e.target.files[0]);
-                const file = e.target.files[0];
-
-                if (file) {
-                    // VALIDACIÓN DE TAMAÑO (5MB)
-                    if (file.size > 5 * 1024 * 1024) {
-                        alert('El archivo es demasiado grande. El tamaño máximo permitido es 5MB.');
-                        e.target.value = '';
-                        vistaPreviaImagen.style.display = 'none';
-                        return;
-                    }
-
-                    // VALIDACIÓN DE TIPO DE ARCHIVO
-                    const extensionesPermitidas = ['.jpg', '.jpeg', '.png', '.gif', '.bmp'];
-                    const extension = file.name.toLowerCase().substring(file.name.lastIndexOf('.'));
-                    if (!extensionesPermitidas.includes(extension)) {
-                        alert('Tipo de archivo no permitido. Use JPG, PNG, GIF o BMP.');
-                        e.target.value = '';
-                        vistaPreviaImagen.style.display = 'none';
-                        return;
-                    }
-
-                    // MOSTRAR VISTA PREVIA CON FileReader
-                    const reader = new FileReader();
-                    reader.onload = function(e) {
-                        preview.src = e.target.result;
-                        vistaPreviaImagen.style.display = 'block';
-                    }
-                    reader.readAsDataURL(file);
-                } else {
-                    vistaPreviaImagen.style.display = 'none';
                 }
             });
 

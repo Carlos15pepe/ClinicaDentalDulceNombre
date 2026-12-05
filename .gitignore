@@ -361,3 +361,7 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+
+# Imágenes de diagnósticos: la función se quitó (el odontograma la reemplaza).
+# Si quedan archivos de versiones anteriores no deben subirse al repositorio.
+wwwroot/images/diagnosticos/

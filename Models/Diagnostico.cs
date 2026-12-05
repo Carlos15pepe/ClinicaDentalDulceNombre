@@ -1,5 +1,4 @@
 ﻿using System.ComponentModel.DataAnnotations;
-using Microsoft.AspNetCore.Http;
 
 namespace ClinicaDentalDulceNombre.Models
 {
@@ -28,13 +27,8 @@ namespace ClinicaDentalDulceNombre.Models
         [Range(0, 999999.99, ErrorMessage = "El costo debe ser un valor positivo")]
         public decimal? Costo { get; set; }
 
-        [Display(Name = "Ruta de Imagen")]
-        public string? Imagen { get; set; }
-
-        // CORRECCIÓN: Propiedad para subir archivos - MEJOR NOMBRE
-        [Display(Name = "Imagen del Diagnóstico")]
-        [DataType(DataType.Upload)]
-        public IFormFile? ArchivoImagen { get; set; }  
+        // Sin imagen: el odontograma la reemplaza. La columna Diagnosticos.imagen sigue en la
+        // base sin uso (se eliminará en una migración futura); el código ya no la lee ni la escribe.
 
         [Display(Name = "Fecha de Diagnóstico")]
         public DateTime FechaDiagnostico { get; set; }

@@ -81,10 +81,10 @@
                     </div>
 
                     <!--
-                        FORMULARIO PRINCIPAL: Configuración para envío con archivos
+                        FORMULARIO PRINCIPAL: Datos editables del diagnóstico
                         SEGURIDAD: Token anti-CSRF y campos ocultos para datos inmutables
                     -->
-                    <form asp-action="Edit" method="post" enctype="multipart/form-data" id="editForm">
+                    <form asp-action="Edit" method="post" id="editForm">
                         @Html.AntiForgeryToken()
                         @if (!ViewData.ModelState.IsValid)
                         {
@@ -179,11 +179,10 @@
                         </div>
 
                         <!--
-                            FILA 3: Costo y gestión de imágenes
-                            DISEÑO: Input groups con iconos para mejor UX
+                            FILA 3: Costo
+                            DISEÑO: Input group con icono para mejor UX
                             FUNCIONALIDAD:
                                 - Costo con validación numérica
-                                - Sistema dual de imágenes (actual + nueva)
                         -->
                         <div class="row">
                             <div class="col-md-6">
@@ -200,61 +199,6 @@
                                                value="@Model.Costo" />
                                     </div>
                                     <span asp-validation-for="Costo" class="text-danger small mt-2 d-block"></span>
-                                </div>
-                            </div>
-
-                            <div class="col-md-6">
-                                <div class="form-group mb-4">
-                                    <label asp-for="ArchivoImagen" class="form-label fw-semibold text-primary mb-3">
-                                        <i class="fas fa-image me-2"></i>Nueva Imagen del Diagnóstico
-                                    </label>
-                                    <div class="input-group input-group-lg">
-                                        <span class="input-group-text bg-light">
-                                            <i class="fas fa-upload text-primary"></i>
-                                        </span>
-                                        <input asp-for="ArchivoImagen" type="file" class="form-control" id="archivoImagen"
-                                               accept=".jpg,.jpeg,.png,.gif,.bmp" />
-                                    </div>
-                                    <span asp-validation-for="ArchivoImagen" class="text-danger small mt-2 d-block"></span>
-                                    <small class="text-muted">Formatos permitidos: JPG, PNG, GIF, BMP. Tamaño máximo: 5MB</small>
-
-                                    <!--
-                                        IMAGEN ACTUAL: Sección condicional si existe imagen previa
-                                        FUNCIONALIDAD:
-                                            - Visualización de imagen actual
-                                            - Opción para eliminar imagen existente
-                                            - Manejo de errores con onerror
-                                    -->
-                                    @if (!string.IsNullOrEmpty(Model.Imagen))
-                                    {
-                                        <div class="mt-3">
-                                            <label class="form-label fw-semibold text-primary mb-2">
-                                                <i class="fas fa-image me-2"></i>Imagen Actual
-                                            </label>
-                                            <div class="border rounded p-3 bg-light">
-                                                <img src="@Model.Imagen" alt="Imagen actual del diagnóstico"
-                                                     class="img-fluid rounded" style="max-height: 200px;"
-                                                     onerror="this.style.display='none'" id="imagenActual" />
-                                                <div class="mt-2">
-                                                    <small class="text-muted">@Model.Imagen</small>
-                                                    <!-- CHECKBOX PARA ELIMINAR: Permite remover imagen actual -->
-                                                    <div class="form-check mt-2">
-                                                        <input class="form-check-input" type="checkbox" id="eliminarImagen" name="eliminarImagen" value="true" />
-                                                        <label class="form-check-label text-danger" for="eliminarImagen">
-                                                            Eliminar imagen actual
-                                                        </label>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    }
-                                    <!-- VISTA PREVIA NUEVA: Contenedor para previsualizar nueva imagen -->
-                                    <div id="vistaPreviaNueva" class="mt-2" style="display: none;">
-                                        <label class="form-label fw-semibold text-primary mb-2">
-                                            <i class="fas fa-eye me-2"></i>Vista Previa Nueva Imagen
-                                        </label>
-                                        <img id="preview" class="img-fluid rounded" style="max-height: 200px;" />
-                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -321,8 +265,6 @@
     SECCIÓN SCRIPTS: JavaScript para interactividad y validaciones en cliente
     FUNCIONALIDADES:
         - Contador de caracteres en tiempo real
-        - Vista previa de nuevas imágenes
-        - Gestión de eliminación de imagen actual
         - Validaciones antes del envío
 -->
 @section Scripts {
@@ -339,13 +281,8 @@
             console.log("Inicializando formulario de edición de diagnóstico...");
 
             // REFERENCIAS A ELEMENTOS DEL DOM
-            const archivoImagen = document.getElementById('archivoImagen');
-            const vistaPreviaNueva = document.getElementById('vistaPreviaNueva');
-            const preview = document.getElementById('preview');
             const comentario = document.getElementById('comentario');
             const contadorCaracteres = document.getElementById('contadorCaracteres');
-            const eliminarImagenCheck = document.getElementById('eliminarImagen');
-            const imagenActual = document.getElementById('imagenActual');
             const btnActualizar = document.getElementById('btnActualizar');
 
             /*
@@ -355,68 +292,6 @@
             comentario.addEventListener('input', function() {
                 contadorCaracteres.textContent = this.value.length;
             });
-
-            /*
-                VISTA PREVIA NUEVA IMAGEN: Manejo de selección de archivos
-                VALIDACIONES:
-                    - Tamaño máximo: 5MB
-                    - Formatos permitidos: JPG, PNG, GIF, BMP
-                TECNOLOGÍA: FileReader API para preview sin subir al servidor
-            */
-            archivoImagen.addEventListener('change', function(e) {
-                console.log("Nueva imagen seleccionada:", e.target.files[0]);
-                const file = e.target.files[0];
-
-                if (file) {
-                    // VALIDACIÓN DE TAMAÑO (5MB)
-                    if (file.size > 5 * 1024 * 1024) {
-                        alert('El archivo es demasiado grande. El tamaño máximo permitido es 5MB.');
-                        e.target.value = '';
-                        vistaPreviaNueva.style.display = 'none';
-                        return;
-                    }
-
-                    // VALIDACIÓN DE TIPO DE ARCHIVO
-                    const extensionesPermitidas = ['.jpg', '.jpeg', '.png', '.gif', '.bmp'];
-                    const extension = file.name.toLowerCase().substring(file.name.lastIndexOf('.'));
-                    if (!extensionesPermitidas.includes(extension)) {
-                        alert('Tipo de archivo no permitido. Use JPG, PNG, GIF o BMP.');
-                        e.target.value = '';
-                        vistaPreviaNueva.style.display = 'none';
-                        return;
-                    }
-
-                    // MOSTRAR VISTA PREVIA
-                    const reader = new FileReader();
-                    reader.onload = function(e) {
-                        preview.src = e.target.result;
-                        vistaPreviaNueva.style.display = 'block';
-                    }
-                    reader.readAsDataURL(file);
-                } else {
-                    vistaPreviaNueva.style.display = 'none';
-                }
-            });
-
-            /*
-                ELIMINACIÓN DE IMAGEN ACTUAL: Manejo del checkbox de eliminación
-                UX: Feedback visual (opacidad) cuando se marca para eliminar
-            */
-            if (eliminarImagenCheck) {
-                eliminarImagenCheck.addEventListener('change', function() {
-                    if (this.checked) {
-                        console.log("Marcado para eliminar imagen actual");
-                        if (imagenActual) {
-                            imagenActual.style.opacity = '0.5';
-                        }
-                    } else {
-                        console.log("Desmarcado eliminar imagen actual");
-                        if (imagenActual) {
-                            imagenActual.style.opacity = '1';
-                        }
-                    }
-                });
-            }
 
             /*
                 VALIDACIÓN ANTES DE ENVIAR: Verificación adicional en cliente

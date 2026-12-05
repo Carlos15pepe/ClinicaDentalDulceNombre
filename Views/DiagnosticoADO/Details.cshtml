@@ -302,40 +302,6 @@
                             }
                         </div>
                     </div>
-
-                    <!--
-                        SECCIÓN 5: Imagen asociada (condicional)
-                        VISIBILIDAD: Solo se muestra si existe imagen
-                        FUNCIONALIDAD:
-                            - Vista previa con dimensiones controladas
-                            - Enlace para abrir imagen en nueva pestaña
-                            - Manejo de errores con onerror
-                    -->
-                    @if (!string.IsNullOrEmpty(Model.Imagen))
-                    {
-                        <div class="card border-secondary">
-                            <div class="card-header bg-secondary text-white py-2">
-                                <h6 class="mb-0">
-                                    <i class="fas fa-image me-2"></i>Imagen Asociada
-                                </h6>
-                            </div>
-                            <div class="card-body text-center">
-                                <div class="mb-3">
-                                    <img src="@Model.Imagen"
-                                         alt="Imagen del diagnóstico"
-                                         class="img-fluid rounded shadow-sm"
-                                         style="max-height: 400px; max-width: 100%;"
-                                         onerror="this.style.display='none'">
-                                </div>
-                                <a href="@Model.Imagen" target="_blank" class="btn btn-outline-primary mb-2">
-                                    <i class="fas fa-external-link-alt me-2"></i>Abrir Imagen en Nueva Pestaña
-                                </a>
-                                <div>
-                                    <small class="text-muted">@Model.Imagen</small>
-                                </div>
-                            </div>
-                        </div>
-                    }
                 </div>
 
                 <!--
