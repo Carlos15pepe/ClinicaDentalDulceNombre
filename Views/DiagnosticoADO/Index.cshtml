@@ -171,13 +171,13 @@
 
                                     <!-- COLUMNA TRATAMIENTO: Badge con nombre o estado por defecto -->
                                     <td>
-                                        @if (!string.IsNullOrEmpty(diagnostico.TratamientoNombre))
+                                        @if (diagnostico.TieneTratamiento)
                                         {
                                             <span class="badge bg-info text-dark">@diagnostico.TratamientoNombre</span>
                                         }
                                         else
                                         {
-                                            <span class="badge bg-secondary">No asignado</span>
+                                            <span class="badge bg-secondary">@Diagnostico.TextoSinTratamiento</span>
                                         }
                                     </td>
 

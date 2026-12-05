@@ -52,6 +52,13 @@ namespace ClinicaDentalDulceNombre.Models
         [Display(Name = "Tratamiento")]
         public string? TratamientoNombre { get; set; }
 
+        // El tratamiento es opcional (migración 005): texto único para vistas y reportes
+        public const string TextoSinTratamiento = "Sin tratamiento";
+
+        public bool TieneTratamiento => IdTratamiento.HasValue && !string.IsNullOrWhiteSpace(TratamientoNombre);
+
+        public string TratamientoParaMostrar => TieneTratamiento ? TratamientoNombre! : TextoSinTratamiento;
+
         [Display(Name = "Fecha de Cita")]
         public string? CitaFecha { get; set; }
 

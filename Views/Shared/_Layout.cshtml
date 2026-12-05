@@ -64,9 +64,9 @@
             padding: 20px;
         }
 
-        .bg-primary {
-            background-color: #0d6efd !important;
-        }
+        /* .bg-primary no se redefine: Bootstrap 5.3 ya usa #0d6efd y lo combina con
+           --bs-bg-opacity. Fijarlo con !important anulaba bg-opacity-10 (círculos de
+           iconos y tarjetas salían azul sólido). Ver RecursosDeVistasTests. */
 
         .btn-primary {
             background-color: #0d6efd;

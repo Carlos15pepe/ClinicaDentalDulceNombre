@@ -229,7 +229,7 @@ namespace ClinicaDentalDulceNombre.Data
                 AgregarCeldaDatos(table, diagnostico.FechaDiagnostico.ToString("dd/MM/yyyy"));
                 AgregarCeldaDatos(table, diagnostico.PacienteNombre ?? "N/A");
                 AgregarCeldaDatos(table, $"{diagnostico.DoctorNombre ?? "N/A"}\n({diagnostico.DoctorEspecialidad ?? "Sin especialidad"})");
-                AgregarCeldaDatos(table, diagnostico.TratamientoNombre ?? "No asignado");
+                AgregarCeldaDatos(table, diagnostico.TratamientoParaMostrar);
                 AgregarCeldaDatos(table, diagnostico.Comentario ?? "Sin comentarios");
                 AgregarCeldaDatos(table, diagnostico.Costo?.ToString("C2") ?? "$0.00");
                 AgregarCeldaDatos(table, diagnostico.CitaFecha ?? "N/A");

@@ -241,11 +241,24 @@
                     </div>
 
                     <!--
-                        SECCIÓN 3: Tratamiento recomendado (condicional)
-                        VISIBILIDAD: Solo se muestra si existe tratamiento asociado
+                        SECCIÓN 3: Tratamiento recomendado
+                        El tratamiento es opcional (migración 005): sin tratamiento se muestra "Sin tratamiento"
                         DISEÑO: Tarjeta verde para indicar acción/procedimiento
                     -->
-                    @if (Model.IdTratamiento.HasValue)
+                    @if (!Model.TieneTratamiento)
+                    {
+                        <div class="card border-secondary mb-4" data-sin-tratamiento>
+                            <div class="card-header bg-light py-2">
+                                <h6 class="mb-0 text-secondary">
+                                    <i class="fas fa-pills me-2"></i>Tratamiento Recomendado
+                                </h6>
+                            </div>
+                            <div class="card-body">
+                                <p class="text-muted mb-0 fst-italic">@Diagnostico.TextoSinTratamiento</p>
+                            </div>
+                        </div>
+                    }
+                    else
                     {
                         <div class="card border-success mb-4">
                             <div class="card-header bg-success text-white py-2">

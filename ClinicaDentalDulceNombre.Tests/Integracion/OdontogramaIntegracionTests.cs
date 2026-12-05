@@ -73,8 +73,8 @@ namespace ClinicaDentalDulceNombre.Tests.Integracion
                 { new StringContent(idCita.ToString()), "IdCita" },
                 { new StringContent("0"), "IdPaciente" },
                 { new StringContent("0"), "IdDoctor" },
-                // Diagnosticos.id_tratamiento es NOT NULL aunque el formulario lo marque como opcional
-                { new StringContent(_datos.CrearTratamiento().ToString()), "IdTratamiento" },
+                // Sin tratamiento: es opcional desde la migración 005 (ver DiagnosticoSinTratamientoTests)
+                { new StringContent(""), "IdTratamiento" },
                 { new StringContent("Caries en 16"), "Comentario" }
             };
             if (imagen is { } i)

@@ -145,7 +145,7 @@
                                 <tr>
                                     <td>@d.CitaFecha</td>
                                     <td>@NombreDoctorHelper.ConTitulo(d.DoctorNombre)</td>
-                                    <td>@(string.IsNullOrEmpty(d.TratamientoNombre) ? "—" : d.TratamientoNombre)</td>
+                                    <td>@d.TratamientoParaMostrar</td>
                                     <td>
                                         @if (o is not null)
                                         {
