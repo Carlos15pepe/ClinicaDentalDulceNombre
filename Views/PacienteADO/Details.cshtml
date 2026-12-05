@@ -44,10 +44,10 @@
                 <div class="card-header bg-white"><strong>Datos personales</strong></div>
                 <div class="card-body">
                     <dl class="row mb-0">
-                        <dt class="col-5">Cédula</dt>
-                        <dd class="col-7">@(string.IsNullOrEmpty(p.Cedula) ? "No registrada" : p.CedulaFormateada)</dd>
-                        <dt class="col-5">Nacimiento</dt>
-                        <dd class="col-7">
+                        <dt class="col-4">Cédula</dt>
+                        <dd class="col-8">@(string.IsNullOrEmpty(p.Cedula) ? "No registrada" : p.CedulaFormateada)</dd>
+                        <dt class="col-4">Nacimiento</dt>
+                        <dd class="col-8">
                             @if (p.Fecha_nacimiento is { } nacimiento)
                             {
                                 @nacimiento.ToString("dd/MM/yyyy")
@@ -61,14 +61,14 @@
                                 <span class="text-muted">No registrada</span>
                             }
                         </dd>
-                        <dt class="col-5">Email</dt>
-                        <dd class="col-7 text-break">@(string.IsNullOrEmpty(p.Email) ? "No registrado" : p.Email)</dd>
-                        <dt class="col-5">Teléfono</dt>
-                        <dd class="col-7">@(string.IsNullOrEmpty(p.Telefono) ? "No registrado" : p.Telefono)</dd>
-                        <dt class="col-5">Dirección</dt>
-                        <dd class="col-7">@(string.IsNullOrEmpty(p.Direccion) ? "No registrada" : p.Direccion)</dd>
-                        <dt class="col-5">Estado</dt>
-                        <dd class="col-7 mb-0">@(p.Activo ? "Activo" : "Inactivo")</dd>
+                        <dt class="col-4">Email</dt>
+                        <dd class="col-8 text-break">@(string.IsNullOrEmpty(p.Email) ? "No registrado" : p.Email)</dd>
+                        <dt class="col-4">Teléfono</dt>
+                        <dd class="col-8">@(string.IsNullOrEmpty(p.Telefono) ? "No registrado" : p.Telefono)</dd>
+                        <dt class="col-4">Dirección</dt>
+                        <dd class="col-8">@(string.IsNullOrEmpty(p.Direccion) ? "No registrada" : p.Direccion)</dd>
+                        <dt class="col-4">Estado</dt>
+                        <dd class="col-8 mb-0">@(p.Activo ? "Activo" : "Inactivo")</dd>
                     </dl>
                 </div>
             </div>
