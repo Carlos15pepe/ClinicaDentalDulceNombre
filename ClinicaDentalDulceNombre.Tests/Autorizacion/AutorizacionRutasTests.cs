@@ -85,7 +85,9 @@ namespace ClinicaDentalDulceNombre.Tests.Autorizacion
         // Acciones eliminadas: sin sesión la política global manda al login; con sesión, 404
         private static readonly string[] RutasEliminadas =
         {
-            "GET /debug-user-info", "GET /Perfil/Editar", "GET /Perfil/CambiarPassword"
+            "GET /debug-user-info", "GET /Perfil/Editar", "GET /Perfil/CambiarPassword",
+            // Imagen del diagnóstico (función quitada): antes wwwroot la servía a cualquiera, sin sesión
+            "GET /images/diagnosticos/091cc1b7-2d1d-4b7d-93f3-8ebcea0c4c68.jpeg"
         };
 
         public static IEnumerable<object[]> Matriz()

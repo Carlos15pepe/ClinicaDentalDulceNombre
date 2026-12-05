@@ -53,6 +53,39 @@ namespace ClinicaDentalDulceNombre.Tests
                 $"{archivo} redefine un fondo de Bootstrap sin --bs-bg-opacity (anula bg-opacity-*):\n{regla}");
         }
 
+        // La imagen del diagnóstico se quitó (el odontograma la reemplaza). Se guardaba en
+        // wwwroot/images/diagnosticos, que se sirve sin sesión. La columna Diagnosticos.imagen sigue en
+        // la base hasta una migración futura, pero ni las vistas ni el código deben volver a usarla.
+        public static IEnumerable<object[]> UsosDeLaImagenDelDiagnostico()
+        {
+            var patrones = new[]
+            {
+                "images/diagnosticos", "ArchivoImagen", "eliminarImagen", "reader[\"imagen\"]",
+                "AddWithValue(\"@p_imagen\"", "Model.Imagen", ".Imagen ="
+            };
+            var archivos = new[] { "Views", "Controllers", "Data", "Models", "Helpers", "Services" }
+                .SelectMany(c => Directory.EnumerateFiles(Path.Combine(RaizProyecto, c), "*.*", SearchOption.AllDirectories))
+                .Where(a => a.EndsWith(".cs") || a.EndsWith(".cshtml"));
+            return archivos
+                .SelectMany(a => patrones.Where(File.ReadAllText(a).Contains)
+                    .Select(p => new object[] { Path.GetRelativePath(RaizProyecto, a).Replace('\\', '/'), p }))
+                .DefaultIfEmpty(new object[] { "(ninguno)", "" });
+        }
+
+        [Theory]
+        [MemberData(nameof(UsosDeLaImagenDelDiagnostico))]
+        public void ImagenDelDiagnostico_NoSeUsaEnVistasNiCodigo(string archivo, string patron)
+        {
+            Assert.True(patron.Length == 0, $"{archivo} todavía usa la imagen del diagnóstico ({patron})");
+        }
+
+        [Fact]
+        public void ImagenesDeDiagnosticos_ExcluidasDelRepositorio()
+        {
+            var reglas = File.ReadAllLines(Path.Combine(RaizProyecto, ".gitignore")).Select(l => l.Trim());
+            Assert.Contains("wwwroot/images/diagnosticos/", reglas);
+        }
+
         [Fact]
         public void HayReferenciasQueRevisar_IncluidoElLogoDelMenuLateral()
         {

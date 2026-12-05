@@ -39,7 +39,7 @@ Esfuerzo estimado, pensado para noches y sábados con Claude Code:
 | Logs | Nivel `Debug` en todos los ambientes; `Console.WriteLine` en `Program.cs`; logs con emails en `AuthController` | Datos personales en los logs |
 
 ### Deuda técnica importante
-1. **Imágenes clínicas en el repositorio y públicas.** Hay 25 archivos en `wwwroot/images/diagnosticos/` **versionados en git**, y esa carpeta se sirve como archivo estático: quien tenga la URL ve la imagen sin iniciar sesión. Si son de pacientes reales, es un problema de privacidad hoy mismo (más aún si el repositorio de GitHub es público). Ver Fase 1, tarea 1.1.
+1. ~~**Imágenes clínicas en el repositorio y públicas.**~~ **Resuelto (tarea 1.1).** Las 25 imágenes de `wwwroot/images/diagnosticos/` eran de prueba, no de pacientes reales, así que no hizo falta reescribir el historial de git. Se quitó la imagen del diagnóstico (el odontograma la reemplaza), se borró la carpeta y quedó en `.gitignore`. La columna `Diagnosticos.imagen` queda sin uso hasta una migración futura.
 2. **Bitácora sin usuario.** `BitacoraMovimientos` no tiene columna de quién hizo el cambio (el odontograma lo mete en el texto del detalle). No registra lecturas del expediente.
 3. **SQL directo en `AuthController`** en lugar de procedimientos; `AuthRepository` existe pero no se usa.
 4. **Transacciones anidadas:** procedimientos con su propio `BEGIN TRAN`/`ROLLBACK` llamados dentro de transacciones de C# rompen en los caminos de error.
@@ -60,7 +60,7 @@ Leyenda: **Imprescindible** (sin esto una clínica no lo adopta o no puede opera
 | Agenda y calendario | Lista de citas; sin vista de calendario, sin duración, sin horario del doctor | **Imprescindible** | Vista día/semana por doctor, duración de cita, horario laboral y bloqueos (vacaciones, almuerzo), validación de traslapes |
 | Recordatorios de cita | No existen | **Imprescindible** | Correo primero; WhatsApp después (es lo que usan los pacientes en CR, pero tiene costo y trámite con Meta) |
 | Expediente clínico | Diagnósticos + odontograma + datos básicos | **Imprescindible** | Falta anamnesis/historia médica (alergias, medicamentos, enfermedades, embarazo), notas de evolución por consulta, alertas visibles ("alérgico a penicilina") |
-| Adjuntos (radiografías, fotos) | Una imagen por diagnóstico, pública | **Imprescindible** | Almacenamiento privado, varios archivos por paciente, PDF y DICOM más adelante |
+| Adjuntos (radiografías, fotos) | No existen (la imagen del diagnóstico se quitó; el odontograma la reemplaza) | **Cuando una clínica lo pida** | Almacenamiento privado servido por un controlador con permiso (nunca `wwwroot`), varios archivos por paciente, PDF y DICOM más adelante (tarea 2.6) |
 | Consentimientos informados | No existen | **Imprescindible** | Plantillas por procedimiento, firma (en pantalla o escaneada), PDF guardado en el expediente. ⚖️ Confirmar requisitos de validez de la firma |
 | Planes de tratamiento y presupuestos | Tratamiento con costo por diagnóstico | **Importante** | Plan con varias piezas y fases, presupuesto imprimible, aceptado/rechazado, avance |
 | Cobros y pagos | No existen | **Importante** | Cuenta del paciente, abonos, saldos, métodos (efectivo, tarjeta, SINPE Móvil), cierre de caja |
@@ -122,7 +122,7 @@ Leyenda: **Imprescindible** (sin esto una clínica no lo adopta o no puede opera
 ### Revisión de riesgos (OWASP Top 10, resumen)
 | Riesgo | Estado | Acción |
 |---|---|---|
-| A01 Control de acceso | Bien a nivel de rutas; **mal** en imágenes de diagnóstico (públicas) | Servir archivos por un controlador con permiso; revisar que cada acción valide que el registro pertenece al paciente/clínica |
+| A01 Control de acceso | Bien a nivel de rutas; las imágenes de diagnóstico públicas se eliminaron (tarea 1.1) | Los adjuntos futuros (2.6) se sirven por un controlador con permiso; revisar que cada acción valide que el registro pertenece al paciente/clínica |
 | A02 Fallas criptográficas | Hash de Identity correcto; tokens de recuperación guardados en claro | Guardar hash del token; HTTPS obligatorio |
 | A03 Inyección | Procedimientos y parámetros; sin SQL concatenado visto | Mantener; revisar consultas nuevas en cada PR |
 | A04 Diseño inseguro | Sin límite de intentos de login; registro abierto crea duplicados | Bloqueo temporal tras intentos fallidos; invitación "Activar cuenta" |
@@ -232,7 +232,7 @@ Meta: la clínica usa el sistema con datos reales, en internet, con respaldos y 
 
 | # | Tarea | Esf. | Dep. |
 |---|---|---|---|
-| 1.1 | **Imágenes clínicas privadas:** sacar `wwwroot/images/diagnosticos/` del repositorio (y de la historia de git si son reales; ⚖️ si el repositorio fue público, evaluar si es una brecha), guardar fuera de `wwwroot` y servir por un controlador con permiso | M | — |
+| 1.1 | ✅ **Resuelta:** imágenes de diagnósticos. Eran de prueba (sin reescribir el historial); la función se eliminó porque el odontograma la reemplaza, la carpeta se borró y quedó en `.gitignore`. Pendiente menor: migración que borre la columna `Diagnosticos.imagen` y el parámetro `@p_imagen` | P | — |
 | 1.2 | Limpiar lo de demostración: caja "Debug Info" y `console.log` del Perfil, estadísticas reales del Perfil, "último acceso" real | P | — |
 | 1.3 | Logs de producción: nivel `Warning`, quitar `Console.WriteLine` y emails de los logs, quitar `UseUrls` fijo | P | — |
 | 1.4 | Fechas en hora de Costa Rica independiente del servidor (`TimeZoneInfo` "America/Costa_Rica") en citas, regla de 24 horas y PDF | M | — |
@@ -253,7 +253,7 @@ Meta: la clínica usa el sistema con datos reales, en internet, con respaldos y 
 | 1.19 | Despliegue automático a staging + intercambio a producción | M | 1.15, 1.16 |
 | 1.20 | Carga inicial de datos reales (pacientes, tratamientos y precios) y manual actualizado + capacitación | M | todo lo anterior |
 
-Orden sugerido: 1.1 → 1.2 → 1.3 → 1.15 (seguridad básica y red de pruebas), luego 1.5 → 1.6 → 1.7 → 1.8 → 1.9, luego 1.4 → 1.10 → 1.11 → 1.12 → 1.13 → 1.14, y al final 1.16 → 1.20.
+Orden sugerido (1.1 ya resuelta): 1.2 → 1.3 → 1.15 (seguridad básica y red de pruebas), luego 1.5 → 1.6 → 1.7 → 1.8 → 1.9, luego 1.4 → 1.10 → 1.11 → 1.12 → 1.13 → 1.14, y al final 1.16 → 1.20.
 
 **Antes de salir a producción:** consulta con abogado sobre los puntos ⚖️ 1 a 5 de la sección 4.
 
@@ -268,8 +268,8 @@ Meta: otra clínica puede usar el sistema sin que tú cambies código. Duración
 | 2.3 | Planes de tratamiento y presupuestos imprimibles | G | 1.13 |
 | 2.4 | Cobros y pagos: cuenta del paciente, abonos, saldos, cierre de caja | G | 2.3 |
 | 2.5 | Facturación electrónica vía proveedor autorizado (API) | M | 2.4, ⚖️ contador |
-| 2.6 | Adjuntos: varias radiografías/documentos por paciente, en Blob Storage privado | M | 1.1, 1.16 |
-| 2.7 | Consentimientos informados por procedimiento con firma y PDF | M | 2.6, ⚖️ validez de firma |
+| 2.6 | Adjuntos: varias radiografías/documentos por paciente, en Blob Storage privado. **Solo cuando una clínica lo pida** (hoy el odontograma cubre lo que hacía la imagen del diagnóstico) | M | 1.16 |
+| 2.7 | Consentimientos informados por procedimiento con firma y PDF (guardados en almacenamiento privado; si 2.6 todavía no existe, se crea aquí la parte mínima) | M | 1.16, ⚖️ validez de firma |
 | 2.8 | Reportes de gestión: ingresos, citas atendidas/inasistencias, saldos | M | 2.4 |
 | 2.9 | Importación de pacientes desde Excel/CSV | P | — |
 | 2.10 | Exportación de todos los datos de un paciente y de la clínica | P | — |
@@ -294,6 +294,6 @@ Meta: otra clínica puede usar el sistema sin que tú cambies código. Duración
 
 ---
 
-## Primer paso recomendado
+## Siguiente paso recomendado
 
-Empezar por **1.1 (imágenes clínicas privadas)**: es el único punto que puede estar exponiendo datos de salud hoy. Antes de tocar el código conviene confirmar si esas 25 imágenes son de pacientes reales y si el repositorio de GitHub es público o privado.
+La tarea 1.1 quedó resuelta (diciembre 2026: imágenes de prueba, función eliminada). Seguir con **1.2 (limpiar lo de demostración del Perfil)**: es pequeña y quita la caja "Debug Info", que puede mostrar la cadena de conexión.

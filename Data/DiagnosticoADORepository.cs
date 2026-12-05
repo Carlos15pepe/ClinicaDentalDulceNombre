@@ -54,7 +54,6 @@ namespace ClinicaDentalDulceNombre.Data
                                 IdTratamiento = reader["id_tratamiento"] != DBNull.Value ? Convert.ToInt32(reader["id_tratamiento"]) : null,
                                 Comentario = reader["comentario"]?.ToString(),
                                 Costo = reader["costo"] != DBNull.Value ? Convert.ToDecimal(reader["costo"]) : null,
-                                Imagen = reader["imagen"]?.ToString(),
                                 FechaDiagnostico = Convert.ToDateTime(reader["fecha_diagnostico"]),
                                 PacienteNombre = reader["paciente_nombre"]?.ToString(),
                                 DoctorNombre = reader["doctor_nombre"]?.ToString(),
@@ -105,7 +104,6 @@ namespace ClinicaDentalDulceNombre.Data
                                 IdTratamiento = reader["id_tratamiento"] != DBNull.Value ? Convert.ToInt32(reader["id_tratamiento"]) : null,
                                 Comentario = reader["comentario"]?.ToString(),
                                 Costo = reader["costo"] != DBNull.Value ? Convert.ToDecimal(reader["costo"]) : null,
-                                Imagen = reader["imagen"]?.ToString(),
                                 FechaDiagnostico = Convert.ToDateTime(reader["fecha_diagnostico"]),
                                 PacienteNombre = reader["paciente_nombre"]?.ToString(),
                                 DoctorNombre = reader["doctor_nombre"]?.ToString(),
@@ -154,7 +152,8 @@ namespace ClinicaDentalDulceNombre.Data
                     cmd.Parameters.AddWithValue("@p_id_tratamiento", diagnostico.IdTratamiento ?? (object)DBNull.Value);
                     cmd.Parameters.AddWithValue("@p_comentario", diagnostico.Comentario ?? (object)DBNull.Value);
                     cmd.Parameters.AddWithValue("@p_costo", diagnostico.Costo ?? (object)DBNull.Value);
-                    cmd.Parameters.AddWithValue("@p_imagen", diagnostico.Imagen ?? (object)DBNull.Value);
+                    // @p_imagen ya no se envía (DEFAULT NULL): la imagen del diagnóstico se quitó y la
+                    // columna Diagnosticos.imagen queda sin uso hasta una migración futura.
 
                     SqlParameter pRespuesta = new SqlParameter("@p_respuesta", SqlDbType.Int)
                     {
@@ -233,7 +232,8 @@ namespace ClinicaDentalDulceNombre.Data
                     cmd.Parameters.AddWithValue("@p_id_tratamiento", diagnostico.IdTratamiento ?? (object)DBNull.Value);
                     cmd.Parameters.AddWithValue("@p_comentario", diagnostico.Comentario ?? (object)DBNull.Value);
                     cmd.Parameters.AddWithValue("@p_costo", diagnostico.Costo ?? (object)DBNull.Value);
-                    cmd.Parameters.AddWithValue("@p_imagen", diagnostico.Imagen ?? (object)DBNull.Value);
+                    // @p_imagen ya no se envía (DEFAULT NULL): la imagen del diagnóstico se quitó y la
+                    // columna Diagnosticos.imagen queda sin uso hasta una migración futura.
 
                     SqlParameter pRespuesta = new SqlParameter("@p_respuesta", SqlDbType.Int)
                     {
@@ -322,7 +322,6 @@ namespace ClinicaDentalDulceNombre.Data
                                 IdTratamiento = reader["id_tratamiento"] != DBNull.Value ? Convert.ToInt32(reader["id_tratamiento"]) : null,
                                 Comentario = reader["comentario"]?.ToString(),
                                 Costo = reader["costo"] != DBNull.Value ? Convert.ToDecimal(reader["costo"]) : null,
-                                Imagen = reader["imagen"]?.ToString(),
                                 FechaDiagnostico = Convert.ToDateTime(reader["fecha_diagnostico"])
                             };
                         }
@@ -495,7 +494,6 @@ namespace ClinicaDentalDulceNombre.Data
                                 IdTratamiento = reader["id_tratamiento"] != DBNull.Value ? Convert.ToInt32(reader["id_tratamiento"]) : null,
                                 Comentario = reader["comentario"]?.ToString(),
                                 Costo = reader["costo"] != DBNull.Value ? Convert.ToDecimal(reader["costo"]) : null,
-                                Imagen = reader["imagen"]?.ToString(),
                                 FechaDiagnostico = Convert.ToDateTime(reader["fecha_diagnostico"]),
                                 PacienteNombre = reader["paciente_nombre"]?.ToString(),
                                 DoctorNombre = reader["doctor_nombre"]?.ToString(),
@@ -545,7 +543,6 @@ namespace ClinicaDentalDulceNombre.Data
                                 IdTratamiento = reader["id_tratamiento"] != DBNull.Value ? Convert.ToInt32(reader["id_tratamiento"]) : null,
                                 Comentario = reader["comentario"]?.ToString(),
                                 Costo = reader["costo"] != DBNull.Value ? Convert.ToDecimal(reader["costo"]) : null,
-                                Imagen = reader["imagen"]?.ToString(),
                                 FechaDiagnostico = Convert.ToDateTime(reader["fecha_diagnostico"]),
                                 PacienteNombre = reader["paciente_nombre"]?.ToString(),
                                 DoctorNombre = reader["doctor_nombre"]?.ToString(),
@@ -595,7 +592,6 @@ namespace ClinicaDentalDulceNombre.Data
                                 IdTratamiento = reader["id_tratamiento"] != DBNull.Value ? Convert.ToInt32(reader["id_tratamiento"]) : null,
                                 Comentario = reader["comentario"]?.ToString(),
                                 Costo = reader["costo"] != DBNull.Value ? Convert.ToDecimal(reader["costo"]) : null,
-                                Imagen = reader["imagen"]?.ToString(),
                                 FechaDiagnostico = Convert.ToDateTime(reader["fecha_diagnostico"]),
                                 PacienteNombre = reader["paciente_nombre"]?.ToString(),
                                 DoctorNombre = reader["doctor_nombre"]?.ToString(),

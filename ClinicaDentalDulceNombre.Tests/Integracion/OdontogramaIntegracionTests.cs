@@ -4,6 +4,8 @@ using ClinicaDentalDulceNombre.Controllers;
 using ClinicaDentalDulceNombre.Data;
 using ClinicaDentalDulceNombre.Helpers;
 using ClinicaDentalDulceNombre.Tests.Autorizacion;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace ClinicaDentalDulceNombre.Tests.Integracion
@@ -63,8 +65,9 @@ namespace ClinicaDentalDulceNombre.Tests.Integracion
             return token;
         }
 
-        // POST /DiagnosticoADO/Create como lo envía el formulario (multipart, con o sin imagen)
-        private async Task<Respuesta> CrearDiagnosticoAsync(int idCita, (string Nombre, byte[] Bytes)? imagen = null)
+        // POST /DiagnosticoADO/Create. Va como multipart para poder adjuntar un archivo "ArchivoImagen" y
+        // comprobar que se ignora (la imagen del diagnóstico se quitó; el formulario ya no es multipart).
+        private async Task<Respuesta> CrearDiagnosticoAsync(int idCita, (string Nombre, byte[] Bytes)? adjunto = null)
         {
             var token = Token(await GetAsync("/DiagnosticoADO/Create"));
             var form = new MultipartFormDataContent
@@ -77,7 +80,7 @@ namespace ClinicaDentalDulceNombre.Tests.Integracion
                 { new StringContent(""), "IdTratamiento" },
                 { new StringContent("Caries en 16"), "Comentario" }
             };
-            if (imagen is { } i)
+            if (adjunto is { } i)
                 form.Add(new ByteArrayContent(i.Bytes), "ArchivoImagen", i.Nombre);
             return await EnviarAsync(HttpMethod.Post, "/DiagnosticoADO/Create", contenido: form);
         }
@@ -134,16 +137,61 @@ namespace ClinicaDentalDulceNombre.Tests.Integracion
             Assert.Contains("Ya existe un diagnóstico para la cita seleccionada.", r.Html);
         }
 
+        // ---------- Sin imagen del diagnóstico (el odontograma la reemplaza) ----------
+
         [HechoIntegracion]
-        public async Task CrearDiagnostico_ImagenNoPermitida_NoGuardaYMuestraElMotivo()
+        public async Task CrearDiagnostico_ConArchivoAdjunto_LoIgnoraYNoGuardaNingunArchivo()
         {
             var idCita = _datos.CrearCita(_datos.CrearPaciente(), new DateTime(2026, 11, 27, 10, 0, 0));
+            var carpeta = Path.Combine(_fabrica!.Services.GetRequiredService<IWebHostEnvironment>().WebRootPath,
+                "images", "diagnosticos");
+            var archivosAntes = Directory.Exists(carpeta) ? Directory.GetFiles(carpeta).Length : -1;
 
-            var r = await CrearDiagnosticoAsync(idCita, ("programa.exe", new byte[] { 0x4D, 0x5A }));
+            // Antes se guardaba en wwwroot (público sin sesión); ahora el campo no existe en el modelo
+            var r = await CrearDiagnosticoAsync(idCita, ("radiografia.png", new byte[] { 0x89, 0x50, 0x4E, 0x47 }));
 
-            Assert.Equal(HttpStatusCode.OK, r.Codigo);
-            Assert.Contains("Tipo de archivo no permitido. Use JPG, PNG, GIF o BMP.", r.Html);
-            Assert.Null(DiagnosticoDeCita(idCita));
+            var idDiagnostico = DiagnosticoDeCita(idCita);
+            Assert.NotNull(idDiagnostico);
+            Assert.Equal($"/OdontogramaADO/Editar/{idDiagnostico}", r.Destino);
+            Assert.Equal(0, _datos.Escalar(
+                "SELECT COUNT(*) FROM dbo.Diagnosticos WHERE id_diagnostico = @d AND imagen IS NOT NULL", ("@d", idDiagnostico!.Value)));
+            Assert.Equal(archivosAntes, Directory.Exists(carpeta) ? Directory.GetFiles(carpeta).Length : -1);
+        }
+
+        [HechoIntegracion]
+        public async Task FormulariosDeDiagnostico_NoTienenCampoDeImagen()
+        {
+            var idDiagnostico = _datos.CrearDiagnostico(_datos.CrearPaciente(), new DateTime(2026, 11, 29, 10, 0, 0));
+
+            foreach (var ruta in new[] { "/DiagnosticoADO/Create", $"/DiagnosticoADO/Edit/{idDiagnostico}" })
+            {
+                var r = await GetAsync(ruta);
+                Assert.Equal(HttpStatusCode.OK, r.Codigo);
+                Assert.DoesNotContain("type=\"file\"", r.Html);
+                Assert.DoesNotContain("multipart/form-data", r.Html);
+                Assert.DoesNotContain("ArchivoImagen", r.Html);
+                Assert.DoesNotContain("eliminarImagen", r.Html);
+            }
+        }
+
+        [HechoIntegracion]
+        public async Task DiagnosticoConImagenAntiguaEnLaBase_NoLaMuestraEnNingunaVista()
+        {
+            // La columna Diagnosticos.imagen sigue en la base (se quitará en una migración futura):
+            // una ruta guardada por la versión anterior no debe aparecer en ninguna vista
+            var idPaciente = _datos.CrearPaciente();
+            var idDiagnostico = _datos.CrearDiagnostico(idPaciente, new DateTime(2026, 11, 30, 10, 0, 0));
+            const string rutaVieja = "/images/diagnosticos/imagen-vieja-de-prueba.png";
+            _bd.EjecutarEscalar($"UPDATE dbo.Diagnosticos SET imagen = '{rutaVieja}' WHERE id_diagnostico = {idDiagnostico}");
+
+            foreach (var ruta in new[] { "/DiagnosticoADO", $"/DiagnosticoADO/Details/{idDiagnostico}",
+                         $"/DiagnosticoADO/Edit/{idDiagnostico}", $"/PacienteADO/Details/{idPaciente}" })
+            {
+                var r = await GetAsync(ruta);
+                Assert.Equal(HttpStatusCode.OK, r.Codigo);
+                Assert.DoesNotContain("imagen-vieja-de-prueba", r.Html);
+                Assert.DoesNotContain("Imagen Asociada", r.Html);
+            }
         }
 
         [HechoIntegracion]

@@ -3,14 +3,15 @@ using ClinicaDentalDulceNombre.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 using ClinicaDentalDulceNombre.Helpers;
-using Microsoft.AspNetCore.Hosting;
 
 namespace ClinicaDentalDulceNombre.Controllers
 {
     // Controlador para el sistema de diagnósticos - Creado por Carlos Rodriguez
     //   Versión inicial con CRUD básico
-    //  Agregado manejo de imágenes y reportes PDF
+    //  Agregado reportes PDF
     //  Integración con el odontograma: después de crear un diagnóstico se abre el editor
+    //  Se quitó la imagen del diagnóstico (el odontograma la reemplaza). La columna
+    //  Diagnosticos.imagen sigue en la base, sin uso, hasta una migración futura.
     //
     // Solo personal de la clínica (Doctor/Administrador); un Paciente recibe Acceso denegado
     //
@@ -30,25 +31,18 @@ namespace ClinicaDentalDulceNombre.Controllers
         public const string MensajeErrorReporte =
             "No se pudo generar el reporte. Intente nuevamente o contacte al administrador.";
 
-        // Imagen del diagnóstico: solo estos tipos y hasta 5 MB (por seguridad y espacio en el servidor)
-        private static readonly string[] ExtensionesPermitidas = { ".jpg", ".jpeg", ".png", ".gif", ".bmp" };
-        private const long TamanoMaximoImagen = 5 * 1024 * 1024;
-
         private readonly DiagnosticoADORepository _repo;
         private readonly PdfGeneratorService _pdfGenerator;
-        private readonly IWebHostEnvironment _webHostEnvironment;
         private readonly OdontogramaADORepository _odontogramas;
         private readonly ILogger<DiagnosticoADOController> _logger;
 
         // Inicializamos las dependencias necesarias
-        // El repo maneja la BD, el PDF service genera reportes y el host environment para archivos
+        // El repo maneja la BD y el PDF service genera reportes
         public DiagnosticoADOController(DiagnosticoADORepository repo, PdfGeneratorService pdfGenerator,
-            IWebHostEnvironment webHostEnvironment, OdontogramaADORepository odontogramas,
-            ILogger<DiagnosticoADOController> logger)
+            OdontogramaADORepository odontogramas, ILogger<DiagnosticoADOController> logger)
         {
             _repo = repo;
             _pdfGenerator = pdfGenerator;
-            _webHostEnvironment = webHostEnvironment;
             _odontogramas = odontogramas;
             _logger = logger;
         }
@@ -98,7 +92,7 @@ namespace ClinicaDentalDulceNombre.Controllers
         // IMPORTANTE: El ValidateAntiForgeryToken protege contra ataques CSRF
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create(Diagnostico diagnostico)
+        public IActionResult Create(Diagnostico diagnostico)
         {
             try
             {
@@ -127,18 +121,6 @@ namespace ClinicaDentalDulceNombre.Controllers
                         return VistaFormulario(diagnostico);
                     }
 
-                    // Manejo de imagen - solo si el usuario subió un archivo
-                    if (diagnostico.ArchivoImagen != null && diagnostico.ArchivoImagen.Length > 0)
-                    {
-                        var errorImagen = ValidarImagen(diagnostico.ArchivoImagen);
-                        if (errorImagen != null)
-                        {
-                            ModelState.AddModelError(nameof(Diagnostico.ArchivoImagen), errorImagen);
-                            return VistaFormulario(diagnostico);
-                        }
-                        diagnostico.Imagen = await GuardarImagen(diagnostico.ArchivoImagen);
-                    }
-
                     // Insertamos en la base de datos
                     int newId = _repo.Insert(diagnostico);
 
@@ -159,8 +141,6 @@ namespace ClinicaDentalDulceNombre.Controllers
                     }
 
                     _logger.LogError("No se pudo insertar el diagnóstico de la cita {IdCita} (Insert devolvió {Id})", diagnostico.IdCita, newId);
-                    EliminarImagen(diagnostico.Imagen); // no dejar la imagen huérfana
-                    diagnostico.Imagen = null;
                     ModelState.AddModelError(string.Empty, MensajeErrorGuardar);
                 }
                 // Modelo inválido: cada error se muestra junto a su campo y en el resumen de la vista
@@ -191,7 +171,7 @@ namespace ClinicaDentalDulceNombre.Controllers
         // Procesa la edición del diagnóstico
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(int id, Diagnostico diagnostico, bool eliminarImagen = false)
+        public IActionResult Edit(int id, Diagnostico diagnostico)
         {
             if (id != diagnostico.IdDiagnostico)
             {
@@ -206,36 +186,6 @@ namespace ClinicaDentalDulceNombre.Controllers
                     if (diagnosticoActual == null)
                     {
                         return NotFound();
-                    }
-
-                    // Manejo de imágenes - el usuario puede eliminar o reemplazar
-                    if (eliminarImagen && !string.IsNullOrEmpty(diagnosticoActual.Imagen))
-                    {
-                        EliminarImagen(diagnosticoActual.Imagen);
-                        diagnostico.Imagen = null;
-                    }
-                    else if (diagnostico.ArchivoImagen != null && diagnostico.ArchivoImagen.Length > 0)
-                    {
-                        var errorImagen = ValidarImagen(diagnostico.ArchivoImagen);
-                        if (errorImagen != null)
-                        {
-                            ModelState.AddModelError(nameof(Diagnostico.ArchivoImagen), errorImagen);
-                            diagnostico.Imagen = diagnosticoActual.Imagen;
-                            return VistaFormulario(diagnostico);
-                        }
-
-                        // Si sube nueva imagen, borramos la anterior
-                        if (!string.IsNullOrEmpty(diagnosticoActual.Imagen))
-                        {
-                            EliminarImagen(diagnosticoActual.Imagen);
-                        }
-
-                        diagnostico.Imagen = await GuardarImagen(diagnostico.ArchivoImagen);
-                    }
-                    else
-                    {
-                        // Mantenemos la imagen actual
-                        diagnostico.Imagen = diagnosticoActual.Imagen;
                     }
 
                     // Preservamos los datos que no vienen del formulario
@@ -387,77 +337,6 @@ namespace ClinicaDentalDulceNombre.Controllers
             _logger.LogError(ex, "Error al generar un reporte de diagnósticos");
             TempData["ErrorMessage"] = MensajeErrorReporte;
             return RedirectToAction(nameof(Reportes));
-        }
-
-        // Valida tipo y tamaño de la imagen; devuelve el mensaje para el usuario o null si es válida
-        // IMPORTANTE: No modificar sin revisar las validaciones de archivos
-        public static string? ValidarImagen(IFormFile archivoImagen)
-        {
-            var extension = Path.GetExtension(archivoImagen.FileName).ToLowerInvariant();
-            if (string.IsNullOrEmpty(extension) || !ExtensionesPermitidas.Contains(extension))
-                return "Tipo de archivo no permitido. Use JPG, PNG, GIF o BMP.";
-
-            if (archivoImagen.Length > TamanoMaximoImagen)
-                return "El archivo es demasiado grande. Tamaño máximo: 5MB.";
-
-            return null;
-        }
-
-        // Guarda una imagen ya validada (ValidarImagen) en wwwroot/images/diagnosticos
-        // Usamos GUID para evitar conflictos de nombres
-        private async Task<string> GuardarImagen(IFormFile archivoImagen)
-        {
-            var extension = Path.GetExtension(archivoImagen.FileName).ToLowerInvariant();
-            var uploadsFolder = Path.Combine(_webHostEnvironment.WebRootPath, "images", "diagnosticos");
-            Directory.CreateDirectory(uploadsFolder);
-
-            var nombreUnico = Guid.NewGuid().ToString() + extension;
-            var filePath = Path.Combine(uploadsFolder, nombreUnico);
-
-            using (var fileStream = new FileStream(filePath, FileMode.Create))
-            {
-                await archivoImagen.CopyToAsync(fileStream);
-            }
-
-            return $"/images/diagnosticos/{nombreUnico}";
-        }
-
-        // Elimina imágenes del servidor
-        // OJO: Verificamos que sea una ruta local por seguridad
-        private void EliminarImagen(string? rutaImagen)
-        {
-            if (string.IsNullOrEmpty(rutaImagen))
-            {
-                return;
-            }
-
-            try
-            {
-                // No eliminamos URLs externas por seguridad
-                if (rutaImagen.StartsWith("http", StringComparison.OrdinalIgnoreCase))
-                {
-                    return;
-                }
-
-                // Solo eliminamos de nuestra carpeta de diagnósticos
-                if (!rutaImagen.StartsWith("/images/diagnosticos/"))
-                {
-                    return;
-                }
-
-                var rutaRelativa = rutaImagen.TrimStart('~').TrimStart('/');
-                var filePath = Path.Combine(_webHostEnvironment.WebRootPath, rutaRelativa);
-
-                if (System.IO.File.Exists(filePath))
-                {
-                    System.IO.File.Delete(filePath);
-                }
-            }
-            catch (Exception ex)
-            {
-                // No queremos que falle todo por un error al eliminar una imagen
-                _logger.LogWarning(ex, "No se pudo eliminar la imagen {Ruta}", rutaImagen);
-            }
         }
     }
 }
