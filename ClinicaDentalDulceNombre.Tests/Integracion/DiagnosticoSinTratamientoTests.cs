@@ -233,6 +233,28 @@ namespace ClinicaDentalDulceNombre.Tests.Integracion
             Assert.Equal(HttpStatusCode.OK, editar.Codigo);
         }
 
+        // Costo: "—" sin monto (antes "$0.00" en el listado) y colones es-CR con monto
+        [HechoIntegracion]
+        public async Task Costo_ListadoYDetalle_GuionSinMontoYColonesConMonto()
+        {
+            var sinCosto = CrearDiagnosticoSinTratamiento();
+            var conCosto = _datos.CrearDiagnostico();
+            _datos.Escalar("UPDATE dbo.Diagnosticos SET costo = 25000 WHERE id_diagnostico = @d; SELECT @@ROWCOUNT", ("@d", conCosto));
+            var colones = MonedaHelper.Formatear(25000m);
+
+            var listado = await GetAsync("/DiagnosticoADO");
+            var detalleSin = await GetAsync($"/DiagnosticoADO/Details/{sinCosto}");
+            var detalleCon = await GetAsync($"/DiagnosticoADO/Details/{conCosto}");
+
+            Assert.DoesNotContain("$0.00", listado.Html);
+            Assert.Contains($"<span class=\"text-muted\">{MonedaHelper.SinMonto}</span>", listado.Html);
+            Assert.Contains($"<span class=\"fw-bold text-success\">{colones}</span>", listado.Html);
+            Assert.Contains($"<strong>Costo:</strong>", detalleSin.Html);
+            Assert.Contains($"<span class=\"text-muted\">{MonedaHelper.SinMonto}</span>", detalleSin.Html);
+            Assert.DoesNotContain("No especificado", detalleSin.Html);
+            Assert.Contains($"<span class=\"fw-bold text-success\">{colones}</span>", detalleCon.Html);
+        }
+
         [HechoIntegracion]
         public async Task ReporteCompleto_ConDiagnosticoSinTratamiento_GeneraElPdf()
         {

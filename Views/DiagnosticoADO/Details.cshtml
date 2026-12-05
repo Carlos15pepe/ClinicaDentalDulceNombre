@@ -98,7 +98,7 @@
                                     <!-- Costo con formato monetario y color success -->
                                     <div class="mb-2">
                                         <strong>Costo:</strong>
-                                        <span class="fw-bold text-success">@(Model.Costo?.ToString("C2") ?? "No especificado")</span>
+                                        <span class="@(Model.Costo.HasValue ? "fw-bold text-success" : "text-muted")">@MonedaHelper.Formatear(Model.Costo)</span>
                                     </div>
                                 </div>
                             </div>
