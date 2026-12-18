@@ -1,0 +1,16 @@
+﻿@*
+    Errores generales del formulario de citas (ModelState con clave vacía): traslapes, fecha en el
+    pasado o error al guardar. Antes estos formularios no los mostraban.
+*@
+@{
+    var errores = ViewData.ModelState[string.Empty]?.Errors;
+}
+@if (errores is { Count: > 0 })
+{
+    <div class="alert alert-danger" role="alert" data-errores-cita>
+        @foreach (var error in errores)
+        {
+            <div><i class="fas fa-exclamation-triangle me-2"></i>@error.ErrorMessage</div>
+        }
+    </div>
+}

@@ -241,7 +241,7 @@ Meta: la clínica usa el sistema con datos reales, en internet, con respaldos y 
 | 1.7 | Límite de intentos de login y contraseña mínima de 10 caracteres | P | — |
 | 1.8 | Roles reales: Administrador y Recepción (migración + login + matriz de permisos) | M | — |
 | 1.9 | Bitácora con usuario, IP y lecturas del expediente | M | 1.8 |
-| 1.10 | Agenda: duración de cita, horario del doctor y validación de traslapes | M | 1.4 |
+| 1.10 | Agenda: duración de cita, horario del doctor y validación de traslapes (duración, traslapes y citas en el pasado resueltos con la migración 007; falta el horario laboral y los bloqueos) | M | 1.4 |
 | 1.11 | Vista de calendario día/semana (FullCalendar o similar) | M | 1.10 |
 | 1.12 | Recordatorio de cita por correo 24 h antes (tarea en segundo plano) | P | 1.5, 1.10 |
 | 1.13 | Historia médica del paciente (alergias, medicamentos, condiciones) con alerta visible | M | — |
@@ -296,4 +296,4 @@ Meta: otra clínica puede usar el sistema sin que tú cambies código. Duración
 
 ## Siguiente paso recomendado
 
-Las tareas 1.1, 1.2, 1.3 y 1.4 quedaron resueltas (diciembre 2026); la validación de traslapes y de citas en el pasado (parte de 1.10) va en una rama aparte. Después, seguir con **1.5 (envío real de correo)**: es pequeña, desbloquea 1.6 (activar cuenta) y 1.12 (recordatorios), y reemplaza `DevelopmentEmailService`, que hoy está registrado también en producción.
+Las tareas 1.1, 1.2, 1.3 y 1.4 quedaron resueltas (diciembre 2026); de la 1.10 ya están la duración de las citas, la validación de traslapes (doctor y paciente) y el bloqueo de citas nuevas en el pasado (migración 007); falta el horario laboral del doctor y los bloqueos. Después, seguir con **1.5 (envío real de correo)**: es pequeña, desbloquea 1.6 (activar cuenta) y 1.12 (recordatorios), y reemplaza `DevelopmentEmailService`, que hoy está registrado también en producción.

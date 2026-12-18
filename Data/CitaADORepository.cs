@@ -12,12 +12,14 @@ namespace ClinicaDentalDulceNombre.Data
     public class CitaADORepository
     {
         private readonly string _connectionString;
+        private readonly ILogger<CitaADORepository> _logger;
 
         // Inicializamos la conexión a la base de datos
         // Obtenemos la cadena de conexión desde la configuración
-        public CitaADORepository(IConfiguration configuration)
+        public CitaADORepository(IConfiguration configuration, ILogger<CitaADORepository> logger)
         {
             _connectionString = configuration.GetConnectionString("DefaultConnection");
+            _logger = logger;
         }
 
         // Obtiene todas las citas del sistema con información completa
@@ -44,6 +46,7 @@ namespace ClinicaDentalDulceNombre.Data
                                 Fecha_hora = Convert.ToDateTime(reader["fecha_hora"]),
                                 Motivo = reader["motivo"].ToString(),
                                 Estado = reader["estado"].ToString(),
+                                Duracion_minutos = Convert.ToInt32(reader["duracion_minutos"]),
                                 Paciente_nombre = reader["paciente_nombre"].ToString(),
                                 Doctor_nombre = reader["doctor_nombre"].ToString(),
                                 Doctor_especialidad = reader["doctor_especialidad"].ToString()
@@ -85,6 +88,7 @@ namespace ClinicaDentalDulceNombre.Data
                                 Fecha_hora = Convert.ToDateTime(reader["fecha_hora"]),
                                 Motivo = reader["motivo"].ToString(),
                                 Estado = reader["estado"].ToString(),
+                                Duracion_minutos = Convert.ToInt32(reader["duracion_minutos"]),
                                 Paciente_nombre = reader["paciente_nombre"].ToString(),
                                 Doctor_nombre = reader["doctor_nombre"].ToString(),
                                 Doctor_especialidad = reader["doctor_especialidad"].ToString()
@@ -126,6 +130,7 @@ namespace ClinicaDentalDulceNombre.Data
                                 Fecha_hora = Convert.ToDateTime(reader["fecha_hora"]),
                                 Motivo = reader["motivo"].ToString(),
                                 Estado = reader["estado"].ToString(),
+                                Duracion_minutos = Convert.ToInt32(reader["duracion_minutos"]),
                                 Paciente_nombre = reader["paciente_nombre"].ToString(),
                                 Doctor_nombre = reader["doctor_nombre"].ToString(),
                                 Doctor_especialidad = reader["doctor_especialidad"].ToString()
@@ -142,146 +147,163 @@ namespace ClinicaDentalDulceNombre.Data
             return cita;
         }
 
-        // Crea una nueva cita en el sistema
+        // Crea una cita (sp_guardar_cita, migración 007). El procedimiento rechaza fechas pasadas y
+        // traslapes del doctor o del paciente; idCita es el id nuevo (0 si no se creó).
         // IMPORTANTE: Registra automáticamente en la bitácora después de crear
-        public int Insert(Cita cita)
+        public ResultadoCita Guardar(Cita cita, out int idCita)
         {
-            try
+            idCita = 0;
+            using (SqlConnection conn = new SqlConnection(_connectionString))
+            using (SqlCommand cmd = new SqlCommand("sp_guardar_cita", conn))
             {
-                using (SqlConnection conn = new SqlConnection(_connectionString))
-                using (SqlCommand cmd = new SqlCommand("sp_guardar_cita", conn))
+                cmd.CommandType = CommandType.StoredProcedure;
+                cmd.Parameters.AddWithValue("@p_id_paciente", cita.Paciente_id);
+                cmd.Parameters.AddWithValue("@p_id_doctor", cita.Doctor_id);
+                cmd.Parameters.AddWithValue("@p_fecha_hora", cita.Fecha_hora);
+                cmd.Parameters.AddWithValue("@p_motivo", cita.Motivo ?? (object)DBNull.Value);
+                cmd.Parameters.AddWithValue("@p_estado", cita.Estado ?? (object)DBNull.Value);
+                cmd.Parameters.AddWithValue("@p_duracion_minutos", cita.DuracionEfectiva);
+
+                SqlParameter pRespuesta = new SqlParameter("@p_respuesta", SqlDbType.Int) { Direction = ParameterDirection.Output };
+                SqlParameter pIdCita = new SqlParameter("@p_id_cita", SqlDbType.Int) { Direction = ParameterDirection.Output };
+                SqlParameter pMensajeError = ErrorProcedimiento.CrearParametro();
+                cmd.Parameters.Add(pRespuesta);
+                cmd.Parameters.Add(pIdCita);
+                cmd.Parameters.Add(pMensajeError);
+
+                conn.Open();
+                cmd.ExecuteNonQuery();
+
+                int respuesta = Convert.ToInt32(pRespuesta.Value);
+                if (respuesta == -1)
+                    _logger.LogError("sp_guardar_cita devolvió -1: {MensajeError}", ErrorProcedimiento.Leer(pMensajeError));
+
+                var resultado = respuesta switch
                 {
-                    cmd.CommandType = CommandType.StoredProcedure;
-                    cmd.Parameters.AddWithValue("@p_id_paciente", cita.Paciente_id);
-                    cmd.Parameters.AddWithValue("@p_id_doctor", cita.Doctor_id);
-                    cmd.Parameters.AddWithValue("@p_fecha_hora", cita.Fecha_hora);
-                    cmd.Parameters.AddWithValue("@p_motivo", cita.Motivo ?? (object)DBNull.Value);
-                    cmd.Parameters.AddWithValue("@p_estado", cita.Estado);
+                    1 => ResultadoCita.Ok,
+                    0 => ResultadoCita.TraslapeDoctor,
+                    -2 => ResultadoCita.PacienteODoctorNoDisponible,
+                    -3 => ResultadoCita.FechaEnElPasado,
+                    -4 => ResultadoCita.TraslapePaciente,
+                    -5 => ResultadoCita.DuracionInvalida,
+                    _ => ResultadoCita.Error
+                };
 
-                    SqlParameter pRespuesta = new SqlParameter("@p_respuesta", SqlDbType.Int)
-                    {
-                        Direction = ParameterDirection.Output
-                    };
-                    cmd.Parameters.Add(pRespuesta);
-
-                    conn.Open();
-                    cmd.ExecuteNonQuery();
-
-                    int respuesta = Convert.ToInt32(pRespuesta.Value);
-                    int newId = 0;
-
-                    if (respuesta == 1)
-                    {
-                        using (SqlCommand cmdId = new SqlCommand("SELECT MAX(id_cita) FROM Citas", conn))
-                        {
-                            var result = cmdId.ExecuteScalar();
-                            newId = result != DBNull.Value ? Convert.ToInt32(result) : 0;
-                        }
-                    }
-
-                    if (respuesta == 1 && newId > 0)
-                    {
-                        string detalle = $"Insertó cita: ID={newId}, Paciente={cita.Paciente_id}, Doctor={cita.Doctor_id}, Fecha={cita.Fecha_hora}";
-                        RegistrarBitacora("INSERT", "Citas", newId, detalle);
-                    }
-
-                    return newId;
+                if (resultado == ResultadoCita.Ok)
+                {
+                    idCita = Convert.ToInt32(pIdCita.Value);
+                    string detalle = $"Insertó cita: ID={idCita}, Paciente={cita.Paciente_id}, Doctor={cita.Doctor_id}, Fecha={cita.Fecha_hora:dd/MM/yyyy HH:mm}, Duración={cita.DuracionEfectiva} min";
+                    RegistrarBitacora("INSERT", "Citas", idCita, detalle);
                 }
-            }
-            catch (Exception ex)
-            {
-                Debug.WriteLine($"Error en Insert: {ex.Message}");
-                throw;
+                return resultado;
             }
         }
 
-        // Actualiza una cita existente en el sistema
+        // Compatibilidad con CitasController (antiguo): id de la cita nueva o 0
+        public int Insert(Cita cita) => Guardar(cita, out var idCita) == ResultadoCita.Ok ? idCita : 0;
+
+        // Actualiza una cita (sp_actualizar_cita, migración 007). Una cita vieja se puede editar,
+        // pero no moverla a una fecha pasada; Duracion_minutos null conserva la duración actual.
         // También registra la actualización en la bitácora automáticamente
-        public bool Update(Cita cita)
+        public ResultadoCita Actualizar(Cita cita)
         {
-            try
+            using (SqlConnection conn = new SqlConnection(_connectionString))
+            using (SqlCommand cmd = new SqlCommand("sp_actualizar_cita", conn))
             {
-                using (SqlConnection conn = new SqlConnection(_connectionString))
-                using (SqlCommand cmd = new SqlCommand("sp_actualizar_cita", conn))
+                cmd.CommandType = CommandType.StoredProcedure;
+                cmd.Parameters.AddWithValue("@p_cita_id", cita.Cita_id);
+                cmd.Parameters.AddWithValue("@p_id_paciente", cita.Paciente_id);
+                cmd.Parameters.AddWithValue("@p_id_doctor", cita.Doctor_id);
+                cmd.Parameters.AddWithValue("@p_fecha_hora", cita.Fecha_hora);
+                cmd.Parameters.AddWithValue("@p_motivo", cita.Motivo ?? (object)DBNull.Value);
+                cmd.Parameters.AddWithValue("@p_estado", cita.Estado ?? (object)DBNull.Value);
+                cmd.Parameters.AddWithValue("@p_duracion_minutos", cita.Duracion_minutos ?? (object)DBNull.Value);
+
+                SqlParameter pRespuesta = new SqlParameter("@p_respuesta", SqlDbType.Int) { Direction = ParameterDirection.Output };
+                SqlParameter pMensajeError = ErrorProcedimiento.CrearParametro();
+                cmd.Parameters.Add(pRespuesta);
+                cmd.Parameters.Add(pMensajeError);
+
+                conn.Open();
+                cmd.ExecuteNonQuery();
+
+                int respuesta = Convert.ToInt32(pRespuesta.Value);
+                if (respuesta == -1)
+                    _logger.LogError("sp_actualizar_cita devolvió -1 para la cita {Id}: {MensajeError}",
+                        cita.Cita_id, ErrorProcedimiento.Leer(pMensajeError));
+
+                var resultado = respuesta switch
                 {
-                    cmd.CommandType = CommandType.StoredProcedure;
-                    cmd.Parameters.AddWithValue("@p_cita_id", cita.Cita_id);
-                    cmd.Parameters.AddWithValue("@p_id_paciente", cita.Paciente_id);
-                    cmd.Parameters.AddWithValue("@p_id_doctor", cita.Doctor_id);
-                    cmd.Parameters.AddWithValue("@p_fecha_hora", cita.Fecha_hora);
-                    cmd.Parameters.AddWithValue("@p_motivo", cita.Motivo ?? (object)DBNull.Value);
-                    cmd.Parameters.AddWithValue("@p_estado", cita.Estado);
+                    1 => ResultadoCita.Ok,
+                    0 => ResultadoCita.TraslapeDoctor,
+                    -2 => ResultadoCita.NoEncontrada,
+                    -3 => ResultadoCita.PacienteODoctorNoDisponible,
+                    -4 => ResultadoCita.TraslapePaciente,
+                    -5 => ResultadoCita.FechaEnElPasado,
+                    -6 => ResultadoCita.DuracionInvalida,
+                    _ => ResultadoCita.Error
+                };
 
-                    SqlParameter pRespuesta = new SqlParameter("@p_respuesta", SqlDbType.Int)
-                    {
-                        Direction = ParameterDirection.Output
-                    };
-                    cmd.Parameters.Add(pRespuesta);
-
-                    conn.Open();
-                    cmd.ExecuteNonQuery();
-
-                    int respuesta = Convert.ToInt32(pRespuesta.Value);
-
-                    if (respuesta == 1)
-                    {
-                        string detalle = $"Actualizó cita: ID={cita.Cita_id}, Paciente={cita.Paciente_id}, Doctor={cita.Doctor_id}, Fecha={cita.Fecha_hora}";
-                        RegistrarBitacora("UPDATE", "Citas", cita.Cita_id, detalle);
-                        return true;
-                    }
-                    return false;
+                if (resultado == ResultadoCita.Ok)
+                {
+                    string detalle = $"Actualizó cita: ID={cita.Cita_id}, Paciente={cita.Paciente_id}, Doctor={cita.Doctor_id}, Fecha={cita.Fecha_hora:dd/MM/yyyy HH:mm}";
+                    RegistrarBitacora("UPDATE", "Citas", cita.Cita_id, detalle);
                 }
-            }
-            catch (Exception ex)
-            {
-                Debug.WriteLine($"Error en Update: {ex.Message}");
-                throw;
+                return resultado;
             }
         }
 
-        // Cambia el estado de una cita específica
-        // Estados válidos: programada, completada, cancelada
-        public bool CambiarEstado(int citaId, string estado)
+        // Compatibilidad con CitasController (antiguo)
+        public bool Update(Cita cita) => Actualizar(cita) == ResultadoCita.Ok;
+
+        // Cambia el estado de una cita (programada, completada, cancelada). Reactivar una cita
+        // cancelada o completada se rechaza si su horario ya está ocupado.
+        public ResultadoCita CambiarEstadoCita(int citaId, string estado)
         {
-            try
+            using (SqlConnection conn = new SqlConnection(_connectionString))
+            using (SqlCommand cmd = new SqlCommand("sp_cambiar_estado_cita", conn))
             {
-                using (SqlConnection conn = new SqlConnection(_connectionString))
-                using (SqlCommand cmd = new SqlCommand("sp_cambiar_estado_cita", conn))
+                cmd.CommandType = CommandType.StoredProcedure;
+                cmd.Parameters.AddWithValue("@p_cita_id", citaId);
+                cmd.Parameters.AddWithValue("@p_estado", estado);
+
+                SqlParameter pRespuesta = new SqlParameter("@p_respuesta", SqlDbType.Int) { Direction = ParameterDirection.Output };
+                SqlParameter pMensajeError = ErrorProcedimiento.CrearParametro();
+                cmd.Parameters.Add(pRespuesta);
+                cmd.Parameters.Add(pMensajeError);
+
+                conn.Open();
+                cmd.ExecuteNonQuery();
+
+                int respuesta = Convert.ToInt32(pRespuesta.Value);
+                if (respuesta == -1)
+                    _logger.LogError("sp_cambiar_estado_cita devolvió -1 para la cita {Id}: {MensajeError}",
+                        citaId, ErrorProcedimiento.Leer(pMensajeError));
+
+                var resultado = respuesta switch
                 {
-                    cmd.CommandType = CommandType.StoredProcedure;
-                    cmd.Parameters.AddWithValue("@p_cita_id", citaId);
-                    cmd.Parameters.AddWithValue("@p_estado", estado);
+                    1 => ResultadoCita.Ok,
+                    0 => ResultadoCita.TraslapeDoctor,
+                    -2 => ResultadoCita.NoEncontrada,
+                    -4 => ResultadoCita.TraslapePaciente,
+                    _ => ResultadoCita.Error
+                };
 
-                    SqlParameter pRespuesta = new SqlParameter("@p_respuesta", SqlDbType.Int)
-                    {
-                        Direction = ParameterDirection.Output
-                    };
-                    cmd.Parameters.Add(pRespuesta);
-
-                    conn.Open();
-                    cmd.ExecuteNonQuery();
-
-                    int respuesta = Convert.ToInt32(pRespuesta.Value);
-
-                    if (respuesta == 1)
-                    {
-                        string detalle = $"Cambió estado cita: ID={citaId}, Estado={estado}";
-                        RegistrarBitacora("UPDATE", "Citas", citaId, detalle);
-                        return true;
-                    }
-                    return false;
+                if (resultado == ResultadoCita.Ok)
+                {
+                    string detalle = $"Cambió estado cita: ID={citaId}, Estado={estado}";
+                    RegistrarBitacora("UPDATE", "Citas", citaId, detalle);
                 }
-            }
-            catch (Exception ex)
-            {
-                Debug.WriteLine($"Error en CambiarEstado: {ex.Message}");
-                throw;
+                return resultado;
             }
         }
+
+        public bool CambiarEstado(int citaId, string estado) => CambiarEstadoCita(citaId, estado) == ResultadoCita.Ok;
 
         // Verifica si un doctor está disponible en una fecha y hora específica
         // Previene conflictos de horario al crear o editar citas
-        public bool VerificarDisponibilidadDoctor(int doctorId, DateTime fechaHora, int? citaId = null)
+        // Solo informativo: sp_guardar_cita / sp_actualizar_cita vuelven a validar dentro de su transacción
+        public bool VerificarDisponibilidadDoctor(int doctorId, DateTime fechaHora, int? citaId = null, int? duracionMinutos = null)
         {
             try
             {
@@ -292,6 +314,7 @@ namespace ClinicaDentalDulceNombre.Data
                     cmd.Parameters.AddWithValue("@p_id_doctor", doctorId);
                     cmd.Parameters.AddWithValue("@p_fecha_hora", fechaHora);
                     cmd.Parameters.AddWithValue("@p_cita_id", citaId ?? (object)DBNull.Value);
+                    cmd.Parameters.AddWithValue("@p_duracion_minutos", duracionMinutos ?? (object)DBNull.Value);
 
                     SqlParameter pDisponible = new SqlParameter("@p_disponible", SqlDbType.Bit)
                     {
@@ -414,6 +437,7 @@ namespace ClinicaDentalDulceNombre.Data
                                 Fecha_hora = Convert.ToDateTime(reader["fecha_hora"]),
                                 Motivo = reader["motivo"].ToString(),
                                 Estado = reader["estado"].ToString(),
+                                Duracion_minutos = Convert.ToInt32(reader["duracion_minutos"]),
                                 Paciente_nombre = reader["paciente_nombre"].ToString(),
                                 Doctor_nombre = reader["doctor_nombre"].ToString(),
                                 Doctor_especialidad = reader["doctor_especialidad"].ToString()
@@ -455,6 +479,7 @@ namespace ClinicaDentalDulceNombre.Data
                                 Fecha_hora = Convert.ToDateTime(reader["fecha_hora"]),
                                 Motivo = reader["motivo"].ToString(),
                                 Estado = reader["estado"].ToString(),
+                                Duracion_minutos = Convert.ToInt32(reader["duracion_minutos"]),
                                 Paciente_nombre = reader["paciente_nombre"].ToString(),
                                 Doctor_nombre = reader["doctor_nombre"].ToString(),
                                 Doctor_especialidad = reader["doctor_especialidad"].ToString()
@@ -496,6 +521,7 @@ namespace ClinicaDentalDulceNombre.Data
                                 Fecha_hora = Convert.ToDateTime(reader["fecha_hora"]),
                                 Motivo = reader["motivo"].ToString(),
                                 Estado = reader["estado"].ToString(),
+                                Duracion_minutos = Convert.ToInt32(reader["duracion_minutos"]),
                                 Paciente_nombre = reader["paciente_nombre"].ToString(),
                                 Doctor_nombre = reader["doctor_nombre"].ToString(),
                                 Doctor_especialidad = reader["doctor_especialidad"].ToString()

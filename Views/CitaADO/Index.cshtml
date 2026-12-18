@@ -241,7 +241,7 @@
                                     <!-- FECHA Y HORA: Formateo amigable de fecha -->
                                     <td>
                                         <div class="fw-medium">@cita.Fecha_hora.ToString("dd/MM/yyyy")</div>
-                                        <small class="text-muted">@cita.Fecha_hora.ToString("hh:mm tt")</small>
+                                        <small class="text-muted">@cita.Fecha_hora.ToString("hh:mm tt") – @cita.Fecha_fin.ToString("hh:mm tt") (@cita.DuracionEfectiva min)</small>
                                     </td>
 
                                     <!-- ESTADO: Badges con colores según el estado de la cita -->

@@ -1,0 +1,20 @@
+﻿@model ClinicaDentalDulceNombre.Models.Cita?
+@*
+    Duración de la cita (migración 007): 30 minutos por defecto, editable en cada cita.
+    Se usa en Create y Edit; el procedimiento valida los traslapes con esta duración.
+*@
+@{
+    var seleccionada = Model?.DuracionEfectiva ?? Cita.DuracionPorDefecto;
+}
+<div class="form-group mb-4">
+    <label asp-for="Duracion_minutos" class="form-label fw-semibold text-primary mb-3">
+        <i class="fas fa-hourglass-half me-2"></i>Duración *
+    </label>
+    <select asp-for="Duracion_minutos" class="form-select form-select-lg" required data-duracion-cita>
+        @foreach (var minutos in Cita.DuracionesPermitidas)
+        {
+            <option value="@minutos" selected="@(minutos == seleccionada)">@minutos minutos</option>
+        }
+    </select>
+    <span asp-validation-for="Duracion_minutos" class="text-danger small mt-2 d-block"></span>
+</div>
