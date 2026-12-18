@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Data.SqlClient;
 using System.Data;
-using System.Diagnostics;
+using System.Globalization;
 using System.Security.Claims;
 
 namespace ClinicaDentalDulceNombre.Controllers
@@ -20,88 +20,106 @@ namespace ClinicaDentalDulceNombre.Controllers
         private readonly string _connectionString;
         private readonly ILogger<PerfilController> _logger;
         private readonly OdontogramaADORepository _odontogramas;
+        private readonly CitaADORepository _citas;
 
         // Inicializamos las dependencias necesarias
         // La connection string para la BD y el logger para registrar eventos
-        public PerfilController(IConfiguration configuration, ILogger<PerfilController> logger, OdontogramaADORepository odontogramas)
+        public PerfilController(IConfiguration configuration, ILogger<PerfilController> logger,
+            OdontogramaADORepository odontogramas, CitaADORepository citas)
         {
             _connectionString = configuration.GetConnectionString("DefaultConnection");
             _logger = logger;
             _odontogramas = odontogramas;
+            _citas = citas;
         }
 
-        // Página principal del perfil - muestra la información del usuario actual
-        // Busca automáticamente si es doctor o paciente usando el email
+        // Página principal del perfil - muestra la información del usuario actual.
+        // Los datos personales se buscan por el email de la sesión; las estadísticas y los
+        // odontogramas, por el id y el rol de la sesión. Los logs no llevan el email.
         public IActionResult Index()
         {
+            PerfilCompletoViewModel perfil;
             try
             {
-                // Obtenemos el email del usuario logueado
-                var userEmail = User.FindFirstValue(ClaimTypes.Email);
-
-                _logger.LogInformation($"Buscando perfil - Name: {User.Identity.Name}, Email: {userEmail}");
-
-                // Si no hay email, usamos el nombre como respaldo
-                if (string.IsNullOrEmpty(userEmail))
-                {
-                    _logger.LogWarning("No se encontró ClaimTypes.Email, usando User.Identity.Name");
-                    userEmail = User.Identity.Name;
-                }
-
-                if (string.IsNullOrEmpty(userEmail))
-                {
-                    _logger.LogWarning("No se pudo obtener identificación del usuario");
-                    return View(ObtenerPerfilPorDefecto());
-                }
-
-                _logger.LogInformation($"Cargando perfil para: {userEmail}");
-
-                // Primero buscamos si es doctor
-                var doctor = ObtenerDoctorPorEmail(userEmail);
-                if (doctor != null)
-                {
-                    _logger.LogInformation($"DOCTOR ENCONTRADO: {doctor.Nombre}");
-
-                    var perfilCompleto = new PerfilCompletoViewModel
-                    {
-                        Doctor = doctor,
-                        EsPaciente = false,
-                        CitasProgramadas = 5,
-                        CitasCompletadas = 12,
-                        Calificacion = 4.8
-                    };
-
-                    return View(perfilCompleto);
-                }
-
-                // Si no es doctor, buscamos si es paciente
-                var paciente = ObtenerPacientePorEmail(userEmail);
-                if (paciente != null)
-                {
-                    _logger.LogInformation($"PACIENTE ENCONTRADO: {paciente.Nombre}");
-
-                    var perfilCompleto = new PerfilCompletoViewModel
-                    {
-                        Paciente = paciente,
-                        EsPaciente = true,
-                        CitasProgramadas = 3,
-                        CitasCompletadas = 8,
-                        Calificacion = 0
-                    };
-
-                    CargarOdontogramas(perfilCompleto);
-                    return View(perfilCompleto);
-                }
-
-                // Si no encontramos en ninguna tabla, mostramos perfil por defecto
-                _logger.LogWarning($"No se encontró perfil para: {userEmail}");
-                return View(ObtenerPerfilPorDefecto());
+                perfil = ObtenerPerfil();
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error en PerfilController Index");
-                return View(ObtenerPerfilPorDefecto());
+                perfil = ObtenerPerfilPorDefecto();
             }
+
+            CargarEstadisticas(perfil);
+            perfil.InicioSesion = LeerInicioSesion();
+            return View(perfil);
+        }
+
+        private PerfilCompletoViewModel ObtenerPerfil()
+        {
+            // Si no hay email, usamos el nombre como respaldo
+            var userEmail = User.FindFirstValue(ClaimTypes.Email);
+            if (string.IsNullOrEmpty(userEmail))
+                userEmail = User.Identity?.Name;
+
+            if (string.IsNullOrEmpty(userEmail))
+            {
+                _logger.LogWarning("Perfil: la sesión no tiene email ni nombre");
+                return ObtenerPerfilPorDefecto();
+            }
+
+            // Primero buscamos si es doctor
+            var doctor = ObtenerDoctorPorEmail(userEmail);
+            if (doctor != null)
+                return new PerfilCompletoViewModel { Doctor = doctor, EsPaciente = false };
+
+            // Si no es doctor, buscamos si es paciente
+            var paciente = ObtenerPacientePorEmail(userEmail);
+            if (paciente != null)
+            {
+                var perfil = new PerfilCompletoViewModel { Paciente = paciente, EsPaciente = true };
+                CargarOdontogramas(perfil);
+                return perfil;
+            }
+
+            // Si no encontramos en ninguna tabla, mostramos perfil por defecto
+            _logger.LogWarning("Perfil: no se encontró el registro del usuario {Id}", User.FindFirstValue(ClaimTypes.NameIdentifier));
+            return ObtenerPerfilPorDefecto();
+        }
+
+        // Estadísticas de citas: con rol Paciente, las suyas; con rol Doctor, las que atiende.
+        // Siempre por el id de la sesión (como CargarOdontogramas). Otros roles no tienen citas
+        // propias. Si falla, el perfil se muestra igual con el aviso.
+        private void CargarEstadisticas(PerfilCompletoViewModel perfil)
+        {
+            if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id))
+                return;
+
+            try
+            {
+                List<Cita> citas;
+                if (User.IsInRole(Roles.Paciente))
+                    citas = _citas.GetCitasPorPaciente(id);
+                else if (User.IsInRole(Roles.Doctor))
+                    citas = _citas.GetCitasPorDoctor(id);
+                else
+                    return;
+
+                perfil.Estadisticas = EstadisticasPerfil.Calcular(citas, DateTime.Now);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error al cargar las estadísticas del usuario {Id} en el perfil", id);
+                perfil.EstadisticasError = true;
+            }
+        }
+
+        // Claim "InicioSesion" (UTC, formato "o") que pone AuthController.Login
+        private DateTime? LeerInicioSesion()
+        {
+            var valor = User.FindFirstValue(AuthController.ClaimInicioSesion);
+            return DateTime.TryParse(valor, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var utc)
+                ? utc.ToLocalTime()
+                : null;
         }
 
         // Busca un doctor en la base de datos por su email
@@ -139,7 +157,7 @@ namespace ClinicaDentalDulceNombre.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error en ObtenerDoctorPorEmail para {Email}", email);
+                _logger.LogError(ex, "Error en ObtenerDoctorPorEmail");
             }
             return doctor;
         }
@@ -181,7 +199,7 @@ namespace ClinicaDentalDulceNombre.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error en ObtenerPacientePorEmail para {Email}", email);
+                _logger.LogError(ex, "Error en ObtenerPacientePorEmail");
             }
             return paciente;
         }
@@ -205,24 +223,19 @@ namespace ClinicaDentalDulceNombre.Controllers
             }
         }
 
-        // Crea un perfil por defecto cuando no encontramos al usuario
-        // Esto evita que la aplicación falle y da mejor experiencia al usuario
+        // Perfil cuando no encontramos al usuario: solo con lo que trae la sesión, sin datos
+        // inventados (el modelo muestra "No registrado" en lo que falte)
         private PerfilCompletoViewModel ObtenerPerfilPorDefecto()
         {
             return new PerfilCompletoViewModel
             {
                 Doctor = new Doctor
                 {
-                    Nombre = User.Identity.Name ?? "Usuario del Sistema",
-                    Email = User.FindFirstValue(ClaimTypes.Email) ?? "usuario@ejemplo.com",
-                    Telefono = "+123 456 7890",
-                    Rol_nombre = "Usuario del Sistema",
-                    Especialidad = "Odontología General"
+                    Nombre = User.Identity?.Name ?? "Usuario del Sistema",
+                    Email = User.FindFirstValue(ClaimTypes.Email),
+                    Rol_nombre = User.FindFirstValue(ClaimTypes.Role) ?? "Usuario del Sistema"
                 },
-                EsPaciente = false,
-                CitasProgramadas = 5,
-                CitasCompletadas = 12,
-                Calificacion = 4.8
+                EsPaciente = false
             };
         }
     }

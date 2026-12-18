@@ -6,15 +6,12 @@ using Microsoft.AspNetCore.Authorization;
 
 var builder = WebApplication.CreateBuilder(args);
 
-//  AGREGAR DIAGNÓSTICO INICIAL
-Console.WriteLine("=== INICIANDO CONFIGURACIÓN ===");
-Console.WriteLine($"Environment: {builder.Environment.EnvironmentName}");
-
-// Configurar logging detallado
+// Logging: consola y depuración. El nivel sale de la sección "Logging" de appsettings:
+// Warning en appsettings.json (producción) e Information en appsettings.Development.json.
+// Nunca registrar emails, nombres, tokens ni enlaces de recuperación.
 builder.Logging.ClearProviders();
 builder.Logging.AddConsole();
 builder.Logging.AddDebug();
-builder.Logging.SetMinimumLevel(LogLevel.Debug);
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
@@ -37,7 +34,6 @@ builder.Services.Configure<EmailSettings>(builder.Configuration.GetSection("Emai
 
 // ✅ REGISTRAR SERVICIO DE EMAIL - SOLO UNA VEZ
 builder.Services.AddScoped<IEmailService, DevelopmentEmailService>();
-Console.WriteLine("✅ Servicio de email de DESARROLLO registrado");
 
 // Agregar servicio para manejo de archivos
 builder.Services.AddHttpContextAccessor();
@@ -71,15 +67,9 @@ builder.Services.AddSession(options =>
     options.Cookie.SameSite = SameSiteMode.Strict;
 });
 
-// Configurar URLs
-builder.WebHost.UseUrls("http://localhost:5237", "https://localhost:7237");
-
+// URLs: no se fijan aquí. En desarrollo salen de "Kestrel:Endpoints" en appsettings.Development.json
+// (http://localhost:5237 y https://localhost:7237); en producción, del hosting (ASPNETCORE_URLS, IIS, Azure).
 var app = builder.Build();
-
-// ✅ AGREGAR MÁS DIAGNÓSTICO
-Console.WriteLine("=== CONFIGURACIÓN COMPLETADA ===");
-Console.WriteLine($"ContentRoot: {app.Environment.ContentRootPath}");
-Console.WriteLine($"WebRoot: {app.Environment.WebRootPath}");
 
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
@@ -99,5 +89,4 @@ app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}");
 
-Console.WriteLine("=== APLICACIÓN INICIADA ===");
 app.Run();

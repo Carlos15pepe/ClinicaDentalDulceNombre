@@ -28,15 +28,15 @@ Esfuerzo estimado, pensado para noches y sábados con Claude Code:
 | Qué | Dónde | Efecto |
 |---|---|---|
 | El correo no se envía | `Program.cs` registra `DevelopmentEmailService`; `Services/EmailService.cs` solo tiene la interfaz; no existe implementación SMTP | "Olvidé mi contraseña" dice que envió un correo que nunca sale |
-| Estadísticas inventadas | `PerfilController`: 5/12/4.8 para doctores y 3/8 para pacientes | El perfil muestra números falsos |
-| Caja "Debug Info" | `Views/Perfil/Index.cshtml` muestra email, tipo y **cadena de conexión** si el controlador llena `ViewBag` | Riesgo de mostrar datos internos; además hace `console.log` del email |
-| "Último acceso" | Perfil muestra la fecha de hoy, no el último acceso real | Dato engañoso |
+| ~~Estadísticas inventadas~~ **Resuelto (1.2)** | `PerfilController`: 5/12/4.8 para doctores y 3/8 para pacientes | El perfil muestra números falsos |
+| ~~Caja "Debug Info"~~ **Resuelto (1.2)** | `Views/Perfil/Index.cshtml` muestra email, tipo y **cadena de conexión** si el controlador llena `ViewBag` | Riesgo de mostrar datos internos; además hace `console.log` del email |
+| ~~"Último acceso"~~ **Resuelto (1.2)** | Perfil muestra la fecha de hoy, no el último acceso real | Dato engañoso |
 | Rol Administrador | Existe en el código, pero el login nunca lo asigna | El doctor hace de administrador; no hay recepcionista |
 | Pacientes sin cuenta | El personal crea pacientes sin contraseña y no hay invitación | El paciente no puede entrar (ver análisis previo de "Activar cuenta") |
 | Disponibilidad del doctor | `sp_verificar_disponibilidad_doctor` solo compara la **hora exacta** | Dos citas a las 9:00 y 9:15 con el mismo doctor se aceptan |
 | Controladores duplicados | `CitasController` (viejo) y `CitaADOController` | Dos formas de hacer lo mismo |
 | Proyecto de EF Core sin uso | Referenciado en el `.csproj` | Peso y confusión |
-| Logs | Nivel `Debug` en todos los ambientes; `Console.WriteLine` en `Program.cs`; logs con emails en `AuthController` | Datos personales en los logs |
+| ~~Logs~~ **Resuelto (1.3)** | Nivel `Debug` en todos los ambientes; `Console.WriteLine` en `Program.cs`; logs con emails en `AuthController` | Datos personales en los logs |
 
 ### Deuda técnica importante
 1. ~~**Imágenes clínicas en el repositorio y públicas.**~~ **Resuelto (tarea 1.1).** Las 25 imágenes de `wwwroot/images/diagnosticos/` eran de prueba, no de pacientes reales, así que no hizo falta reescribir el historial de git. Se quitó la imagen del diagnóstico (el odontograma la reemplaza), se borró la carpeta y quedó en `.gitignore`. La columna `Diagnosticos.imagen` queda sin uso hasta una migración futura.
@@ -233,8 +233,8 @@ Meta: la clínica usa el sistema con datos reales, en internet, con respaldos y 
 | # | Tarea | Esf. | Dep. |
 |---|---|---|---|
 | 1.1 | ✅ **Resuelta:** imágenes de diagnósticos. Eran de prueba (sin reescribir el historial); la función se eliminó porque el odontograma la reemplaza, la carpeta se borró y quedó en `.gitignore`. Pendiente menor: migración que borre la columna `Diagnosticos.imagen` y el parámetro `@p_imagen` | P | — |
-| 1.2 | Limpiar lo de demostración: caja "Debug Info" y `console.log` del Perfil, estadísticas reales del Perfil, "último acceso" real | P | — |
-| 1.3 | Logs de producción: nivel `Warning`, quitar `Console.WriteLine` y emails de los logs, quitar `UseUrls` fijo | P | — |
+| 1.2 | ✅ **Resuelta (dic. 2026):** sin caja "Debug Info" ni `console.log` en el Perfil; estadísticas reales (próximas citas, completadas, próxima cita) por el id de la sesión; "Sesión iniciada" real (claim del login; no hay columna de último acceso, sería una migración) y sin datos inventados | P | — |
+| 1.3 | ✅ **Resuelta (dic. 2026):** nivel `Warning` fuera de desarrollo, sin `Console.WriteLine` ni `UseUrls` (los puertos de desarrollo pasan a `appsettings.Development.json`), sin emails, nombres, tokens ni enlace de recuperación en los logs (`ConfiguracionProduccionTests`). Queda `DevelopmentEmailService`, que se reemplaza en 1.5 | P | — |
 | 1.4 | Fechas en hora de Costa Rica independiente del servidor (`TimeZoneInfo` "America/Costa_Rica") en citas, regla de 24 horas y PDF | M | — |
 | 1.5 | Envío real de correo (SMTP con MailKit, secretos fuera del repo, URL base configurada) | P | — |
 | 1.6 | Invitación "Activar cuenta" y recuperación con token hasheado ligado al paciente (migración 006) | M | 1.5 |
@@ -296,4 +296,4 @@ Meta: otra clínica puede usar el sistema sin que tú cambies código. Duración
 
 ## Siguiente paso recomendado
 
-La tarea 1.1 quedó resuelta (diciembre 2026: imágenes de prueba, función eliminada). Seguir con **1.2 (limpiar lo de demostración del Perfil)**: es pequeña y quita la caja "Debug Info", que puede mostrar la cadena de conexión.
+Las tareas 1.1, 1.2 y 1.3 quedaron resueltas (diciembre 2026). Seguir con **1.5 (envío real de correo)**: es pequeña, desbloquea 1.6 (activar cuenta) y 1.12 (recordatorios), y reemplaza `DevelopmentEmailService`, que hoy está registrado también en producción.
