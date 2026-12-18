@@ -1,4 +1,6 @@
+using System.Text.RegularExpressions;
 using ClinicaDentalDulceNombre.Helpers;
+using ClinicaDentalDulceNombre.Tests.Integracion;
 
 namespace ClinicaDentalDulceNombre.Tests
 {
@@ -29,6 +31,26 @@ namespace ClinicaDentalDulceNombre.Tests
         public void ConTitulo_SinNombre_DevuelveVacio(string? nombre)
         {
             Assert.Equal(string.Empty, NombreDoctorHelper.ConTitulo(nombre));
+        }
+
+        // Ninguna vista escribe el título a mano delante de un nombre dinámico ("Dr. <strong>@ViewBag..."):
+        // si el nombre ya lo trae sale "Dr. Dr. Katherine". Hay que usar NombreDoctorHelper.ConTitulo.
+        public static IEnumerable<object[]> TitulosEscritosAMano()
+        {
+            var raiz = Path.GetDirectoryName(BaseDatosTemporalFixture.RutaDatabase)!;
+            var patron = new Regex(@"\b(Dr\(a\)|Dra|Dr|Doctora|Doctor)\.?[ \t]*(<[^>@]*>[ \t]*)*@(?!\*)", RegexOptions.IgnoreCase);
+            return Directory.EnumerateFiles(Path.Combine(raiz, "Views"), "*.cshtml", SearchOption.AllDirectories)
+                .SelectMany(v => File.ReadLines(v)
+                    .Where(l => patron.IsMatch(l))
+                    .Select(l => new object[] { Path.GetRelativePath(raiz, v).Replace('\\', '/'), l.Trim() }))
+                .DefaultIfEmpty(new object[] { "(ninguna)", "" });
+        }
+
+        [Theory]
+        [MemberData(nameof(TitulosEscritosAMano))]
+        public void Vistas_NoAnteponenElTituloAMano(string vista, string linea)
+        {
+            Assert.True(vista == "(ninguna)", $"{vista}: {linea}");
         }
     }
 }

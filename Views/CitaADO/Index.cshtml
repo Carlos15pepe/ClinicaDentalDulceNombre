@@ -27,7 +27,8 @@
                     {
                         if (ViewBag.NombreDoctor != null)
                         {
-                            <text>Dr. <strong>@ViewBag.NombreDoctor</strong> - Citas asignadas a usted</text>
+                            @* ConTitulo no repite el título si el nombre ya lo trae ("Dr. Katherine ...") *@
+                            <strong>@ClinicaDentalDulceNombre.Helpers.NombreDoctorHelper.ConTitulo(ViewBag.NombreDoctor as string)</strong><text> - Citas asignadas a usted</text>
                         }
                         else
                         {
