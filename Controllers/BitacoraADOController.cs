@@ -105,7 +105,7 @@ namespace ClinicaDentalDulceNombre.Controllers
                 var pdfBytes = _pdfGenerator.GenerarReporteBitacora(bitacora);
 
                 // El nombre del archivo incluye la fecha para evitar duplicados
-                string nombreArchivo = $"Reporte_Bitacora_Completo_{DateTime.Now:yyyyMMdd_HHmm}.pdf";
+                string nombreArchivo = $"Reporte_Bitacora_Completo_{HoraCostaRica.Ahora:yyyyMMdd_HHmm}.pdf";
                 return File(pdfBytes, "application/pdf", nombreArchivo);
             }
             catch (Exception ex)

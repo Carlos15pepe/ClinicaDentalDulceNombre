@@ -60,15 +60,15 @@ namespace ClinicaDentalDulceNombre.Tests.Integracion
             var idTratamiento = CrearTratamiento();
             return Escalar(
                 "INSERT INTO dbo.Diagnosticos (id_cita, id_paciente, id_doctor, id_tratamiento, fecha_diagnostico) " +
-                "OUTPUT inserted.id_diagnostico SELECT @c, id_paciente, id_doctor, @t, GETDATE() FROM dbo.Citas WHERE id_cita = @c",
+                "OUTPUT inserted.id_diagnostico SELECT @c, id_paciente, id_doctor, @t, dbo.fn_ahora_costa_rica() FROM dbo.Citas WHERE id_cita = @c",
                 ("@c", idCita), ("@t", idTratamiento));
         }
 
         public int CrearDiagnostico() => CrearDiagnostico(CrearPaciente(), new DateTime(2026, 11, 20, 9, 0, 0));
 
-        // Simula el paso del tiempo: fecha_registro = ahora - minutos
+        // Simula el paso del tiempo: fecha_registro = ahora (hora de Costa Rica, como la regla de 24 h) - minutos
         public void EnvejecerOdontograma(int idOdontograma, int minutos) => Escalar(
-            "UPDATE dbo.Odontogramas SET fecha_registro = DATEADD(MINUTE, -@m, GETDATE()) WHERE id_odontograma = @id; SELECT @@ROWCOUNT",
+            "UPDATE dbo.Odontogramas SET fecha_registro = DATEADD(MINUTE, -@m, dbo.fn_ahora_costa_rica()) WHERE id_odontograma = @id; SELECT @@ROWCOUNT",
             ("@m", minutos), ("@id", idOdontograma));
 
         // Formato compacto "diente:cara:estado:situacion;..." (cara vacía = diente completo)

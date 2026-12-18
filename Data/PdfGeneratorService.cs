@@ -366,7 +366,7 @@ namespace ClinicaDentalDulceNombre.Data
             Font infoFont = FontFactory.GetFont(FontFactory.HELVETICA, 10, new BaseColor(51, 51, 51));
             Paragraph info = new Paragraph();
             info.Add(new Chunk($"Total de {tipoRegistro}: {totalRegistros} | ", infoFont));
-            info.Add(new Chunk($"Fecha de generación: {DateTime.Now:dd/MM/yyyy HH:mm} | ", infoFont));
+            info.Add(new Chunk($"Fecha de generación: {HoraCostaRica.Ahora:dd/MM/yyyy HH:mm} | ", infoFont));
             info.Add(new Chunk("Sistema Clínica Dental Dulce Nombre", infoFont));
             info.Alignment = Element.ALIGN_CENTER;
             document.Add(info);

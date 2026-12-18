@@ -228,7 +228,7 @@ namespace ClinicaDentalDulceNombre.Controllers
             var paciente = _pacientes.GetById(diagnostico.IdPaciente);
             var fechaCita = DateTime.TryParseExact(diagnostico.CitaFecha, "dd/MM/yyyy HH:mm",
                 System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var f)
-                ? f : DateTime.Now;
+                ? f : HoraCostaRica.Ahora;
             modelo.Denticion = OdontogramaHelper.DenticionSugerida(paciente?.Fecha_nacimiento, fechaCita);
         }
 

@@ -104,7 +104,7 @@ namespace ClinicaDentalDulceNombre.Controllers
                 else
                     return;
 
-                perfil.Estadisticas = EstadisticasPerfil.Calcular(citas, DateTime.Now);
+                perfil.Estadisticas = EstadisticasPerfil.Calcular(citas, HoraCostaRica.Ahora);
             }
             catch (Exception ex)
             {
@@ -118,7 +118,7 @@ namespace ClinicaDentalDulceNombre.Controllers
         {
             var valor = User.FindFirstValue(AuthController.ClaimInicioSesion);
             return DateTime.TryParse(valor, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var utc)
-                ? utc.ToLocalTime()
+                ? HoraCostaRica.DesdeUtc(utc)
                 : null;
         }
 

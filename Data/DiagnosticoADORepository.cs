@@ -15,14 +15,20 @@ namespace ClinicaDentalDulceNombre.Data
     {
         // Cadena de conexión a la base de datos
         private readonly string _connectionString;
+        private readonly ILogger<DiagnosticoADORepository> _logger;
+
+        // Código de error general de sp_guardar_diagnostico / sp_actualizar_diagnostico
+        // (en estos procedimientos -1 significa "la cita no existe"); el detalle viene en @p_mensaje_error
+        private const int ErrorGeneralSp = -99;
 
         /*
             CONSTRUCTOR: Inicializa la conexión a la base de datos
             CONFIGURACIÓN: Obtiene connection string desde appsettings.json
         */
-        public DiagnosticoADORepository(IConfiguration configuration)
+        public DiagnosticoADORepository(IConfiguration configuration, ILogger<DiagnosticoADORepository> logger)
         {
             _connectionString = configuration.GetConnectionString("DefaultConnection");
+            _logger = logger;
         }
 
         /*
@@ -160,10 +166,15 @@ namespace ClinicaDentalDulceNombre.Data
                         Direction = ParameterDirection.Output
                     };
                     cmd.Parameters.Add(pRespuesta);
+                    SqlParameter pMensajeError = ErrorProcedimiento.CrearParametro();
+                    cmd.Parameters.Add(pMensajeError);
 
                     cmd.ExecuteNonQuery();
 
                     int respuesta = Convert.ToInt32(pRespuesta.Value);
+                    if (respuesta == ErrorGeneralSp)
+                        _logger.LogError("sp_guardar_diagnostico devolvió {Respuesta} para la cita {IdCita}: {MensajeError}",
+                            respuesta, diagnostico.IdCita, ErrorProcedimiento.Leer(pMensajeError));
 
                     if (respuesta == 1)
                     {
@@ -240,11 +251,16 @@ namespace ClinicaDentalDulceNombre.Data
                         Direction = ParameterDirection.Output
                     };
                     cmd.Parameters.Add(pRespuesta);
+                    SqlParameter pMensajeError = ErrorProcedimiento.CrearParametro();
+                    cmd.Parameters.Add(pMensajeError);
 
                     conn.Open();
                     cmd.ExecuteNonQuery();
 
                     int respuesta = Convert.ToInt32(pRespuesta.Value);
+                    if (respuesta == ErrorGeneralSp)
+                        _logger.LogError("sp_actualizar_diagnostico devolvió {Respuesta} para el diagnóstico {Id}: {MensajeError}",
+                            respuesta, diagnostico.IdDiagnostico, ErrorProcedimiento.Leer(pMensajeError));
 
                     if (respuesta == 1)
                     {
@@ -657,7 +673,7 @@ namespace ClinicaDentalDulceNombre.Data
                     @"INSERT INTO BitacoraMovimientos 
                      (fecha_movimiento, tipoOperacion, nombre_tabla, id_registro_afectado, detalle)
                      VALUES 
-                     (GETDATE(), @operacion, @tabla, @id, @detalle)", conn))
+                     (dbo.fn_ahora_costa_rica(), @operacion, @tabla, @id, @detalle)", conn))
                 {
                     cmd.Parameters.AddWithValue("@operacion", operacion);
                     cmd.Parameters.AddWithValue("@tabla", tabla);

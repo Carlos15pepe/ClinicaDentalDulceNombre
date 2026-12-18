@@ -111,7 +111,7 @@ namespace ClinicaDentalDulceNombre.Controllers
                     // Esto evita que el usuario pueda modificar estos datos
                     diagnostico.IdPaciente = cita.paciente_id;
                     diagnostico.IdDoctor = cita.doctor_id;
-                    diagnostico.FechaDiagnostico = DateTime.Now;
+                    diagnostico.FechaDiagnostico = HoraCostaRica.Ahora;
 
                     // Verificamos que no exista ya un diagnóstico para esta cita
                     // Esto pasó una vez y causó problemas de duplicación
@@ -227,7 +227,7 @@ namespace ClinicaDentalDulceNombre.Controllers
                 var diagnosticos = _repo.GetAll();
                 var pdfBytes = _pdfGenerator.GenerarReporteDiagnosticos(diagnosticos);
 
-                string nombreArchivo = $"Reporte_Diagnosticos_Completo_{DateTime.Now:yyyyMMdd_HHmm}.pdf";
+                string nombreArchivo = $"Reporte_Diagnosticos_Completo_{HoraCostaRica.Ahora:yyyyMMdd_HHmm}.pdf";
                 return File(pdfBytes, "application/pdf", nombreArchivo);
             }
             catch (Exception ex)
@@ -289,7 +289,7 @@ namespace ClinicaDentalDulceNombre.Controllers
 
                 var pdfBytes = _pdfGenerator.GenerarReporteDiagnosticos(diagnosticos);
 
-                string nombreArchivo = $"Reporte_Diagnosticos_{nombrePaciente.Replace(" ", "_")}_{DateTime.Now:yyyyMMdd_HHmm}.pdf";
+                string nombreArchivo = $"Reporte_Diagnosticos_{nombrePaciente.Replace(" ", "_")}_{HoraCostaRica.Ahora:yyyyMMdd_HHmm}.pdf";
                 return File(pdfBytes, "application/pdf", nombreArchivo);
             }
             catch (Exception ex)

@@ -121,8 +121,8 @@ namespace ClinicaDentalDulceNombre.Tests.Integracion
         {
             var (_, html) = await PerfilAsync(Roles.Paciente, _datos.CrearPaciente());
 
-            var esperado = DateTime.Parse(FabricaAppPruebas.InicioSesion, CultureInfo.InvariantCulture,
-                DateTimeStyles.RoundtripKind).ToLocalTime().ToString("dd/MM/yyyy HH:mm");
+            var esperado = HoraCostaRica.DesdeUtc(DateTime.Parse(FabricaAppPruebas.InicioSesion, CultureInfo.InvariantCulture,
+                DateTimeStyles.RoundtripKind)).ToString("dd/MM/yyyy HH:mm");
             Assert.Matches($"Sesión iniciada:</strong>\\s*{Regex.Escape(esperado)}", html);
         }
 

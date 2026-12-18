@@ -262,7 +262,7 @@ namespace ClinicaDentalDulceNombre.Data
                     @"INSERT INTO BitacoraMovimientos
                      (fecha_movimiento, tipoOperacion, nombre_tabla, id_registro_afectado, detalle)
                      VALUES
-                     (GETDATE(), @operacion, @tabla, @id, @detalle)", conexion);
+                     (dbo.fn_ahora_costa_rica(), @operacion, @tabla, @id, @detalle)", conexion);
                 cmd.Parameters.AddWithValue("@operacion", operacion);
                 cmd.Parameters.AddWithValue("@tabla", NombreTablaBitacora);
                 cmd.Parameters.AddWithValue("@id", idRegistro);

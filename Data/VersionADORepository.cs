@@ -2,6 +2,7 @@
 using Microsoft.Data.SqlClient;
 using System.Data;
 using System.Diagnostics;
+using ClinicaDentalDulceNombre.Helpers;
 
 namespace ClinicaDentalDulceNombre.Data
 {
@@ -136,7 +137,7 @@ namespace ClinicaDentalDulceNombre.Data
                     EsVersionActual = true,
                     RequisitosSistema = "Windows 10/11, SQL Server 2022, .NET 8.0",
                     NotasInstalacion = "Instalación inicial",
-                    FechaCreacion = DateTime.Now
+                    FechaCreacion = HoraCostaRica.Ahora
                 });
             }
             return lista;
@@ -207,7 +208,7 @@ namespace ClinicaDentalDulceNombre.Data
                 Framework = "ASP.NET Core 8.0",
                 BaseDatos = "Microsoft SQL Server 2022",
                 Servidor = Environment.MachineName,
-                FechaServidor = DateTime.Now
+                FechaServidor = HoraCostaRica.Ahora
             };
         }
 

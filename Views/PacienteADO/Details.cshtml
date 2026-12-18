@@ -11,7 +11,7 @@
     */
     var p = Model.Paciente;
     ViewData["Title"] = "Ficha del paciente";
-    var edad = PacienteFichaVistaModelo.CalcularEdad(p.Fecha_nacimiento, DateTime.Today);
+    var edad = PacienteFichaVistaModelo.CalcularEdad(p.Fecha_nacimiento, HoraCostaRica.Hoy);
 }
 
 <link rel="stylesheet" href="~/css/odontograma.css" asp-append-version="true" />

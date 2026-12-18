@@ -155,7 +155,7 @@ namespace ClinicaDentalDulceNombre.Controllers
                 }
 
                 // Validamos que sea mayor de edad
-                if (model.FechaNacimiento > DateTime.Now.AddYears(-18))
+                if (model.FechaNacimiento > HoraCostaRica.Ahora.AddYears(-18))
                 {
                     ModelState.AddModelError("FechaNacimiento", "Debe ser mayor de 18 años para registrarse");
                     return View(model);

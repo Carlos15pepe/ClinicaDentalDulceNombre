@@ -523,7 +523,7 @@ namespace ClinicaDentalDulceNombre.Data
                     @"INSERT INTO BitacoraMovimientos 
                      (fecha_movimiento, tipoOperacion, nombre_tabla, id_registro_afectado, detalle)
                      VALUES 
-                     (GETDATE(), @operacion, @tabla, @id, @detalle)", conn))
+                     (dbo.fn_ahora_costa_rica(), @operacion, @tabla, @id, @detalle)", conn))
                 {
                     cmd.Parameters.AddWithValue("@operacion", operacion);
                     cmd.Parameters.AddWithValue("@tabla", tabla);
