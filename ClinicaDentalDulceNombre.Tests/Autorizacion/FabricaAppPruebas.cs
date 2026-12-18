@@ -31,6 +31,9 @@ namespace ClinicaDentalDulceNombre.Tests.Autorizacion
         // Id del usuario (NameIdentifier); si no se envía, "1"
         public const string EncabezadoId = "X-Id-Prueba";
 
+        // Valor fijo del claim InicioSesion (UTC, formato "o" como en AuthController.Login)
+        public const string InicioSesion = "2026-12-17T15:30:00.0000000Z";
+
         // FabricaAppBaseTemporal la cambia por la base temporal de LocalDB
         protected virtual string CadenaConexion => ConexionFalsa;
 
@@ -89,7 +92,8 @@ namespace ClinicaDentalDulceNombre.Tests.Autorizacion
                 new Claim(ClaimTypes.Email, "prueba@ejemplo.com"),
                 new Claim(ClaimTypes.Role, rol),
                 new Claim("TipoUsuario", rol),
-                new Claim("UserId", id)
+                new Claim("UserId", id),
+                new Claim(AuthController.ClaimInicioSesion, FabricaAppPruebas.InicioSesion)
             };
             var principal = new ClaimsPrincipal(new ClaimsIdentity(claims, Scheme.Name));
             return Task.FromResult(AuthenticateResult.Success(new AuthenticationTicket(principal, Scheme.Name)));

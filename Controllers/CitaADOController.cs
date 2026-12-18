@@ -39,7 +39,7 @@ namespace ClinicaDentalDulceNombre.Controllers
                 var userEmail = User.FindFirst(ClaimTypes.Email)?.Value;
                 var userName = User.FindFirst(ClaimTypes.Name)?.Value;
 
-                _logger.LogInformation($"Usuario autenticado - ID: {userId}, Rol: {userRole}, Email: {userEmail}");
+                _logger.LogInformation("Usuario autenticado - ID: {Id}, Rol: {Rol}", userId, userRole);
 
                 // Si no hay usuario ID, algo salió mal con la autenticación
                 if (string.IsNullOrEmpty(userId))
@@ -63,7 +63,7 @@ namespace ClinicaDentalDulceNombre.Controllers
                     ViewBag.NombrePaciente = userName;
                     ViewBag.EsPaciente = true;
 
-                    _logger.LogInformation($"Paciente {userName} (ID: {pacienteId}) - {citas.Count} citas encontradas");
+                    _logger.LogInformation("Paciente {Id}: {Cantidad} citas encontradas", pacienteId, citas.Count);
                 }
                 else if (userRole == "Doctor")
                 {
@@ -77,7 +77,7 @@ namespace ClinicaDentalDulceNombre.Controllers
                         tipoVista = "miscitas";
                         ViewBag.NombreDoctor = userName;
                         ViewBag.EsPaciente = false;
-                        _logger.LogInformation($"Doctor {userName} - Modo 'Mis Citas' - {citas.Count} citas encontradas");
+                        _logger.LogInformation("Doctor {Id} - Modo 'Mis Citas': {Cantidad} citas encontradas", userId, citas.Count);
                     }
                     else
                     {
@@ -85,7 +85,7 @@ namespace ClinicaDentalDulceNombre.Controllers
                         tituloVista = "Gestión de Citas";
                         tipoVista = "todas";
                         ViewBag.EsPaciente = false;
-                        _logger.LogInformation($"Doctor {userName} - Modo 'Gestión' - {citas.Count} citas encontradas");
+                        _logger.LogInformation("Doctor {Id} - Modo 'Gestión': {Cantidad} citas encontradas", userId, citas.Count);
                     }
                 }
                 else
@@ -152,7 +152,7 @@ namespace ClinicaDentalDulceNombre.Controllers
                         Estado = "programada"
                     };
 
-                    _logger.LogInformation($"Paciente {userName} creando cita - Estado predefinido: programada");
+                    _logger.LogInformation("Paciente {Id} creando cita - Estado predefinido: programada", pacienteId);
                     return View(model);
                 }
                 else

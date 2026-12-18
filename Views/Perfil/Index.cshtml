@@ -26,29 +26,6 @@
     </div>
 
     <!--
-        SECCIÓN DE MENSAJES DE DEBUG
-        Solo visible en desarrollo para diagnóstico
-        Muestra información técnica del usuario
-    -->
-    @if (ViewBag.Error != null)
-    {
-        <div class="alert alert-danger">
-            <strong>Error:</strong> @ViewBag.Error
-        </div>
-    }
-
-    @if (ViewBag.UserEmail != null)
-    {
-        <div class="alert alert-info">
-            <strong>Debug Info:</strong><br />
-            Email usuario: @ViewBag.UserEmail<br />
-            Tipo: @ViewBag.TipoUsuario<br />
-            Conexión: @ViewBag.ConnectionString<br />
-            @ViewBag.InfoAdicional
-        </div>
-    }
-
-    <!--
         TARJETA DE PERFIL PRINCIPAL
         Diseño de dos columnas: información personal y estadísticas
         Vista adaptativa para dispositivos móviles
@@ -115,7 +92,8 @@
                         <!-- Información común para todos los usuarios -->
                         <div class="mb-2">
                             <i class="fas fa-calendar me-2 text-primary"></i>
-                            <strong>Último acceso:</strong> @DateTime.Now.ToString("dd/MM/yyyy")
+                            <strong>Sesión iniciada:</strong>
+                            @(Model.InicioSesion?.ToString("dd/MM/yyyy HH:mm") ?? "—")
                         </div>
                     </div>
                 </div>
@@ -137,46 +115,50 @@
                 <div class="card-body">
                     <!--
                         GRID DE ESTADÍSTICAS
-                        3 columnas con iconos y métricas
-                        Diseño responsivo con col-md-4
+                        Datos reales de las citas del usuario de la sesión (PerfilController.CargarEstadisticas):
+                        las del paciente o las que atiende el doctor
                     -->
-                    <div class="row text-center">
-                        <!-- Citas Programadas -->
-                        <div class="col-md-4 mb-3">
-                            <div class="p-3 bg-primary bg-opacity-10 rounded-3">
-                                <i class="fas fa-calendar-check fa-2x text-primary mb-2"></i>
-                                <h4 class="fw-bold text-primary">@Model.CitasProgramadas</h4>
-                                <p class="text-muted mb-0">Citas Programadas</p>
+                    @if (Model.EstadisticasError)
+                    {
+                        <p class="text-danger mb-0" data-perfil-estadisticas>No se pudieron cargar sus estadísticas. Intente nuevamente más tarde.</p>
+                    }
+                    else if (Model.Estadisticas is { } estadisticas)
+                    {
+                        <div class="row text-center" data-perfil-estadisticas>
+                            <!-- Próximas citas -->
+                            <div class="col-md-4 mb-3">
+                                <div class="p-3 bg-primary bg-opacity-10 rounded-3">
+                                    <i class="fas fa-calendar-check fa-2x text-primary mb-2"></i>
+                                    <h4 class="fw-bold text-primary" data-citas-proximas>@estadisticas.CitasProximas</h4>
+                                    <p class="text-muted mb-0">Próximas citas</p>
+                                </div>
                             </div>
-                        </div>
 
-                        <!-- Citas Completadas -->
-                        <div class="col-md-4 mb-3">
-                            <div class="p-3 bg-success bg-opacity-10 rounded-3">
-                                <i class="fas fa-check-circle fa-2x text-success mb-2"></i>
-                                <h4 class="fw-bold text-success">@Model.CitasCompletadas</h4>
-                                <p class="text-muted mb-0">Citas Completadas</p>
+                            <!-- Citas completadas -->
+                            <div class="col-md-4 mb-3">
+                                <div class="p-3 bg-success bg-opacity-10 rounded-3">
+                                    <i class="fas fa-check-circle fa-2x text-success mb-2"></i>
+                                    <h4 class="fw-bold text-success" data-citas-completadas>@estadisticas.CitasCompletadas</h4>
+                                    <p class="text-muted mb-0">Citas completadas</p>
+                                </div>
                             </div>
-                        </div>
 
-                        <!-- Calificación (solo para doctores) -->
-                        <div class="col-md-4 mb-3">
-                            <div class="p-3 bg-info bg-opacity-10 rounded-3">
-                                <i class="fas fa-star fa-2x text-info mb-2"></i>
-                                <h4 class="fw-bold text-info">
-                                    @if (Model.EsPaciente)
-                                    {
-                                        <text>N/A</text>
-                                    }
-                                    else
-                                    {
-                                        @Model.Calificacion.ToString("0.0")
-                                    }
-                                </h4>
-                                <p class="text-muted mb-0">Calificación</p>
+                            <!-- Próxima cita -->
+                            <div class="col-md-4 mb-3">
+                                <div class="p-3 bg-info bg-opacity-10 rounded-3">
+                                    <i class="fas fa-clock fa-2x text-info mb-2"></i>
+                                    <h4 class="fw-bold text-info" data-proxima-cita>
+                                        @(estadisticas.ProximaCita?.ToString("dd/MM/yyyy HH:mm") ?? "—")
+                                    </h4>
+                                    <p class="text-muted mb-0">Próxima cita</p>
+                                </div>
                             </div>
                         </div>
-                    </div>
+                    }
+                    else
+                    {
+                        <p class="text-muted mb-0" data-perfil-estadisticas>No hay estadísticas de citas para este usuario.</p>
+                    }
 
                     <hr class="my-4">
 
@@ -238,16 +220,3 @@
         </div>
     </div>
 </div>
-
-<!--
-    SECCIÓN DE SCRIPTS JAVASCRIPT
-    Console logs para debugging en desarrollo
-    Información del usuario en consola del navegador
--->
-@section Scripts {
-    <script>
-        console.log("Página de perfil cargada correctamente");
-        console.log("Tipo de usuario: ", "@(Model.EsPaciente ? "Paciente" : "Doctor")");
-        console.log("Email: ", "@Model.Email");
-    </script>
-}

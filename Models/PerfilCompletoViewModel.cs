@@ -15,10 +15,14 @@
         // Bandera para determinar el tipo de usuario en el sistema
         public bool EsPaciente { get; set; }
 
-        // Métricas del usuario para mostrar en el perfil
-        public int CitasProgramadas { get; set; }
-        public int CitasCompletadas { get; set; }
-        public double Calificacion { get; set; }
+        // Estadísticas reales de citas del usuario de la sesión (PerfilController.CargarEstadisticas);
+        // null si el rol no tiene citas propias o si falló la consulta (EstadisticasError)
+        public EstadisticasPerfil? Estadisticas { get; set; }
+        public bool EstadisticasError { get; set; }
+
+        // Momento en que inició la sesión actual (claim "InicioSesion" del login); null en
+        // sesiones creadas antes de que existiera el claim
+        public DateTime? InicioSesion { get; set; }
 
         // Odontogramas del paciente con sesión (el más reciente primero); null si no aplica o si
         // falló la consulta (OdontogramasError). Se cargan por el id de la sesión, igual que MisOdontogramas.
@@ -41,28 +45,31 @@
         /*
             PROPIEDAD CALCULADA: Email
             LÓGICA: Retorna el email según el tipo de usuario
-            VALOR POR DEFECTO: Email genérico si no existe
+            VALOR POR DEFECTO: "No registrado" si no existe (nunca un dato inventado)
         */
         public string Email
         {
             get
             {
-                return EsPaciente ? Paciente?.Email ?? "email@ejemplo.com" : Doctor?.Email ?? "email@ejemplo.com";
+                return ONoRegistrado(EsPaciente ? Paciente?.Email : Doctor?.Email);
             }
         }
 
         /*
             PROPIEDAD CALCULADA: Telefono
             LÓGICA: Retorna el teléfono según el tipo de usuario
-            VALOR POR DEFECTO: Número genérico si no existe
+            VALOR POR DEFECTO: "No registrado" si no existe (nunca un dato inventado)
         */
         public string Telefono
         {
             get
             {
-                return EsPaciente ? Paciente?.Telefono ?? "+123 456 7890" : Doctor?.Telefono ?? "+123 456 7890";
+                return ONoRegistrado(EsPaciente ? Paciente?.Telefono : Doctor?.Telefono);
             }
         }
+
+        private static string ONoRegistrado(string? valor) =>
+            string.IsNullOrWhiteSpace(valor) ? "No registrado" : valor;
 
         /*
             PROPIEDAD CALCULADA: TipoUsuario
@@ -80,13 +87,14 @@
         /*
             PROPIEDAD CALCULADA: EspecialidadODescripcion
             LÓGICA: Para pacientes muestra descripción genérica, para doctores muestra especialidad
-            VALOR POR DEFECTO: "Odontología General" si no hay especialidad definida
+            VALOR POR DEFECTO: "No especificada" si no hay especialidad definida
         */
         public string EspecialidadODescripcion
         {
             get
             {
-                return EsPaciente ? "Paciente de la clínica" : Doctor?.Especialidad ?? "Odontología General";
+                return EsPaciente ? "Paciente de la clínica"
+                    : string.IsNullOrWhiteSpace(Doctor?.Especialidad) ? "No especificada" : Doctor.Especialidad;
             }
         }
 

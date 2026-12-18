@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.SqlClient;
 using System;
 using System.Data;
+using System.Globalization;
 using System.Security.Claims;
 
 namespace ClinicaDentalDulceNombre.Controllers
@@ -21,6 +22,9 @@ namespace ClinicaDentalDulceNombre.Controllers
     [Authorize]
     public class AuthController : Controller
     {
+        // Claim con el momento (UTC) en que se inició la sesión; lo lee PerfilController
+        public const string ClaimInicioSesion = "InicioSesion";
+
         private readonly IConfiguration _configuration;
         private readonly ILogger<AuthController> _logger;
         private readonly IEmailService _emailService;
@@ -71,8 +75,6 @@ namespace ClinicaDentalDulceNombre.Controllers
                     return View();
                 }
 
-                _logger.LogInformation($"Intento de login para: {email}");
-
                 var user = await AuthenticateUser(email, password);
 
                 if (user != null && user.Activo)
@@ -85,7 +87,9 @@ namespace ClinicaDentalDulceNombre.Controllers
                         new Claim(ClaimTypes.Email, user.Email),
                         new Claim(ClaimTypes.Role, user.Tipo),
                         new Claim("TipoUsuario", user.Tipo),
-                        new Claim("UserId", user.Id.ToString())
+                        new Claim("UserId", user.Id.ToString()),
+                        // Lo muestra el Perfil; UTC en formato ISO para que no dependa de la cultura
+                        new Claim(ClaimInicioSesion, DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture))
                     };
 
                     var claimsIdentity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
@@ -101,7 +105,7 @@ namespace ClinicaDentalDulceNombre.Controllers
                         new ClaimsPrincipal(claimsIdentity),
                         authProperties);
 
-                    _logger.LogInformation($"Usuario {email} autenticado exitosamente como {user.Tipo}");
+                    _logger.LogInformation("Inicio de sesión: {Tipo} {Id}", user.Tipo, user.Id);
 
                     TempData["Success"] = $"Bienvenido, {user.Nombre}! Has iniciado sesión como {user.Tipo}.";
 
@@ -124,7 +128,7 @@ namespace ClinicaDentalDulceNombre.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error durante el login para el email: {Email}", email);
+                _logger.LogError(ex, "Error durante el login");
                 TempData["Error"] = "Error durante la autenticación. Por favor, intente nuevamente.";
                 return View();
             }
@@ -181,7 +185,7 @@ namespace ClinicaDentalDulceNombre.Controllers
                     var idRolPaciente = await ObtenerIdRolPorNombreAsync(connection, RolPaciente);
                     if (idRolPaciente == null)
                     {
-                        _logger.LogError("No existe el rol '{Rol}' en la tabla Roles; no se puede registrar a {Email}", RolPaciente, model.Email);
+                        _logger.LogError("No existe el rol '{Rol}' en la tabla Roles; no se puede registrar al paciente", RolPaciente);
                         ModelState.AddModelError(string.Empty, "El registro no está disponible en este momento. Por favor, contacte al administrador.");
                         return View(model);
                     }
@@ -219,7 +223,7 @@ namespace ClinicaDentalDulceNombre.Controllers
 
                 if (resultado == 1)
                 {
-                    _logger.LogInformation("Nuevo paciente registrado: {Email}", model.Email);
+                    _logger.LogInformation("Nuevo paciente registrado desde Auth/Register");
                     TempData["Success"] = "Registro exitoso. Por favor, inicie sesión con sus credenciales.";
                     return RedirectToAction("Login");
                 }
@@ -242,11 +246,11 @@ namespace ClinicaDentalDulceNombre.Controllers
                     // El detalle del error de SQL Server va solo al log; al usuario, mensaje genérico
                     if (resultado == -1)
                     {
-                        _logger.LogError("sp_registrar_paciente_con_password devolvió -1 para {Email}: {MensajeError}", model.Email, mensajeErrorSp);
+                        _logger.LogError("sp_registrar_paciente_con_password devolvió -1: {MensajeError}", mensajeErrorSp);
                     }
                     else
                     {
-                        _logger.LogWarning("sp_registrar_paciente_con_password devolvió un código inesperado {Resultado} para {Email}", resultado, model.Email);
+                        _logger.LogWarning("sp_registrar_paciente_con_password devolvió un código inesperado {Resultado}", resultado);
                     }
                     ModelState.AddModelError(string.Empty, "Error en el registro. Por favor, intente nuevamente.");
                     return View(model);
@@ -254,13 +258,13 @@ namespace ClinicaDentalDulceNombre.Controllers
             }
             catch (SqlException sqlEx)
             {
-                _logger.LogError(sqlEx, "Error de SQL durante el registro para {Email}", model.Email);
+                _logger.LogError(sqlEx, "Error de SQL durante el registro");
                 ModelState.AddModelError(string.Empty, "Error de base de datos. Por favor, contacte al administrador.");
                 return View(model);
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error durante el registro para {Email}", model.Email);
+                _logger.LogError(ex, "Error durante el registro");
                 ModelState.AddModelError(string.Empty, "Error durante el registro. Por favor, intente nuevamente.");
                 return View(model);
             }
@@ -273,9 +277,9 @@ namespace ClinicaDentalDulceNombre.Controllers
         {
             try
             {
-                var userName = User.Identity.Name;
+                var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
                 await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
-                _logger.LogInformation("Usuario {UserName} cerró sesión", userName);
+                _logger.LogInformation("Usuario {Id} cerró sesión", userId);
                 TempData["Success"] = "Sesión cerrada exitosamente";
                 return RedirectToAction("Login", "Auth");
             }
@@ -307,8 +311,6 @@ namespace ClinicaDentalDulceNombre.Controllers
                     return View();
                 }
 
-                _logger.LogInformation($"Solicitud de recuperación para: {email}");
-
                 // Buscamos el usuario por email
                 var user = await GetUserByEmail(email);
                 if (user == null)
@@ -328,14 +330,14 @@ namespace ClinicaDentalDulceNombre.Controllers
                 // Enviamos el email con el enlace
                 await SendPasswordResetEmail(user.Email, user.Nombre, token);
 
-                _logger.LogInformation($"Token de recuperación generado y email enviado para: {email}");
+                _logger.LogInformation("Recuperación de contraseña solicitada: {Tipo} {Id}", user.Tipo, user.Id);
 
                 TempData["Success"] = "Se han enviado instrucciones para recuperar su contraseña a su email.";
                 return RedirectToAction("Login");
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error en ForgotPassword para {Email}", email);
+                _logger.LogError(ex, "Error en ForgotPassword");
                 TempData["Error"] = "Error al enviar el email de recuperación. Por favor, contacte al administrador.";
                 return View();
             }
@@ -382,8 +384,6 @@ namespace ClinicaDentalDulceNombre.Controllers
                     return View(model);
                 }
 
-                _logger.LogInformation($"Intento de reset de password para: {model.Email}");
-
                 // Validamos que el token sea válido
                 var isValidToken = await ValidatePasswordResetToken(model.Email, model.Token);
                 if (!isValidToken)
@@ -406,14 +406,14 @@ namespace ClinicaDentalDulceNombre.Controllers
                 // Marcamos el token como usado
                 await MarkTokenAsUsed(model.Token);
 
-                _logger.LogInformation($"Contraseña actualizada exitosamente para: {model.Email}");
+                _logger.LogInformation("Contraseña actualizada mediante el enlace de recuperación");
 
                 TempData["Success"] = "Contraseña actualizada exitosamente. Por favor, inicie sesión con su nueva contraseña.";
                 return RedirectToAction("Login");
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error en POST ResetPassword para {Email}", model.Email);
+                _logger.LogError(ex, "Error en POST ResetPassword");
                 TempData["Error"] = "Error al actualizar la contraseña. Por favor, intente nuevamente.";
                 return View(model);
             }
@@ -436,8 +436,6 @@ namespace ClinicaDentalDulceNombre.Controllers
         // Verifica las credenciales del usuario contra la base de datos
         private async Task<UserInfo> AuthenticateUser(string email, string password)
         {
-            _logger.LogInformation($"=== INICIO AuthenticateUser para: {email} ===");
-
             try
             {
                 var connectionString = _configuration.GetConnectionString("DefaultConnection");
@@ -477,8 +475,6 @@ namespace ClinicaDentalDulceNombre.Controllers
                     var command = new SqlCommand(query, connection);
                     command.Parameters.AddWithValue("@email", email.Trim().ToLower());
 
-                    _logger.LogInformation($"Ejecutando consulta con email: {email}");
-
                     using (var reader = await command.ExecuteReaderAsync())
                     {
                         if (await reader.ReadAsync())
@@ -491,7 +487,6 @@ namespace ClinicaDentalDulceNombre.Controllers
                             var tipo = reader["Tipo"]?.ToString();
                             var activo = reader["activo"]?.ToString();
 
-                            _logger.LogInformation($"Datos usuario - ID: {id}, Nombre: {nombre}, Tipo: {tipo}, Activo: {activo}");
                             _logger.LogInformation($"Longitud del hash: {storedHash?.Length}");
 
                             if (string.IsNullOrEmpty(storedHash))
@@ -594,7 +589,7 @@ namespace ClinicaDentalDulceNombre.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error verificando existencia de email: {Email}", email);
+                _logger.LogError(ex, "Error verificando existencia de email");
                 return false;
             }
         }
@@ -649,7 +644,7 @@ namespace ClinicaDentalDulceNombre.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error en GetUserByEmail para {Email}", email);
+                _logger.LogError(ex, "Error en GetUserByEmail");
                 return null;
             }
         }
@@ -685,7 +680,7 @@ namespace ClinicaDentalDulceNombre.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error en SavePasswordResetToken para {Email}", email);
+                _logger.LogError(ex, "Error en SavePasswordResetToken");
                 throw;
             }
         }
@@ -721,7 +716,7 @@ namespace ClinicaDentalDulceNombre.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error en ValidatePasswordResetToken para {Email}", email);
+                _logger.LogError(ex, "Error en ValidatePasswordResetToken");
                 return false;
             }
         }
@@ -762,7 +757,7 @@ namespace ClinicaDentalDulceNombre.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error en UpdateUserPassword para {Email}", email);
+                _logger.LogError(ex, "Error en UpdateUserPassword");
                 return false;
             }
         }
@@ -786,7 +781,7 @@ namespace ClinicaDentalDulceNombre.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error en MarkTokenAsUsed para token: {Token}", token);
+                _logger.LogError(ex, "Error en MarkTokenAsUsed");
             }
         }
 
@@ -799,24 +794,22 @@ namespace ClinicaDentalDulceNombre.Controllers
                     new { token = token, email = email },
                     protocol: HttpContext.Request.Scheme);
 
-                _logger.LogInformation($"Enviando email de recuperación a: {email}");
-
                 var emailSent = await _emailService.SendPasswordResetEmailAsync(email, name, resetLink);
 
                 if (emailSent)
                 {
-                    _logger.LogInformation($"Email de recuperación enviado exitosamente a: {email}");
-                    _logger.LogInformation($"Enlace de recuperación: {resetLink}");
+                    // Nunca registrar el enlace: lleva el token que permite cambiar la contraseña
+                    _logger.LogInformation("Email de recuperación enviado");
                 }
                 else
                 {
-                    _logger.LogError($"Falló el envío de email a: {email}");
+                    _logger.LogError("Falló el envío del email de recuperación");
                     throw new Exception("No se pudo enviar el email de recuperación. Por favor, contacte al administrador.");
                 }
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error en SendPasswordResetEmail para {Email}", email);
+                _logger.LogError(ex, "Error en SendPasswordResetEmail");
                 throw;
             }
         }
