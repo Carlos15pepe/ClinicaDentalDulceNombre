@@ -50,6 +50,19 @@
         </div>
     }
 
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
+            <div class="d-flex align-items-center">
+                <i class="fas fa-exclamation-circle me-2 fs-5"></i>
+                <div class="flex-grow-1">
+                    <strong>Error!</strong> @TempData["ErrorMessage"]
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        </div>
+    }
+
     <!--
         TARJETA DE CONTENIDO PRINCIPAL: Contenedor de la lista de doctores
         DISEÑO: Card con sombra y sin bordes para estilo moderno
@@ -154,7 +167,8 @@
                                             - border-2: Bordes más definidos
                                             - rounded-3: Bordes redondeados modernos
                                         BOTONES:
-                                            - Edit: Formulario de edición (única acción disponible)
+                                            - Edit: Formulario de edición
+                                            - Horario: solo para el administrador o el propio doctor
                                     -->
                                     <td class="text-center">
                                         <div class="btn-group btn-group-sm" role="group">
@@ -164,6 +178,14 @@
                                                title="Editar Doctor">
                                                 <i class="fas fa-edit me-1"></i>Editar
                                             </a>
+                                            @if (User.PuedeGestionarHorario(doctor.Doctor_id))
+                                            {
+                                                <a asp-action="Horario" asp-route-id="@doctor.Doctor_id"
+                                                   class="btn btn-outline-primary border-2 rounded-3 px-3 py-2 ms-1"
+                                                   title="Horario de atención">
+                                                    <i class="fas fa-clock me-1"></i>Horario
+                                                </a>
+                                            }
                                         </div>
                                     </td>
                                 </tr>

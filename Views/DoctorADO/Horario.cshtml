@@ -1,0 +1,173 @@
+@model HorarioDoctorViewModel
+
+@{
+    /*
+        VISTA: Horario.cshtml - Horario semanal de atención de un doctor
+        Lista las franjas de lunes a domingo, con formulario para agregar y botón para eliminar.
+        Solo entran el administrador y el propio doctor (User.PuedeGestionarHorario).
+    */
+    ViewData["Title"] = "Horario de Atención";
+    var formulario = Model.Formulario;
+}
+
+<div class="container-fluid px-4">
+
+    <!-- HEADER -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold text-primary mb-1">
+                <i class="fas fa-clock me-2"></i>@ViewData["Title"]
+            </h2>
+            <p class="text-muted mb-0">
+                @NombreDoctorHelper.ConTitulo(Model.Doctor.Nombre)
+                @if (!Model.Doctor.Activo)
+                {
+                    <span class="badge bg-danger ms-2">Inactivo</span>
+                }
+            </p>
+        </div>
+        <a asp-action="Index" class="btn btn-outline-secondary">
+            <i class="fas fa-arrow-left me-2"></i>Volver al Listado
+        </a>
+    </div>
+
+    <!-- ALERTAS -->
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
+            <div class="d-flex align-items-center">
+                <i class="fas fa-check-circle me-2 fs-5"></i>
+                <div class="flex-grow-1">
+                    <strong>Éxito!</strong> @TempData["SuccessMessage"]
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+            </div>
+        </div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
+            <div class="d-flex align-items-center">
+                <i class="fas fa-exclamation-circle me-2 fs-5"></i>
+                <div class="flex-grow-1">
+                    <strong>Error!</strong> @TempData["ErrorMessage"]
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+            </div>
+        </div>
+    }
+
+    <div class="row g-4">
+
+        <!-- FORMULARIO: agregar una franja -->
+        <div class="col-lg-4">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-primary text-white py-3">
+                    <h5 class="mb-0 fw-semibold">
+                        <i class="fas fa-plus-circle me-2"></i>Agregar Franja
+                    </h5>
+                </div>
+                <div class="card-body p-4">
+                    <!-- Errores del formulario: no se cierran solos -->
+                    @if (!ViewData.ModelState.IsValid)
+                    {
+                        <div class="alert alert-danger" role="alert">
+                            @foreach (var error in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+                            {
+                                <div><i class="fas fa-exclamation-circle me-2"></i>@error.ErrorMessage</div>
+                            }
+                        </div>
+                    }
+
+                    <form asp-action="Horario" asp-route-id="@Model.Doctor.Doctor_id" method="post">
+                        <div class="mb-3">
+                            <label for="Dia" class="form-label fw-semibold text-primary">
+                                <i class="fas fa-calendar-day me-2"></i>Día *
+                            </label>
+                            <select id="Dia" name="Dia" class="form-select" required>
+                                <option value="">Seleccione un día</option>
+                                @foreach (var (dia, nombre) in HorarioDoctorViewModel.DiasSemana)
+                                {
+                                    <option value="@((int)dia)" selected="@(formulario.Dia == dia)">@nombre</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="row">
+                            <div class="col-6 mb-3">
+                                <label for="HoraInicio" class="form-label fw-semibold text-primary">Hora de inicio *</label>
+                                <input type="time" id="HoraInicio" name="HoraInicio" class="form-control" required
+                                       value="@formulario.HoraInicio?.ToString(@"hh\:mm")" />
+                            </div>
+                            <div class="col-6 mb-3">
+                                <label for="HoraFin" class="form-label fw-semibold text-primary">Hora de fin *</label>
+                                <input type="time" id="HoraFin" name="HoraFin" class="form-control" required
+                                       value="@formulario.HoraFin?.ToString(@"hh\:mm")" />
+                            </div>
+                        </div>
+                        <small class="text-muted d-block mb-3">
+                            <i class="fas fa-info-circle me-1"></i>
+                            Puede agregar varias franjas el mismo día (por ejemplo 08:00 a 12:00 y 13:00 a 17:00), sin que se traslapen.
+                        </small>
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="fas fa-save me-2"></i>Agregar Franja
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- FRANJAS: de lunes a domingo -->
+        <div class="col-lg-8">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-primary text-white py-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0 fw-semibold">
+                            <i class="fas fa-calendar-week me-2"></i>Horario Semanal
+                        </h5>
+                        <span class="badge bg-light text-primary fs-6">@Model.Franjas.Count @(Model.Franjas.Count == 1 ? "franja" : "franjas")</span>
+                    </div>
+                </div>
+                <ul class="list-group list-group-flush">
+                    @foreach (var (dia, nombre) in HorarioDoctorViewModel.DiasSemana)
+                    {
+                        var franjas = Model.Franjas.Where(f => f.Dia_semana == dia).ToList();
+                        <li class="list-group-item py-3" data-dia="@((int)dia)">
+                            <div class="row align-items-center">
+                                <div class="col-sm-3 fw-semibold text-primary">@nombre</div>
+                                <div class="col-sm-9">
+                                    @if (franjas.Count == 0)
+                                    {
+                                        <span class="text-muted">Sin atención</span>
+                                    }
+                                    @foreach (var franja in franjas)
+                                    {
+                                        var horas = $@"{franja.Hora_inicio:hh\:mm} a {franja.Hora_fin:hh\:mm}";
+                                        <div class="d-flex justify-content-between align-items-center py-1">
+                                            <span><i class="fas fa-clock text-primary me-2"></i>@horas</span>
+                                            <form asp-action="EliminarHorario" asp-route-id="@Model.Doctor.Doctor_id" method="post"
+                                                  onsubmit="return confirm('¿Está seguro de que desea eliminar la franja del @nombre.ToLowerInvariant() de @horas?')">
+                                                <input type="hidden" name="idHorario" value="@franja.Horario_id" />
+                                                <button type="submit" class="btn btn-sm btn-outline-danger" title="Eliminar franja">
+                                                    <i class="fas fa-trash me-1"></i>Eliminar
+                                                </button>
+                                            </form>
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+                        </li>
+                    }
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Auto-cierre de las alertas del encabezado; los errores del formulario se quedan
+        setTimeout(function () {
+            $('.alert-dismissible').alert('close');
+        }, 5000);
+    </script>
+}

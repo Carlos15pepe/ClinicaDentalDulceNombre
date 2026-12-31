@@ -15,12 +15,14 @@ namespace ClinicaDentalDulceNombre.Controllers
     public class DoctorADOController : Controller
     {
         private readonly DoctorADORepository _repo;
+        private readonly HorarioDoctorADORepository _horarios;
 
         // Inicializamos el repositorio para trabajar con doctores
         // El repo maneja todas las operaciones con la base de datos
-        public DoctorADOController(DoctorADORepository repo)
+        public DoctorADOController(DoctorADORepository repo, HorarioDoctorADORepository horarios)
         {
             _repo = repo;
+            _horarios = horarios;
         }
 
         // Página principal - lista todos los doctores
@@ -129,6 +131,88 @@ namespace ClinicaDentalDulceNombre.Controllers
             }
 
             return View(doctor);
+        }
+
+        // ---------- Horario de atención (migraciones 008 y 009) ----------
+        // Solo el administrador y el propio doctor; la bitácora la escribe el repositorio
+
+        // Franjas de la semana y formulario para agregar
+        public IActionResult Horario(int id)
+        {
+            if (!User.PuedeGestionarHorario(id))
+                return Forbid(); // la cookie redirige a /Home/AccessDenied
+
+            return VistaHorario(id, new HorarioFormulario());
+        }
+
+        // Agrega una franja
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult Horario(int id, HorarioFormulario formulario)
+        {
+            if (!User.PuedeGestionarHorario(id))
+                return Forbid();
+
+            // Día u horas vacíos o con formato inválido: un solo mensaje en español
+            var resultado = ResultadoHorario.DatosInvalidos;
+            if (ModelState.IsValid)
+            {
+                resultado = _horarios.Guardar(new HorarioDoctor
+                {
+                    Doctor_id = id,
+                    Dia_semana = formulario.Dia!.Value,
+                    Hora_inicio = formulario.HoraInicio!.Value,
+                    Hora_fin = formulario.HoraFin!.Value
+                }, out _);
+            }
+
+            if (resultado == ResultadoHorario.Ok)
+            {
+                TempData["SuccessMessage"] = "Franja agregada correctamente.";
+                return RedirectToAction(nameof(Horario), new { id });
+            }
+
+            ModelState.Clear();
+            ModelState.AddModelError(string.Empty, ResultadoHorarioMensajes.Mensaje(resultado));
+            return VistaHorario(id, formulario);
+        }
+
+        // Elimina una franja del doctor
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult EliminarHorario(int id, int idHorario)
+        {
+            if (!User.PuedeGestionarHorario(id))
+                return Forbid();
+
+            // La franja debe ser de este doctor: idHorario viene del formulario y se puede alterar
+            var resultado = _horarios.ListarPorDoctor(id).Any(f => f.Horario_id == idHorario)
+                ? _horarios.Eliminar(idHorario)
+                : ResultadoHorario.NoEncontrada;
+
+            if (resultado == ResultadoHorario.Ok)
+                TempData["SuccessMessage"] = "Franja eliminada correctamente.";
+            else
+                TempData["ErrorMessage"] = ResultadoHorarioMensajes.Mensaje(resultado);
+
+            return RedirectToAction(nameof(Horario), new { id });
+        }
+
+        private IActionResult VistaHorario(int id, HorarioFormulario formulario)
+        {
+            var doctor = _repo.GetById(id);
+            if (doctor == null)
+            {
+                TempData["ErrorMessage"] = ResultadoHorarioMensajes.Mensaje(ResultadoHorario.DoctorNoDisponible);
+                return RedirectToAction(nameof(Index));
+            }
+
+            return View(nameof(Horario), new HorarioDoctorViewModel
+            {
+                Doctor = doctor,
+                Franjas = _horarios.ListarPorDoctor(id),
+                Formulario = formulario
+            });
         }
     }
 }

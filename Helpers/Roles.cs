@@ -1,3 +1,5 @@
+using System.Security.Claims;
+
 namespace ClinicaDentalDulceNombre.Helpers
 {
     // Nombres de los roles que se emiten como ClaimTypes.Role al iniciar sesión.
@@ -13,5 +15,11 @@ namespace ClinicaDentalDulceNombre.Helpers
         // Hoy el login solo emite "Doctor" y "Paciente"; "Administrador" se incluye
         // para cuando ese rol exista.
         public const string Personal = Doctor + "," + Administrador;
+
+        // Horario de un doctor: solo el administrador y el propio doctor (no los demás doctores).
+        // El id solo cuenta con rol Doctor: el id de un paciente puede coincidir con el de un doctor.
+        public static bool PuedeGestionarHorario(this ClaimsPrincipal usuario, int idDoctor) =>
+            usuario.IsInRole(Administrador)
+            || (usuario.IsInRole(Doctor) && usuario.FindFirstValue(ClaimTypes.NameIdentifier) == idDoctor.ToString());
     }
 }
