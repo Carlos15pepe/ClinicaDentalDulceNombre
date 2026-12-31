@@ -1,4 +1,5 @@
 ﻿using System;
+using ClinicaDentalDulceNombre.Helpers;
 
 namespace ClinicaDentalDulceNombre.Models
 {
@@ -18,7 +19,7 @@ namespace ClinicaDentalDulceNombre.Models
             NombreSistema = "Clínica Dental Dulce Nombre";
             Framework = "ASP.NET Core 8.0";
             BaseDatos = "Microsoft SQL Server 2022";
-            FechaServidor = DateTime.Now;
+            FechaServidor = HoraCostaRica.Ahora;
         }
 
         // Propiedad calculada para mostrar información resumida

@@ -67,6 +67,7 @@
 
                     <form asp-action="Create" method="post">
                         @Html.AntiForgeryToken()
+                        <partial name="_ErroresCita" />
 
                         <!--
                             SECCIÓN 1: Selección de Paciente y Doctor
@@ -165,11 +166,14 @@
                                         <span class="input-group-text bg-light">
                                             <i class="fas fa-calendar text-primary"></i>
                                         </span>
+                                        @* min: no se agendan citas en el pasado (hora de Costa Rica); el servidor lo valida igual *@
                                         <input asp-for="Fecha_hora" type="datetime-local" class="form-control"
+                                               min="@HoraCostaRica.Ahora.ToString("yyyy-MM-ddTHH:mm")"
                                                required />
                                     </div>
                                     <span asp-validation-for="Fecha_hora" class="text-danger small mt-2 d-block"></span>
                                 </div>
+                                <partial name="_DuracionCita" model="Model" />
                             </div>
 
                             <!--

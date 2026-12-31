@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel.DataAnnotations;
+using ClinicaDentalDulceNombre.Helpers;
 
 namespace ClinicaDentalDulceNombre.Models
 {
@@ -25,7 +26,7 @@ namespace ClinicaDentalDulceNombre.Models
         public bool EsActivo { get; set; } = true;
 
         [Display(Name = "Fecha de Creación")]
-        public DateTime FechaCreacion { get; set; } = DateTime.Now;
+        public DateTime FechaCreacion { get; set; } = HoraCostaRica.Ahora;
 
         // Propiedades para vistas
         public string? CategoriaDisplay { get; set; }

@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel.DataAnnotations;
+using ClinicaDentalDulceNombre.Helpers;
 
 namespace ClinicaDentalDulceNombre.Models
 {
@@ -30,7 +31,7 @@ namespace ClinicaDentalDulceNombre.Models
         public string Prioridad { get; set; } = "Media";
 
         [Display(Name = "Fecha de Contacto")]
-        public DateTime FechaContacto { get; set; } = DateTime.Now;
+        public DateTime FechaContacto { get; set; } = HoraCostaRica.Ahora;
 
         [Display(Name = "Estado")]
         public string Estado { get; set; } = "Pendiente";

@@ -12,12 +12,14 @@ namespace ClinicaDentalDulceNombre.Data
     public class AyudaADORepository
     {
         private readonly string _connectionString;
+        private readonly ILogger<AyudaADORepository> _logger;
 
         // Inicializamos la conexión a la base de datos
         // Obtenemos la cadena de conexión desde la configuración
-        public AyudaADORepository(IConfiguration configuration)
+        public AyudaADORepository(IConfiguration configuration, ILogger<AyudaADORepository> logger)
         {
             _connectionString = configuration.GetConnectionString("DefaultConnection");
+            _logger = logger;
         }
 
         // Obtiene todas las preguntas frecuentes activas del sistema
@@ -158,11 +160,16 @@ namespace ClinicaDentalDulceNombre.Data
                         Direction = ParameterDirection.Output
                     };
                     cmd.Parameters.Add(pRespuesta);
+                    SqlParameter pMensajeError = ErrorProcedimiento.CrearParametro();
+                    cmd.Parameters.Add(pMensajeError);
 
                     conn.Open();
                     cmd.ExecuteNonQuery();
 
                     int respuesta = Convert.ToInt32(pRespuesta.Value);
+                    if (respuesta != 1)
+                        _logger.LogError("sp_guardar_contacto_soporte devolvió {Respuesta}: {MensajeError}",
+                            respuesta, ErrorProcedimiento.Leer(pMensajeError));
                     return respuesta == 1;
                 }
             }

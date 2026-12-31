@@ -83,6 +83,7 @@
                     <form asp-action="Edit" method="post">
                         @Html.AntiForgeryToken()
                         <input type="hidden" asp-for="Cita_id" />
+                        <partial name="_ErroresCita" />
 
                         <!--
                             SECCIÓN 1: Selección de Paciente y Doctor
@@ -182,6 +183,7 @@
                                     </div>
                                     <span asp-validation-for="Fecha_hora" class="text-danger small mt-2 d-block"></span>
                                 </div>
+                                <partial name="_DuracionCita" model="Model" />
                             </div>
 
                             <!-- Campo: Estado con lógica condicional por rol -->

@@ -45,7 +45,7 @@ Esfuerzo estimado, pensado para noches y sábados con Claude Code:
 4. **Transacciones anidadas:** procedimientos con su propio `BEGIN TRAN`/`ROLLBACK` llamados dentro de transacciones de C# rompen en los caminos de error.
 5. **`RegistrarBitacora` duplicado** en cada repositorio.
 6. **Puertos fijos** con `UseUrls` en `Program.cs` (estorba en cualquier hosting).
-7. **Fechas sin zona horaria:** `DateTime.Now` del servidor. En Azure el servidor está en UTC: las citas y la regla de 24 horas se correrían 6 horas.
+7. ~~**Fechas sin zona horaria:** `DateTime.Now` del servidor. En Azure el servidor está en UTC: las citas y la regla de 24 horas se correrían 6 horas.~~ **Resuelto (1.4).**
 8. **Columnas `text`** (obsoletas en SQL Server) en `Citas.motivo` y `BitacoraMovimientos.detalle`.
 9. **Sin CI:** las pruebas solo corren en tu máquina.
 
@@ -235,13 +235,13 @@ Meta: la clínica usa el sistema con datos reales, en internet, con respaldos y 
 | 1.1 | ✅ **Resuelta:** imágenes de diagnósticos. Eran de prueba (sin reescribir el historial); la función se eliminó porque el odontograma la reemplaza, la carpeta se borró y quedó en `.gitignore`. Pendiente menor: migración que borre la columna `Diagnosticos.imagen` y el parámetro `@p_imagen` | P | — |
 | 1.2 | ✅ **Resuelta (dic. 2026):** sin caja "Debug Info" ni `console.log` en el Perfil; estadísticas reales (próximas citas, completadas, próxima cita) por el id de la sesión; "Sesión iniciada" real (claim del login; no hay columna de último acceso, sería una migración) y sin datos inventados | P | — |
 | 1.3 | ✅ **Resuelta (dic. 2026):** nivel `Warning` fuera de desarrollo, sin `Console.WriteLine` ni `UseUrls` (los puertos de desarrollo pasan a `appsettings.Development.json`), sin emails, nombres, tokens ni enlace de recuperación en los logs (`ConfiguracionProduccionTests`). Queda `DevelopmentEmailService`, que se reemplaza en 1.5 | P | — |
-| 1.4 | Fechas en hora de Costa Rica independiente del servidor (`TimeZoneInfo` "America/Costa_Rica") en citas, regla de 24 horas y PDF | M | — |
+| 1.4 | ✅ **Resuelta (dic. 2026):** hora de Costa Rica independiente del servidor: `HoraCostaRica` en C# y `dbo.fn_ahora_costa_rica()` en SQL (migración 006: valores por defecto, procedimientos de diagnóstico, contacto y odontograma, bitácora). Requiere SQL Server 2016+ (`AT TIME ZONE`) | M | — |
 | 1.5 | Envío real de correo (SMTP con MailKit, secretos fuera del repo, URL base configurada) | P | — |
 | 1.6 | Invitación "Activar cuenta" y recuperación con token hasheado ligado al paciente (migración 006) | M | 1.5 |
 | 1.7 | Límite de intentos de login y contraseña mínima de 10 caracteres | P | — |
 | 1.8 | Roles reales: Administrador y Recepción (migración + login + matriz de permisos) | M | — |
 | 1.9 | Bitácora con usuario, IP y lecturas del expediente | M | 1.8 |
-| 1.10 | Agenda: duración de cita, horario del doctor y validación de traslapes | M | 1.4 |
+| 1.10 | Agenda: duración de cita, horario del doctor y validación de traslapes (duración, traslapes y citas en el pasado resueltos con la migración 007; falta el horario laboral y los bloqueos) | M | 1.4 |
 | 1.11 | Vista de calendario día/semana (FullCalendar o similar) | M | 1.10 |
 | 1.12 | Recordatorio de cita por correo 24 h antes (tarea en segundo plano) | P | 1.5, 1.10 |
 | 1.13 | Historia médica del paciente (alergias, medicamentos, condiciones) con alerta visible | M | — |
@@ -296,4 +296,4 @@ Meta: otra clínica puede usar el sistema sin que tú cambies código. Duración
 
 ## Siguiente paso recomendado
 
-Las tareas 1.1, 1.2 y 1.3 quedaron resueltas (diciembre 2026). Seguir con **1.5 (envío real de correo)**: es pequeña, desbloquea 1.6 (activar cuenta) y 1.12 (recordatorios), y reemplaza `DevelopmentEmailService`, que hoy está registrado también en producción.
+Las tareas 1.1, 1.2, 1.3 y 1.4 quedaron resueltas (diciembre 2026); de la 1.10 ya están la duración de las citas, la validación de traslapes (doctor y paciente) y el bloqueo de citas nuevas en el pasado (migración 007); falta el horario laboral del doctor y los bloqueos. Después, seguir con **1.5 (envío real de correo)**: es pequeña, desbloquea 1.6 (activar cuenta) y 1.12 (recordatorios), y reemplaza `DevelopmentEmailService`, que hoy está registrado también en producción.

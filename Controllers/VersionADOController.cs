@@ -3,6 +3,7 @@ using ClinicaDentalDulceNombre.Models;
 using Microsoft.AspNetCore.Mvc;
 using System.Diagnostics;
 using Microsoft.AspNetCore.Authorization;
+using ClinicaDentalDulceNombre.Helpers;
 
 namespace ClinicaDentalDulceNombre.Controllers
 {
@@ -105,7 +106,7 @@ namespace ClinicaDentalDulceNombre.Controllers
 
                 var pdfBytes = _pdfGenerator.GenerarReporteVersion(versionActual, sistemaInfo, historial);
 
-                string nombreArchivo = $"Reporte_Version_{DateTime.Now:yyyyMMdd_HHmm}.pdf";
+                string nombreArchivo = $"Reporte_Version_{HoraCostaRica.Ahora:yyyyMMdd_HHmm}.pdf";
                 return File(pdfBytes, "application/pdf", nombreArchivo);
             }
             catch (Exception ex)
@@ -153,7 +154,7 @@ namespace ClinicaDentalDulceNombre.Controllers
 
                 var pdfBytes = _pdfGenerator.GenerarReporteVersion(versionActual, sistemaInfo, historial);
 
-                string nombreArchivo = $"Reporte_Version_Completo_{DateTime.Now:yyyyMMdd_HHmm}.pdf";
+                string nombreArchivo = $"Reporte_Version_Completo_{HoraCostaRica.Ahora:yyyyMMdd_HHmm}.pdf";
                 return File(pdfBytes, "application/pdf", nombreArchivo);
             }
             catch (Exception ex)
@@ -175,7 +176,7 @@ namespace ClinicaDentalDulceNombre.Controllers
 
                 var pdfBytes = _pdfGenerator.GenerarReporteVersion(versionActual, sistemaInfo, null);
 
-                string nombreArchivo = $"Reporte_Version_Actual_{DateTime.Now:yyyyMMdd_HHmm}.pdf";
+                string nombreArchivo = $"Reporte_Version_Actual_{HoraCostaRica.Ahora:yyyyMMdd_HHmm}.pdf";
                 return File(pdfBytes, "application/pdf", nombreArchivo);
             }
             catch (Exception ex)

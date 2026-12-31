@@ -1,4 +1,5 @@
 ﻿using ClinicaDentalDulceNombre.Data;
+using ClinicaDentalDulceNombre.Helpers;
 using ClinicaDentalDulceNombre.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
@@ -198,27 +199,20 @@ namespace ClinicaDentalDulceNombre.Controllers
                     cita.Estado = "programada";
                 }
 
+                cita.Duracion_minutos ??= Cita.DuracionPorDefecto;
+                ValidarAgenda(cita, validarFechaFutura: true);
+
                 if (ModelState.IsValid)
                 {
-                    // Verificamos que el doctor esté disponible
-                    if (!_repo.VerificarDisponibilidadDoctor(cita.Doctor_id, cita.Fecha_hora))
-                    {
-                        ModelState.AddModelError("", "El doctor no está disponible en la fecha y hora seleccionada.");
-                        RecargarViewBags(userRole);
-                        return View(cita);
-                    }
-
-                    // Insertamos en la base de datos
-                    int newId = _repo.Insert(cita);
-                    if (newId > 0)
+                    // sp_guardar_cita valida de nuevo, dentro de su transacción, la fecha y los
+                    // traslapes del doctor y del paciente
+                    var resultado = _repo.Guardar(cita, out _);
+                    if (resultado == ResultadoCita.Ok)
                     {
                         TempData["SuccessMessage"] = "Cita creada exitosamente.";
                         return RedirectToAction(nameof(Index));
                     }
-                    else
-                    {
-                        TempData["ErrorMessage"] = "Error al crear la cita.";
-                    }
+                    ModelState.AddModelError("", ResultadoCitaMensajes.Mensaje(resultado, userRole == "Paciente"));
                 }
                 else
                 {
@@ -228,7 +222,7 @@ namespace ClinicaDentalDulceNombre.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error en Create POST");
-                TempData["ErrorMessage"] = "Error al crear la cita: " + ex.Message;
+                ModelState.AddModelError("", "No se pudo crear la cita. Intente nuevamente.");
             }
 
             // Si hay errores, recargamos el formulario
@@ -323,11 +317,25 @@ namespace ClinicaDentalDulceNombre.Controllers
                 var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
                 var userRole = User.FindFirst(ClaimTypes.Role)?.Value;
 
-                // Validamos permisos
-                if (userRole == "Paciente" && cita.Paciente_id != Convert.ToInt32(userId))
+                // Los permisos se validan contra la cita guardada, no contra lo que llega en el
+                // formulario: antes un paciente podía enviar su propio Paciente_id con el id de una
+                // cita ajena y editarla
+                var original = _repo.GetById(id);
+                if (original == null)
                 {
-                    TempData["ErrorMessage"] = "No tiene permisos para editar esta cita.";
+                    TempData["ErrorMessage"] = "Cita no encontrada.";
                     return RedirectToAction(nameof(Index));
+                }
+
+                if (userRole == "Paciente")
+                {
+                    if (original.Paciente_id != Convert.ToInt32(userId))
+                    {
+                        TempData["ErrorMessage"] = "No tiene permisos para editar esta cita.";
+                        return RedirectToAction(nameof(Index));
+                    }
+                    // El paciente no puede pasar la cita a otro paciente
+                    cita.Paciente_id = original.Paciente_id;
                 }
 
                 // Los pacientes no pueden marcar citas como completadas
@@ -337,26 +345,19 @@ namespace ClinicaDentalDulceNombre.Controllers
                     return RedirectToAction(nameof(Edit), new { id = cita.Cita_id });
                 }
 
+                // Una cita vieja se puede editar (por ejemplo su estado); solo se valida la fecha si cambia
+                ValidarAgenda(cita, validarFechaFutura: cita.Fecha_hora != original.Fecha_hora);
+
                 if (ModelState.IsValid)
                 {
-                    // Verificamos disponibilidad del doctor (excluyendo esta cita)
-                    if (!_repo.VerificarDisponibilidadDoctor(cita.Doctor_id, cita.Fecha_hora, cita.Cita_id))
-                    {
-                        ModelState.AddModelError("", "El doctor no está disponible en la fecha y hora seleccionada.");
-                        RecargarViewBagsParaEdit(userRole);
-                        return View(cita);
-                    }
-
-                    // Actualizamos en la base de datos
-                    if (_repo.Update(cita))
+                    // sp_actualizar_cita valida de nuevo la fecha y los traslapes dentro de su transacción
+                    var resultado = _repo.Actualizar(cita);
+                    if (resultado == ResultadoCita.Ok)
                     {
                         TempData["SuccessMessage"] = "Cita actualizada exitosamente.";
                         return RedirectToAction(nameof(Index));
                     }
-                    else
-                    {
-                        TempData["ErrorMessage"] = "Error al actualizar la cita.";
-                    }
+                    ModelState.AddModelError("", ResultadoCitaMensajes.Mensaje(resultado, userRole == "Paciente"));
                 }
                 else
                 {
@@ -366,11 +367,25 @@ namespace ClinicaDentalDulceNombre.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error en Edit POST");
-                TempData["ErrorMessage"] = "Error al actualizar la cita: " + ex.Message;
+                ModelState.AddModelError("", "No se pudo actualizar la cita. Intente nuevamente.");
             }
 
             RecargarViewBagsParaEdit(User.FindFirst(ClaimTypes.Role)?.Value);
             return View(cita);
+        }
+
+        // Reglas de la agenda que se pueden revisar antes de ir a la base (migración 007): duración
+        // de la lista y, si corresponde, fecha no pasada (hora de Costa Rica; se acepta el minuto
+        // actual porque el formulario no tiene segundos). Los traslapes los valida el procedimiento.
+        private void ValidarAgenda(Cita cita, bool validarFechaFutura)
+        {
+            if (cita.Duracion_minutos is int duracion && !Cita.DuracionesPermitidas.Contains(duracion))
+                ModelState.AddModelError(nameof(Cita.Duracion_minutos), ResultadoCitaMensajes.Mensaje(ResultadoCita.DuracionInvalida));
+
+            var minutoActual = HoraCostaRica.Ahora;
+            minutoActual = minutoActual.AddTicks(-(minutoActual.Ticks % TimeSpan.TicksPerMinute));
+            if (validarFechaFutura && cita.Fecha_hora < minutoActual)
+                ModelState.AddModelError(nameof(Cita.Fecha_hora), ResultadoCitaMensajes.Mensaje(ResultadoCita.FechaEnElPasado));
         }
 
         // Método auxiliar para recargar dropdowns en edición
@@ -439,9 +454,15 @@ namespace ClinicaDentalDulceNombre.Controllers
                     return RedirectToAction(nameof(Index));
                 }
 
-                if (_repo.CambiarEstado(id, estado))
+                var resultado = _repo.CambiarEstadoCita(id, estado);
+                if (resultado == ResultadoCita.Ok)
                 {
                     TempData["SuccessMessage"] = $"Estado de cita cambiado a '{estado}' exitosamente.";
+                }
+                else if (resultado is ResultadoCita.TraslapeDoctor or ResultadoCita.TraslapePaciente or ResultadoCita.NoEncontrada)
+                {
+                    // Reactivar una cita cuyo horario ya está ocupado por otra
+                    TempData["ErrorMessage"] = ResultadoCitaMensajes.Mensaje(resultado);
                 }
                 else
                 {
@@ -451,7 +472,7 @@ namespace ClinicaDentalDulceNombre.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error en CambiarEstado");
-                TempData["ErrorMessage"] = "Error al cambiar el estado de la cita: " + ex.Message;
+                TempData["ErrorMessage"] = "Error al cambiar el estado de la cita.";
             }
 
             return RedirectToAction(nameof(Index));

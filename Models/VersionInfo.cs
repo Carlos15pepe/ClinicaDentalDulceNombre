@@ -1,5 +1,6 @@
 ﻿using System;
 using System.ComponentModel.DataAnnotations;
+using ClinicaDentalDulceNombre.Helpers;
 
 namespace ClinicaDentalDulceNombre.Models
 {
@@ -51,7 +52,7 @@ namespace ClinicaDentalDulceNombre.Models
         public string NotasInstalacion { get; set; }
 
         [Display(Name = "Fecha de Creación")]
-        public DateTime FechaCreacion { get; set; } = DateTime.Now;
+        public DateTime FechaCreacion { get; set; } = HoraCostaRica.Ahora;
 
         // Propiedad de solo lectura para mostrar versión formateada
         [Display(Name = "Versión")]
@@ -67,7 +68,7 @@ namespace ClinicaDentalDulceNombre.Models
         {
             get
             {
-                var diferencia = DateTime.Now - FechaLanzamiento;
+                var diferencia = HoraCostaRica.Ahora - FechaLanzamiento;
                 if (diferencia.TotalDays < 1)
                     return "Hoy";
                 if (diferencia.TotalDays < 2)

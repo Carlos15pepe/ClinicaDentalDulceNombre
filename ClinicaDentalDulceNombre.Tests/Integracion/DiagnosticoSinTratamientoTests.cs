@@ -5,6 +5,7 @@ using ClinicaDentalDulceNombre.Helpers;
 using ClinicaDentalDulceNombre.Models;
 using ClinicaDentalDulceNombre.Tests.Autorizacion;
 using Microsoft.Data.SqlClient;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace ClinicaDentalDulceNombre.Tests.Integracion
 {
@@ -25,7 +26,7 @@ namespace ClinicaDentalDulceNombre.Tests.Integracion
         {
             _bd = bd;
             _datos = new DatosPrueba(bd);
-            _repo = new DiagnosticoADORepository(_datos.Configuracion());
+            _repo = new DiagnosticoADORepository(_datos.Configuracion(), NullLogger<DiagnosticoADORepository>.Instance);
             if (BaseDatosTemporalFixture.MotivoOmision is null)
             {
                 _fabrica = new FabricaAppBaseTemporal(bd.CadenaConexion);
@@ -81,7 +82,7 @@ namespace ClinicaDentalDulceNombre.Tests.Integracion
             var idCita = _datos.CrearCita(idPaciente, new DateTime(2026, 12, 4, 9, 0, 0));
             return _datos.Escalar(
                 "INSERT INTO dbo.Diagnosticos (id_cita, id_paciente, id_doctor, id_tratamiento, fecha_diagnostico) " +
-                "OUTPUT inserted.id_diagnostico SELECT id_cita, id_paciente, id_doctor, NULL, GETDATE() FROM dbo.Citas WHERE id_cita = @c",
+                "OUTPUT inserted.id_diagnostico SELECT id_cita, id_paciente, id_doctor, NULL, dbo.fn_ahora_costa_rica() FROM dbo.Citas WHERE id_cita = @c",
                 ("@c", idCita));
         }
 
@@ -100,7 +101,7 @@ namespace ClinicaDentalDulceNombre.Tests.Integracion
             var idCita = _datos.CrearCita(_datos.CrearPaciente(), new DateTime(2026, 12, 4, 10, 0, 0));
             var error = Assert.Throws<SqlException>(() => _datos.Escalar(
                 "INSERT INTO dbo.Diagnosticos (id_cita, id_paciente, id_doctor, id_tratamiento, fecha_diagnostico) " +
-                "OUTPUT inserted.id_diagnostico SELECT id_cita, id_paciente, id_doctor, 2147483647, GETDATE() FROM dbo.Citas WHERE id_cita = @c",
+                "OUTPUT inserted.id_diagnostico SELECT id_cita, id_paciente, id_doctor, 2147483647, dbo.fn_ahora_costa_rica() FROM dbo.Citas WHERE id_cita = @c",
                 ("@c", idCita)));
             Assert.Equal(547, error.Number); // conflicto con la FOREIGN KEY
         }
