@@ -78,5 +78,8 @@ namespace ClinicaDentalDulceNombre.Models
         public Doctor Doctor { get; set; } = new();
         public List<BloqueoDoctor> Bloqueos { get; set; } = new();
         public BloqueoFormulario Formulario { get; set; } = new();
+
+        // Citas activas que caen en el bloqueo recién guardado (aviso; no se cancelan)
+        public List<Cita> CitasAfectadas { get; set; } = new();
     }
 }

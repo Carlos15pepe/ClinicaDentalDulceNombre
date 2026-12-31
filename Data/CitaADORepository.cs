@@ -150,7 +150,11 @@ namespace ClinicaDentalDulceNombre.Data
         // Crea una cita (sp_guardar_cita, migración 007). El procedimiento rechaza fechas pasadas y
         // traslapes del doctor o del paciente; idCita es el id nuevo (0 si no se creó).
         // IMPORTANTE: Registra automáticamente en la bitácora después de crear
-        public ResultadoCita Guardar(Cita cita, out int idCita)
+        public ResultadoCita Guardar(Cita cita, out int idCita) => Guardar(cita, out idCita, out _);
+
+        // motivoBloqueo: solo si el resultado es BloqueoDelDoctor o BloqueoDeLaClinica (migración 011).
+        // Mostrarlo siempre con ResultadoCitaMensajes, que se lo oculta al paciente cuando corresponde
+        public ResultadoCita Guardar(Cita cita, out int idCita, out string? motivoBloqueo)
         {
             idCita = 0;
             using (SqlConnection conn = new SqlConnection(_connectionString))
@@ -170,11 +174,14 @@ namespace ClinicaDentalDulceNombre.Data
                 cmd.Parameters.Add(pRespuesta);
                 cmd.Parameters.Add(pIdCita);
                 cmd.Parameters.Add(pMensajeError);
+                SqlParameter pMotivoBloqueo = new SqlParameter("@p_motivo_bloqueo", SqlDbType.NVarChar, 200) { Direction = ParameterDirection.Output };
+                cmd.Parameters.Add(pMotivoBloqueo);
 
                 conn.Open();
                 cmd.ExecuteNonQuery();
 
                 int respuesta = Convert.ToInt32(pRespuesta.Value);
+                motivoBloqueo = pMotivoBloqueo.Value as string;
                 if (respuesta == -1)
                     _logger.LogError("sp_guardar_cita devolvió -1: {MensajeError}", ErrorProcedimiento.Leer(pMensajeError));
 
@@ -186,6 +193,9 @@ namespace ClinicaDentalDulceNombre.Data
                     -3 => ResultadoCita.FechaEnElPasado,
                     -4 => ResultadoCita.TraslapePaciente,
                     -5 => ResultadoCita.DuracionInvalida,
+                    -10 => ResultadoCita.FueraDeHorario,
+                    -11 => ResultadoCita.BloqueoDelDoctor,
+                    -12 => ResultadoCita.BloqueoDeLaClinica,
                     _ => ResultadoCita.Error
                 };
 
@@ -205,7 +215,9 @@ namespace ClinicaDentalDulceNombre.Data
         // Actualiza una cita (sp_actualizar_cita, migración 007). Una cita vieja se puede editar,
         // pero no moverla a una fecha pasada; Duracion_minutos null conserva la duración actual.
         // También registra la actualización en la bitácora automáticamente
-        public ResultadoCita Actualizar(Cita cita)
+        public ResultadoCita Actualizar(Cita cita) => Actualizar(cita, out _);
+
+        public ResultadoCita Actualizar(Cita cita, out string? motivoBloqueo)
         {
             using (SqlConnection conn = new SqlConnection(_connectionString))
             using (SqlCommand cmd = new SqlCommand("sp_actualizar_cita", conn))
@@ -223,11 +235,14 @@ namespace ClinicaDentalDulceNombre.Data
                 SqlParameter pMensajeError = ErrorProcedimiento.CrearParametro();
                 cmd.Parameters.Add(pRespuesta);
                 cmd.Parameters.Add(pMensajeError);
+                SqlParameter pMotivoBloqueo = new SqlParameter("@p_motivo_bloqueo", SqlDbType.NVarChar, 200) { Direction = ParameterDirection.Output };
+                cmd.Parameters.Add(pMotivoBloqueo);
 
                 conn.Open();
                 cmd.ExecuteNonQuery();
 
                 int respuesta = Convert.ToInt32(pRespuesta.Value);
+                motivoBloqueo = pMotivoBloqueo.Value as string;
                 if (respuesta == -1)
                     _logger.LogError("sp_actualizar_cita devolvió -1 para la cita {Id}: {MensajeError}",
                         cita.Cita_id, ErrorProcedimiento.Leer(pMensajeError));
@@ -241,6 +256,9 @@ namespace ClinicaDentalDulceNombre.Data
                     -4 => ResultadoCita.TraslapePaciente,
                     -5 => ResultadoCita.FechaEnElPasado,
                     -6 => ResultadoCita.DuracionInvalida,
+                    -10 => ResultadoCita.FueraDeHorario,
+                    -11 => ResultadoCita.BloqueoDelDoctor,
+                    -12 => ResultadoCita.BloqueoDeLaClinica,
                     _ => ResultadoCita.Error
                 };
 
@@ -258,7 +276,9 @@ namespace ClinicaDentalDulceNombre.Data
 
         // Cambia el estado de una cita (programada, completada, cancelada). Reactivar una cita
         // cancelada o completada se rechaza si su horario ya está ocupado.
-        public ResultadoCita CambiarEstadoCita(int citaId, string estado)
+        public ResultadoCita CambiarEstadoCita(int citaId, string estado) => CambiarEstadoCita(citaId, estado, out _);
+
+        public ResultadoCita CambiarEstadoCita(int citaId, string estado, out string? motivoBloqueo)
         {
             using (SqlConnection conn = new SqlConnection(_connectionString))
             using (SqlCommand cmd = new SqlCommand("sp_cambiar_estado_cita", conn))
@@ -271,11 +291,14 @@ namespace ClinicaDentalDulceNombre.Data
                 SqlParameter pMensajeError = ErrorProcedimiento.CrearParametro();
                 cmd.Parameters.Add(pRespuesta);
                 cmd.Parameters.Add(pMensajeError);
+                SqlParameter pMotivoBloqueo = new SqlParameter("@p_motivo_bloqueo", SqlDbType.NVarChar, 200) { Direction = ParameterDirection.Output };
+                cmd.Parameters.Add(pMotivoBloqueo);
 
                 conn.Open();
                 cmd.ExecuteNonQuery();
 
                 int respuesta = Convert.ToInt32(pRespuesta.Value);
+                motivoBloqueo = pMotivoBloqueo.Value as string;
                 if (respuesta == -1)
                     _logger.LogError("sp_cambiar_estado_cita devolvió -1 para la cita {Id}: {MensajeError}",
                         citaId, ErrorProcedimiento.Leer(pMensajeError));
@@ -286,6 +309,9 @@ namespace ClinicaDentalDulceNombre.Data
                     0 => ResultadoCita.TraslapeDoctor,
                     -2 => ResultadoCita.NoEncontrada,
                     -4 => ResultadoCita.TraslapePaciente,
+                    -10 => ResultadoCita.FueraDeHorario,
+                    -11 => ResultadoCita.BloqueoDelDoctor,
+                    -12 => ResultadoCita.BloqueoDeLaClinica,
                     _ => ResultadoCita.Error
                 };
 

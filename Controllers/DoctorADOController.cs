@@ -221,13 +221,14 @@ namespace ClinicaDentalDulceNombre.Controllers
         // Los del doctor: el administrador y el propio doctor. Los de toda la clínica: el doctor los ve,
         // pero solo el administrador los crea o elimina. La bitácora la escribe el repositorio
 
-        // Bloqueos del doctor y de la clínica, y formulario para agregar
-        public IActionResult Bloqueos(int id)
+        // Bloqueos del doctor y de la clínica, y formulario para agregar.
+        // nuevo = id del bloqueo recién guardado, para avisar qué citas quedaron dentro
+        public IActionResult Bloqueos(int id, int? nuevo = null)
         {
             if (!User.PuedeGestionarHorario(id))
                 return Forbid();
 
-            return VistaBloqueos(id, new BloqueoFormulario());
+            return VistaBloqueos(id, new BloqueoFormulario(), nuevo);
         }
 
         // Agrega un bloqueo del doctor o, si lo pide el administrador, de toda la clínica
@@ -240,6 +241,7 @@ namespace ClinicaDentalDulceNombre.Controllers
 
             // Fechas vacías o con formato inválido: un solo mensaje en español
             var resultado = ResultadoBloqueo.FechasInvalidas;
+            var idBloqueo = 0;
             if (ModelState.IsValid)
             {
                 resultado = _bloqueos.Guardar(new BloqueoDoctor
@@ -248,7 +250,7 @@ namespace ClinicaDentalDulceNombre.Controllers
                     Fecha_hora_inicio = formulario.Inicio!.Value,
                     Fecha_hora_fin = formulario.Fin!.Value,
                     Motivo = formulario.Motivo
-                }, out _);
+                }, out idBloqueo);
             }
 
             if (resultado == ResultadoBloqueo.Ok)
@@ -256,7 +258,7 @@ namespace ClinicaDentalDulceNombre.Controllers
                 TempData["SuccessMessage"] = formulario.TodaLaClinica
                     ? "Bloqueo de toda la clínica agregado correctamente."
                     : "Bloqueo agregado correctamente.";
-                return RedirectToAction(nameof(Bloqueos), new { id });
+                return RedirectToAction(nameof(Bloqueos), new { id, nuevo = idBloqueo });
             }
 
             ModelState.Clear();
@@ -286,7 +288,7 @@ namespace ClinicaDentalDulceNombre.Controllers
             return RedirectToAction(nameof(Bloqueos), new { id });
         }
 
-        private IActionResult VistaBloqueos(int id, BloqueoFormulario formulario)
+        private IActionResult VistaBloqueos(int id, BloqueoFormulario formulario, int? nuevo = null)
         {
             var doctor = _repo.GetById(id);
             if (doctor == null)
@@ -295,11 +297,17 @@ namespace ClinicaDentalDulceNombre.Controllers
                 return RedirectToAction(nameof(Index));
             }
 
+            // El aviso solo sale para un bloqueo que este usuario puede crear (nuevo viene en la dirección)
+            var bloqueos = _bloqueos.ListarPorDoctor(id);
+            var avisar = bloqueos.Any(b => b.Bloqueo_id == nuevo
+                && (!b.EsDeTodaLaClinica || User.IsInRole(Roles.Administrador)));
+
             return View(nameof(Bloqueos), new BloqueosDoctorViewModel
             {
                 Doctor = doctor,
-                Bloqueos = _bloqueos.ListarPorDoctor(id),
-                Formulario = formulario
+                Bloqueos = bloqueos,
+                Formulario = formulario,
+                CitasAfectadas = avisar ? _bloqueos.ListarCitasAfectadas(nuevo!.Value) : new List<Cita>()
             });
         }
     }

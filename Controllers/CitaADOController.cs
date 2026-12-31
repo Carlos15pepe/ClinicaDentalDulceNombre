@@ -204,15 +204,15 @@ namespace ClinicaDentalDulceNombre.Controllers
 
                 if (ModelState.IsValid)
                 {
-                    // sp_guardar_cita valida de nuevo, dentro de su transacción, la fecha y los
-                    // traslapes del doctor y del paciente
-                    var resultado = _repo.Guardar(cita, out _);
+                    // sp_guardar_cita valida de nuevo, dentro de su transacción, la fecha, el horario
+                    // y los bloqueos del doctor, y los traslapes del doctor y del paciente
+                    var resultado = _repo.Guardar(cita, out _, out var motivoBloqueo);
                     if (resultado == ResultadoCita.Ok)
                     {
                         TempData["SuccessMessage"] = "Cita creada exitosamente.";
                         return RedirectToAction(nameof(Index));
                     }
-                    ModelState.AddModelError("", ResultadoCitaMensajes.Mensaje(resultado, userRole == "Paciente"));
+                    ModelState.AddModelError("", ResultadoCitaMensajes.Mensaje(resultado, userRole == "Paciente", motivoBloqueo));
                 }
                 else
                 {
@@ -350,14 +350,14 @@ namespace ClinicaDentalDulceNombre.Controllers
 
                 if (ModelState.IsValid)
                 {
-                    // sp_actualizar_cita valida de nuevo la fecha y los traslapes dentro de su transacción
-                    var resultado = _repo.Actualizar(cita);
+                    // sp_actualizar_cita valida de nuevo la fecha, el horario, los bloqueos y los traslapes
+                    var resultado = _repo.Actualizar(cita, out var motivoBloqueo);
                     if (resultado == ResultadoCita.Ok)
                     {
                         TempData["SuccessMessage"] = "Cita actualizada exitosamente.";
                         return RedirectToAction(nameof(Index));
                     }
-                    ModelState.AddModelError("", ResultadoCitaMensajes.Mensaje(resultado, userRole == "Paciente"));
+                    ModelState.AddModelError("", ResultadoCitaMensajes.Mensaje(resultado, userRole == "Paciente", motivoBloqueo));
                 }
                 else
                 {
@@ -454,15 +454,16 @@ namespace ClinicaDentalDulceNombre.Controllers
                     return RedirectToAction(nameof(Index));
                 }
 
-                var resultado = _repo.CambiarEstadoCita(id, estado);
+                var resultado = _repo.CambiarEstadoCita(id, estado, out var motivoBloqueo);
                 if (resultado == ResultadoCita.Ok)
                 {
                     TempData["SuccessMessage"] = $"Estado de cita cambiado a '{estado}' exitosamente.";
                 }
-                else if (resultado is ResultadoCita.TraslapeDoctor or ResultadoCita.TraslapePaciente or ResultadoCita.NoEncontrada)
+                else if (resultado is ResultadoCita.TraslapeDoctor or ResultadoCita.TraslapePaciente or ResultadoCita.NoEncontrada
+                         or ResultadoCita.FueraDeHorario or ResultadoCita.BloqueoDelDoctor or ResultadoCita.BloqueoDeLaClinica)
                 {
-                    // Reactivar una cita cuyo horario ya está ocupado por otra
-                    TempData["ErrorMessage"] = ResultadoCitaMensajes.Mensaje(resultado);
+                    // Reactivar una cita cuyo horario ya está ocupado, bloqueado o fuera del horario del doctor
+                    TempData["ErrorMessage"] = ResultadoCitaMensajes.Mensaje(resultado, motivoBloqueo: motivoBloqueo);
                 }
                 else
                 {

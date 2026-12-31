@@ -61,6 +61,30 @@
         </div>
     }
 
+    <!-- AVISO: citas ya agendadas dentro del bloqueo recién guardado; no se cierra solo -->
+    @if (Model.CitasAfectadas.Count > 0)
+    {
+        <div class="alert alert-warning shadow-sm" role="alert" id="citas-afectadas">
+            <p class="mb-2">
+                <i class="fas fa-exclamation-triangle me-2"></i>
+                <strong>Hay @Model.CitasAfectadas.Count @(Model.CitasAfectadas.Count == 1 ? "cita agendada" : "citas agendadas") en ese período.</strong>
+                El bloqueo se guardó y las citas no se cancelaron: reprográmelas o cancélelas si corresponde.
+            </p>
+            <ul class="mb-0">
+                @foreach (var cita in Model.CitasAfectadas)
+                {
+                    <li>
+                        @cita.Paciente_nombre: @cita.Fecha_hora.ToString(formatoFecha, cultura)
+                        @if (cita.Doctor_id != Model.Doctor.Doctor_id)
+                        {
+                            <span>(con @NombreDoctorHelper.ConTitulo(cita.Doctor_nombre))</span>
+                        }
+                    </li>
+                }
+            </ul>
+        </div>
+    }
+
     <div class="row g-4">
 
         <!-- FORMULARIO: agregar un bloqueo -->

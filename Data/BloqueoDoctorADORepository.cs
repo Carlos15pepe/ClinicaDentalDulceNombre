@@ -7,8 +7,9 @@ namespace ClinicaDentalDulceNombre.Data
 {
     /*
         REPOSITORIO: BloqueoDoctorADORepository
-        DESCRIPCIÓN: Bloqueos de los doctores y de toda la clínica (migraciones 008 y 010)
-        PROCEDIMIENTOS: sp_listar_bloqueos_doctor, sp_guardar_bloqueo_doctor, sp_eliminar_bloqueo_doctor
+        DESCRIPCIÓN: Bloqueos de los doctores y de toda la clínica (migraciones 008, 010 y 011)
+        PROCEDIMIENTOS: sp_listar_bloqueos_doctor, sp_guardar_bloqueo_doctor, sp_eliminar_bloqueo_doctor,
+                        sp_listar_citas_afectadas_bloqueo
         - El procedimiento valida el traslape dentro de su transacción; los mensajes para el usuario
           están en ResultadoBloqueoMensajes.
         - No valida permisos: eso lo hace DoctorADOController.
@@ -138,6 +139,35 @@ namespace ClinicaDentalDulceNombre.Data
                         idBloqueo, ErrorProcedimiento.Leer(paramError));
                     return ResultadoBloqueo.Error;
             }
+        }
+
+        // Citas activas, que no han terminado, que se cruzan con un bloqueo guardado (migración 011).
+        // Solo llena los datos que muestra el aviso
+        public List<Cita> ListarCitasAfectadas(int idBloqueo)
+        {
+            var lista = new List<Cita>();
+
+            using var conexion = new SqlConnection(_connectionString);
+            using var cmd = new SqlCommand("dbo.sp_listar_citas_afectadas_bloqueo", conexion) { CommandType = CommandType.StoredProcedure };
+            cmd.Parameters.Add("@p_id_bloqueo", SqlDbType.Int).Value = idBloqueo;
+            conexion.Open();
+
+            using var lector = cmd.ExecuteReader();
+            while (lector.Read())
+            {
+                lista.Add(new Cita
+                {
+                    Cita_id = Convert.ToInt32(lector["cita_id"]),
+                    Paciente_id = Convert.ToInt32(lector["paciente_id"]),
+                    Doctor_id = Convert.ToInt32(lector["doctor_id"]),
+                    Fecha_hora = Convert.ToDateTime(lector["fecha_hora"]),
+                    Duracion_minutos = Convert.ToInt32(lector["duracion_minutos"]),
+                    Estado = lector["estado"].ToString(),
+                    Paciente_nombre = lector["paciente_nombre"].ToString(),
+                    Doctor_nombre = lector["doctor_nombre"].ToString()
+                });
+            }
+            return lista;
         }
 
         private static string Describir(int? idDoctor, DateTime inicio, DateTime fin) =>
