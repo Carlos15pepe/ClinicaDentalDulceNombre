@@ -62,8 +62,9 @@ namespace ClinicaDentalDulceNombre.Tests.Autorizacion
             "GET /PacienteADO/Edit/1", "POST /PacienteADO/Edit/1", "GET /PacienteADO/Details/1",
             "GET /DoctorADO", "GET /DoctorADO/Create", "POST /DoctorADO/Create",
             "GET /DoctorADO/Edit/1", "POST /DoctorADO/Edit/1",
-            // Horario: el Doctor de prueba tiene id 1, así que es el suyo (el de otro: HorarioDeOtroDoctor_...)
+            // Horario y bloqueos: el Doctor de prueba tiene id 1, así que es el suyo (el de otro: DatosDeOtroDoctor_...)
             "GET /DoctorADO/Horario/1", "POST /DoctorADO/Horario/1", "POST /DoctorADO/EliminarHorario/1",
+            "GET /DoctorADO/Bloqueos/1", "POST /DoctorADO/Bloqueos/1", "POST /DoctorADO/EliminarBloqueo/1",
             "GET /RolADO", "GET /RolADO/Create", "POST /RolADO/Create", "GET /RolADO/Edit/1", "POST /RolADO/Edit/1",
             "GET /TratamientoADO", "GET /TratamientoADO/Create", "POST /TratamientoADO/Create",
             "GET /TratamientoADO/Edit/1", "POST /TratamientoADO/Edit/1",
@@ -151,11 +152,13 @@ namespace ClinicaDentalDulceNombre.Tests.Autorizacion
         [InlineData(Roles.Paciente, Resultado.Denegado)]
         [InlineData(Roles.Doctor, Resultado.Denegado)]
         [InlineData(Roles.Administrador, Resultado.Permitido)]
-        public async Task HorarioDeOtroDoctor_SoloEntraElAdministrador(string perfil, Resultado esperado)
+        public async Task DatosDeOtroDoctor_SoloEntraElAdministrador(string perfil, Resultado esperado)
         {
-            var respuesta = await EnviarAsync("GET /DoctorADO/Horario/2", perfil); // el usuario de prueba es el 1
-
-            Assert.True(Clasificar(respuesta) == esperado, $"{perfil}: se obtuvo {Describir(respuesta)}");
+            foreach (var pantalla in new[] { "Horario", "Bloqueos" })
+            {
+                var respuesta = await EnviarAsync($"GET /DoctorADO/{pantalla}/2", perfil); // el usuario de prueba es el 1
+                Assert.True(Clasificar(respuesta) == esperado, $"{pantalla} como {perfil}: se obtuvo {Describir(respuesta)}");
+            }
         }
 
         [Fact]

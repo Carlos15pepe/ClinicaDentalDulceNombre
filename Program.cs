@@ -22,6 +22,7 @@ builder.Services.AddScoped<TratamientoADORepository>();
 builder.Services.AddScoped<PacienteADORepository>();
 builder.Services.AddScoped<DoctorADORepository>();
 builder.Services.AddScoped<HorarioDoctorADORepository>();
+builder.Services.AddScoped<BloqueoDoctorADORepository>();
 builder.Services.AddScoped<CitaADORepository>();
 builder.Services.AddScoped<DiagnosticoADORepository>();
 builder.Services.AddScoped<OdontogramaADORepository>();

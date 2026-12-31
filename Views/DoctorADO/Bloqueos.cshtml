@@ -1,0 +1,208 @@
+@model BloqueosDoctorViewModel
+
+@{
+    /*
+        VISTA: Bloqueos.cshtml - Períodos sin atención de un doctor (vacaciones, almuerzos, feriados...)
+        Lista los bloqueos del doctor y los de toda la clínica, con formulario para agregar.
+        Solo entran el administrador y el propio doctor (User.PuedeGestionarHorario).
+        Los bloqueos de toda la clínica solo los crea y elimina el administrador.
+    */
+    ViewData["Title"] = "Bloqueos de Agenda";
+    var formulario = Model.Formulario;
+    var esAdministrador = User.IsInRole(Roles.Administrador);
+    const string formatoFecha = "dd/MM/yyyy HH:mm";
+    var cultura = System.Globalization.CultureInfo.InvariantCulture; // la barra de la fecha no cambia según el servidor
+}
+
+<div class="container-fluid px-4">
+
+    <!-- HEADER -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold text-primary mb-1">
+                <i class="fas fa-calendar-times me-2"></i>@ViewData["Title"]
+            </h2>
+            <p class="text-muted mb-0">
+                @NombreDoctorHelper.ConTitulo(Model.Doctor.Nombre)
+                @if (!Model.Doctor.Activo)
+                {
+                    <span class="badge bg-danger ms-2">Inactivo</span>
+                }
+            </p>
+        </div>
+        <a asp-action="Index" class="btn btn-outline-secondary">
+            <i class="fas fa-arrow-left me-2"></i>Volver al Listado
+        </a>
+    </div>
+
+    <!-- ALERTAS -->
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
+            <div class="d-flex align-items-center">
+                <i class="fas fa-check-circle me-2 fs-5"></i>
+                <div class="flex-grow-1">
+                    <strong>Éxito!</strong> @TempData["SuccessMessage"]
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+            </div>
+        </div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
+            <div class="d-flex align-items-center">
+                <i class="fas fa-exclamation-circle me-2 fs-5"></i>
+                <div class="flex-grow-1">
+                    <strong>Error!</strong> @TempData["ErrorMessage"]
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+            </div>
+        </div>
+    }
+
+    <div class="row g-4">
+
+        <!-- FORMULARIO: agregar un bloqueo -->
+        <div class="col-lg-4">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-primary text-white py-3">
+                    <h5 class="mb-0 fw-semibold">
+                        <i class="fas fa-plus-circle me-2"></i>Agregar Bloqueo
+                    </h5>
+                </div>
+                <div class="card-body p-4">
+                    <!-- Errores del formulario: no se cierran solos -->
+                    @if (!ViewData.ModelState.IsValid)
+                    {
+                        <div class="alert alert-danger" role="alert">
+                            @foreach (var error in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+                            {
+                                <div><i class="fas fa-exclamation-circle me-2"></i>@error.ErrorMessage</div>
+                            }
+                        </div>
+                    }
+
+                    <form asp-action="Bloqueos" asp-route-id="@Model.Doctor.Doctor_id" method="post">
+                        <div class="mb-3">
+                            <label for="Inicio" class="form-label fw-semibold text-primary">
+                                <i class="fas fa-calendar-day me-2"></i>Inicio *
+                            </label>
+                            <input type="datetime-local" id="Inicio" name="Inicio" class="form-control" required
+                                   value="@formulario.Inicio?.ToString("yyyy-MM-ddTHH:mm")" />
+                        </div>
+                        <div class="mb-3">
+                            <label for="Fin" class="form-label fw-semibold text-primary">
+                                <i class="fas fa-calendar-check me-2"></i>Fin *
+                            </label>
+                            <input type="datetime-local" id="Fin" name="Fin" class="form-control" required
+                                   value="@formulario.Fin?.ToString("yyyy-MM-ddTHH:mm")" />
+                        </div>
+                        <div class="mb-3">
+                            <label for="Motivo" class="form-label fw-semibold text-primary">
+                                <i class="fas fa-comment me-2"></i>Motivo *
+                            </label>
+                            <input type="text" id="Motivo" name="Motivo" class="form-control" required
+                                   maxlength="@BloqueoDoctor.LargoMaximoMotivo"
+                                   placeholder="Vacaciones, almuerzo, capacitación..." value="@formulario.Motivo" />
+                        </div>
+                        @if (esAdministrador)
+                        {
+                            <div class="form-check mb-3">
+                                <input type="checkbox" id="TodaLaClinica" name="TodaLaClinica" value="true"
+                                       class="form-check-input" checked="@formulario.TodaLaClinica" />
+                                <label for="TodaLaClinica" class="form-check-label">Toda la clínica (por ejemplo, un feriado)</label>
+                            </div>
+                        }
+                        <small class="text-muted d-block mb-3">
+                            <i class="fas fa-info-circle me-1"></i>
+                            Hora de Costa Rica. Para un día completo, use de 00:00 a 00:00 del día siguiente.
+                        </small>
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="fas fa-save me-2"></i>Agregar Bloqueo
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- BLOQUEOS: del más próximo al más lejano; al final los finalizados -->
+        <div class="col-lg-8">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-primary text-white py-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0 fw-semibold">
+                            <i class="fas fa-calendar-times me-2"></i>Bloqueos Registrados
+                        </h5>
+                        <span class="badge bg-light text-primary fs-6">@Model.Bloqueos.Count @(Model.Bloqueos.Count == 1 ? "bloqueo" : "bloqueos")</span>
+                    </div>
+                </div>
+                <div class="card-body p-0">
+                    @if (Model.Bloqueos.Count == 0)
+                    {
+                        <p class="text-muted text-center py-5 mb-0">No hay bloqueos registrados</p>
+                    }
+                    else
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Inicio</th>
+                                        <th>Fin</th>
+                                        <th>Motivo</th>
+                                        <th class="text-center">Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var bloqueo in Model.Bloqueos)
+                                    {
+                                        var inicio = bloqueo.Fecha_hora_inicio.ToString(formatoFecha, cultura);
+                                        var fin = bloqueo.Fecha_hora_fin.ToString(formatoFecha, cultura);
+                                        <tr data-bloqueo="@bloqueo.Bloqueo_id">
+                                            <td>@inicio</td>
+                                            <td>@fin</td>
+                                            <td>
+                                                @bloqueo.Motivo
+                                                @if (bloqueo.EsDeTodaLaClinica)
+                                                {
+                                                    <span class="badge bg-info text-dark ms-1">Toda la clínica</span>
+                                                }
+                                                @if (bloqueo.Finalizado)
+                                                {
+                                                    <span class="badge bg-secondary ms-1">Finalizado</span>
+                                                }
+                                            </td>
+                                            <td class="text-center">
+                                                @if (esAdministrador || !bloqueo.EsDeTodaLaClinica)
+                                                {
+                                                    <!-- Sin el motivo en el confirm: es texto libre y no debe ir dentro de JavaScript -->
+                                                    <form asp-action="EliminarBloqueo" asp-route-id="@Model.Doctor.Doctor_id" method="post"
+                                                          onsubmit="return confirm('¿Está seguro de que desea eliminar el bloqueo del @inicio al @fin?')">
+                                                        <input type="hidden" name="idBloqueo" value="@bloqueo.Bloqueo_id" />
+                                                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Eliminar bloqueo">
+                                                            <i class="fas fa-trash me-1"></i>Eliminar
+                                                        </button>
+                                                    </form>
+                                                }
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Auto-cierre de las alertas del encabezado; los errores del formulario se quedan
+        setTimeout(function () {
+            $('.alert-dismissible').alert('close');
+        }, 5000);
+    </script>
+}

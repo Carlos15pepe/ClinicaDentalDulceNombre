@@ -16,7 +16,7 @@ namespace ClinicaDentalDulceNombre.Helpers
         // para cuando ese rol exista.
         public const string Personal = Doctor + "," + Administrador;
 
-        // Horario de un doctor: solo el administrador y el propio doctor (no los demás doctores).
+        // Horario y bloqueos de un doctor: solo el administrador y el propio doctor (no los demás doctores).
         // El id solo cuenta con rol Doctor: el id de un paciente puede coincidir con el de un doctor.
         public static bool PuedeGestionarHorario(this ClaimsPrincipal usuario, int idDoctor) =>
             usuario.IsInRole(Administrador)

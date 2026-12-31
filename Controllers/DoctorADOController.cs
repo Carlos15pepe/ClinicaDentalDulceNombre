@@ -16,13 +16,15 @@ namespace ClinicaDentalDulceNombre.Controllers
     {
         private readonly DoctorADORepository _repo;
         private readonly HorarioDoctorADORepository _horarios;
+        private readonly BloqueoDoctorADORepository _bloqueos;
 
         // Inicializamos el repositorio para trabajar con doctores
         // El repo maneja todas las operaciones con la base de datos
-        public DoctorADOController(DoctorADORepository repo, HorarioDoctorADORepository horarios)
+        public DoctorADOController(DoctorADORepository repo, HorarioDoctorADORepository horarios, BloqueoDoctorADORepository bloqueos)
         {
             _repo = repo;
             _horarios = horarios;
+            _bloqueos = bloqueos;
         }
 
         // Página principal - lista todos los doctores
@@ -211,6 +213,92 @@ namespace ClinicaDentalDulceNombre.Controllers
             {
                 Doctor = doctor,
                 Franjas = _horarios.ListarPorDoctor(id),
+                Formulario = formulario
+            });
+        }
+
+        // ---------- Bloqueos de agenda (migraciones 008 y 010) ----------
+        // Los del doctor: el administrador y el propio doctor. Los de toda la clínica: el doctor los ve,
+        // pero solo el administrador los crea o elimina. La bitácora la escribe el repositorio
+
+        // Bloqueos del doctor y de la clínica, y formulario para agregar
+        public IActionResult Bloqueos(int id)
+        {
+            if (!User.PuedeGestionarHorario(id))
+                return Forbid();
+
+            return VistaBloqueos(id, new BloqueoFormulario());
+        }
+
+        // Agrega un bloqueo del doctor o, si lo pide el administrador, de toda la clínica
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult Bloqueos(int id, BloqueoFormulario formulario)
+        {
+            if (!User.PuedeGestionarHorario(id) || (formulario.TodaLaClinica && !User.IsInRole(Roles.Administrador)))
+                return Forbid();
+
+            // Fechas vacías o con formato inválido: un solo mensaje en español
+            var resultado = ResultadoBloqueo.FechasInvalidas;
+            if (ModelState.IsValid)
+            {
+                resultado = _bloqueos.Guardar(new BloqueoDoctor
+                {
+                    Doctor_id = formulario.TodaLaClinica ? null : id,
+                    Fecha_hora_inicio = formulario.Inicio!.Value,
+                    Fecha_hora_fin = formulario.Fin!.Value,
+                    Motivo = formulario.Motivo
+                }, out _);
+            }
+
+            if (resultado == ResultadoBloqueo.Ok)
+            {
+                TempData["SuccessMessage"] = formulario.TodaLaClinica
+                    ? "Bloqueo de toda la clínica agregado correctamente."
+                    : "Bloqueo agregado correctamente.";
+                return RedirectToAction(nameof(Bloqueos), new { id });
+            }
+
+            ModelState.Clear();
+            ModelState.AddModelError(string.Empty, ResultadoBloqueoMensajes.Mensaje(resultado, formulario.TodaLaClinica));
+            return VistaBloqueos(id, formulario);
+        }
+
+        // Elimina un bloqueo del doctor o, si lo pide el administrador, de toda la clínica
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult EliminarBloqueo(int id, int idBloqueo)
+        {
+            if (!User.PuedeGestionarHorario(id))
+                return Forbid();
+
+            // La lista solo trae los de este doctor y los de la clínica: idBloqueo se puede alterar
+            var bloqueo = _bloqueos.ListarPorDoctor(id).FirstOrDefault(b => b.Bloqueo_id == idBloqueo);
+            if (bloqueo is { EsDeTodaLaClinica: true } && !User.IsInRole(Roles.Administrador))
+                return Forbid();
+
+            var resultado = bloqueo is null ? ResultadoBloqueo.NoEncontrado : _bloqueos.Eliminar(idBloqueo);
+            if (resultado == ResultadoBloqueo.Ok)
+                TempData["SuccessMessage"] = "Bloqueo eliminado correctamente.";
+            else
+                TempData["ErrorMessage"] = ResultadoBloqueoMensajes.Mensaje(resultado);
+
+            return RedirectToAction(nameof(Bloqueos), new { id });
+        }
+
+        private IActionResult VistaBloqueos(int id, BloqueoFormulario formulario)
+        {
+            var doctor = _repo.GetById(id);
+            if (doctor == null)
+            {
+                TempData["ErrorMessage"] = ResultadoBloqueoMensajes.Mensaje(ResultadoBloqueo.DoctorNoDisponible);
+                return RedirectToAction(nameof(Index));
+            }
+
+            return View(nameof(Bloqueos), new BloqueosDoctorViewModel
+            {
+                Doctor = doctor,
+                Bloqueos = _bloqueos.ListarPorDoctor(id),
                 Formulario = formulario
             });
         }
