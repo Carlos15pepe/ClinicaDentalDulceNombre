@@ -47,27 +47,17 @@ namespace ClinicaDentalDulceNombre.Controllers
             {
                 if (ModelState.IsValid)
                 {
-                    // Verificamos que el doctor esté disponible en esa fecha y hora
-                    if (!_repo.VerificarDisponibilidadDoctor(cita.Doctor_id, cita.Fecha_hora))
-                    {
-                        ModelState.AddModelError("", "El doctor no está disponible en la fecha y hora seleccionada.");
-                        // Si hay error, recargamos los dropdowns
-                        ViewBag.Pacientes = _repo.GetPacientesActivos();
-                        ViewBag.Doctores = _repo.GetDoctoresActivos();
-                        ViewBag.Estados = _repo.GetEstadosCita();
-                        return View(cita);
-                    }
-
-                    // Insertamos en la base de datos
-                    int newId = _repo.Insert(cita);
-                    if (newId > 0)
+                    // El procedimiento valida la fecha, el horario, los bloqueos y los traslapes
+                    var resultado = _repo.Guardar(cita, out _, out var motivoBloqueo);
+                    if (resultado == ResultadoCita.Ok)
                     {
                         TempData["SuccessMessage"] = "Cita creada exitosamente.";
                         return RedirectToAction(nameof(Index));
                     }
                     else
                     {
-                        TempData["ErrorMessage"] = "Error al crear la cita.";
+                        // En Fecha_hora porque el formulario antiguo no muestra los errores generales
+                        ModelState.AddModelError(nameof(Cita.Fecha_hora), ResultadoCitaMensajes.Mensaje(resultado, motivoBloqueo: motivoBloqueo));
                     }
                 }
             }
@@ -115,25 +105,17 @@ namespace ClinicaDentalDulceNombre.Controllers
             {
                 if (ModelState.IsValid)
                 {
-                    // Verificamos disponibilidad del doctor, excluyendo la cita actual
-                    if (!_repo.VerificarDisponibilidadDoctor(cita.Doctor_id, cita.Fecha_hora, cita.Cita_id))
-                    {
-                        ModelState.AddModelError("", "El doctor no está disponible en la fecha y hora seleccionada.");
-                        ViewBag.Pacientes = _repo.GetPacientesActivos();
-                        ViewBag.Doctores = _repo.GetDoctoresActivos();
-                        ViewBag.Estados = _repo.GetEstadosCita();
-                        return View(cita);
-                    }
-
-                    // Actualizamos en la base de datos
-                    if (_repo.Update(cita))
+                    // El procedimiento valida la fecha, el horario, los bloqueos y los traslapes
+                    var resultado = _repo.Actualizar(cita, out var motivoBloqueo);
+                    if (resultado == ResultadoCita.Ok)
                     {
                         TempData["SuccessMessage"] = "Cita actualizada exitosamente.";
                         return RedirectToAction(nameof(Index));
                     }
                     else
                     {
-                        TempData["ErrorMessage"] = "Error al actualizar la cita.";
+                        // En Fecha_hora porque el formulario antiguo no muestra los errores generales
+                        ModelState.AddModelError(nameof(Cita.Fecha_hora), ResultadoCitaMensajes.Mensaje(resultado, motivoBloqueo: motivoBloqueo));
                     }
                 }
             }
@@ -155,13 +137,14 @@ namespace ClinicaDentalDulceNombre.Controllers
         {
             try
             {
-                if (_repo.CambiarEstado(id, estado))
+                var resultado = _repo.CambiarEstadoCita(id, estado, out var motivoBloqueo);
+                if (resultado == ResultadoCita.Ok)
                 {
                     TempData["SuccessMessage"] = $"Cita {estado} exitosamente.";
                 }
                 else
                 {
-                    TempData["ErrorMessage"] = "Error al cambiar el estado de la cita.";
+                    TempData["ErrorMessage"] = ResultadoCitaMensajes.Mensaje(resultado, motivoBloqueo: motivoBloqueo);
                 }
             }
             catch (Exception ex)
